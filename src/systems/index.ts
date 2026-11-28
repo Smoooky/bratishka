@@ -7,3 +7,6 @@ export * from './CombatSystem';
 export * from './KarmaSystem';
 export * from './MemorySystem';
 export * from './Cutscene';
+export * from './Achievements';
+export * from './Endings';
+export * from './MusicLoop';
