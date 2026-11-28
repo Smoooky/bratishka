@@ -92,6 +92,8 @@ class Game {
   private swingTimer = 0;
   private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
+  private fade = 1;
+  private actCardTimer = 0;
 
   // атмосфера
   private snow: { x: number; y: number; vy: number; wind: number }[] = [];
@@ -173,14 +175,17 @@ class Game {
     this.finaleOpened = false;
     this.drunkAfterOpened = false;
     this.collectorAfterOpened = false;
-    for (let i = 0; i < 5; i++) {
-      this.civilians.push(new Civilian(`c${i}`, 140 + i * 180, 152, i % 2 === 0 ? 1 : -1));
+    for (let i = 0; i < 6; i++) {
+      this.civilians.push(new Civilian(`c${i}`, 150 + i * 150, 124 + Math.random() * 28, i % 2 === 0 ? 1 : -1));
     }
     // мандарины по улице (дроп еды)
     this.mandarins = [];
     for (let i = 0; i < 5; i++) {
       this.mandarins.push({ x: 180 + i * 260, y: 150, taken: false });
     }
+    this.fade = 1;
+    this.actCardTimer = 2.0;
+    this.camera.follow(8);
     this.save = { ...this.save, hp: 100, currentAct: n, checkpoint: { act: n, x: 0 } };
     this.timer.start(this.save.timeMinutes);
     const mem = this.memory.tryTrigger(this.save, n, { type: 'auto' });
@@ -215,7 +220,11 @@ class Game {
       this.dialog.lineIndex++;
       return;
     }
-    if (this.dialog.choices.length > 0) return;
+    if (this.dialog.choices.length > 0) {
+      // показать выборы (lineIndex = lines.length)
+      this.dialog.lineIndex = this.dialog.lines.length;
+      return;
+    }
     this.closeDialog(node.onEnd);
   }
 
@@ -270,6 +279,9 @@ class Game {
       if (f.x > VIEW_W) f.x -= VIEW_W;
     }
 
+    if (this.actCardTimer > 0) this.actCardTimer -= dt;
+    if (this.fade > 0) this.fade = Math.max(0, this.fade - dt * 1.6);
+
     if (this.mode === 'title') {
       if (this.input.wasPressed('UP')) this.titleSelected = Math.max(0, this.titleSelected - 1);
       if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(2, this.titleSelected + 1);
@@ -278,7 +290,7 @@ class Game {
         this.newGame();
       }
     } else if (this.mode === 'play') {
-      this.updatePlay(dt);
+      if (this.actCardTimer <= 0) this.updatePlay(dt);
     } else if (this.mode === 'dialog') {
       this.updateDialog();
     } else if (this.mode === 'cutscene') {
@@ -306,14 +318,14 @@ class Game {
 
   private updateDialog(): void {
     if (!this.dialog) return;
-    const atEnd = this.dialog.lineIndex >= this.dialog.lines.length - 1;
+    const showingChoices = this.dialog.lineIndex >= this.dialog.lines.length;
     const advance = this.input.wasPressed('CONFIRM') || this.input.wasPressed('INTERACT') || this.input.wasPressed('ATTACK');
     if (advance) {
-      if (atEnd && this.dialog.choices.length > 0) this.chooseDialog();
+      if (showingChoices && this.dialog.choices.length > 0) this.chooseDialog();
       else this.advanceDialog();
       return;
     }
-    if (this.dialog.choices.length > 0 && atEnd) {
+    if (showingChoices && this.dialog.choices.length > 0) {
       if (this.input.wasPressed('UP')) this.dialog.selected = Math.max(0, this.dialog.selected - 1);
       if (this.input.wasPressed('DOWN')) {
         this.dialog.selected = Math.min(this.dialog.choices.length - 1, this.dialog.selected + 1);
@@ -591,6 +603,30 @@ class Game {
     if (this.mode === 'gameover') {
       renderGameOverTimer(ctx);
       renderHint(ctx, 'ENTER — заново');
+    }
+
+    // отсечка акта — титульная карточка
+    if (this.actCardTimer > 0) {
+      ctx.globalAlpha = Math.min(1, this.actCardTimer / 0.5);
+      ctx.fillStyle = '#06080f';
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillStyle = '#ff7b00';
+      ctx.font = '10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(ACTS[this.save.currentAct].title, VIEW_W / 2, VIEW_H / 2 - 6);
+      ctx.fillStyle = '#dfe6e9';
+      ctx.font = '8px monospace';
+      ctx.fillText('Москва · новогодняя ночь', VIEW_W / 2, VIEW_H / 2 + 8);
+      ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
+    }
+
+    // затухание
+    if (this.fade > 0) {
+      ctx.fillStyle = '#000000';
+      ctx.globalAlpha = this.fade;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.globalAlpha = 1;
     }
   }
 
