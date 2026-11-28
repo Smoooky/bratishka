@@ -1,4 +1,4 @@
-import { COLORS, drawText, FONT, VIEW_H, VIEW_W } from './theme';
+import { CHAR_W, COLORS, drawText, FONT, VIEW_H, VIEW_W } from './theme';
 
 export interface ActEntry {
   act: number;
@@ -117,11 +117,12 @@ function renderMenuList(
     const isSel = i === selected;
     const y = startY + i * itemH;
     if (isSel) {
-      // пульсирующая подсветка активного пункта
+      // пульсирующая подсветка активного пункта (ширина по тексту)
       const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+      const w = items[i].length * CHAR_W + 10;
       ctx.globalAlpha = 0.18 + 0.3 * pulse;
       ctx.fillStyle = COLORS.accent;
-      ctx.fillRect(VIEW_W / 2 - 68, y - 2, 136, 11);
+      ctx.fillRect(VIEW_W / 2 - w / 2, y - 2, w, 11);
       ctx.globalAlpha = 1;
       drawText(ctx, items[i], VIEW_W / 2, y, 'center', '#ffffff');
     } else {

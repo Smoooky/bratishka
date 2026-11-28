@@ -679,7 +679,7 @@ class Game {
         ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       }
       renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected, !!this.menuBg, this.time);
-      renderHint(ctx, '↑↓ — выбор · ENTER — начать', true);
+      renderHint(ctx, 'W/S — выбор · ENTER — старт', true);
       this.renderSnow(ctx);
       return;
     }
