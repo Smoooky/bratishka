@@ -18,6 +18,8 @@
 
 ## 2. T0 — Контракты (день 1, блокер)
 
+> **Статус: ✅ DONE (28.11).** C-01…C-05 выполнены: Vite+TS+Vitest+ESLint+CI, контракты, zod-схемы, EventBus, CODEOWNERS. `npm run check` и `build` зелёные.
+
 | ID | Задача | DoD | Зависит | ч |
 | :--- | :--- | :--- | :--- | :--- |
 | C-01 | Скаффолд: Vite + TS + Vitest + ESLint + CI | `dev` и `test` зелёные | — | 4 |

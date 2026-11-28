@@ -1,0 +1,21 @@
+{
+  "actId": 0,
+  "title": "АКТ 0. ОБЫЧНАЯ СМЕНА",
+  "tutorial": true,
+  "length": 1400,
+  "walkBoundsY": [114, 168],
+  "musicTrack": "bgm_shift",
+  "buildings": [
+    { "x": 35, "sprite": "shop_chaikhana", "hasChristmasTree": true },
+    { "x": 1000, "sprite": "panel_house", "hasChristmasTree": false }
+  ],
+  "interactables": [
+    { "id": "ORDER1_DOOR", "x": 300 },
+    { "id": "ORDER2_DOOR", "x": 700 },
+    { "id": "CHAIKHANA", "x": 105 },
+    { "id": "SCOOTER", "x": 900 },
+    { "id": "ORDER3_DOOR", "x": 1250 }
+  ],
+  "waves": [],
+  "zones": [{ "id": "COURTYARD", "x": 450, "w": 160 }]
+}

@@ -1,0 +1,29 @@
+# Владение модулями по трекам (docs/10-backlog.md).
+# Правки src/contracts/ — только через интегратора.
+
+# Контракты (T0, интегратор)
+/src/contracts/ @Smoooky
+
+# T1 Engine
+/src/core/ @Smoooky
+
+# T2 Combat
+/src/entities/ @Smoooky
+/src/systems/CombatSystem.ts @Smoooky
+
+# T3 Narrative
+/src/systems/ @Smoooky
+
+# T4 UI
+/src/ui/ @Smoooky
+
+# T5 Content
+/content/ @Smoooky
+
+# T6 Platform/Audio
+/src/platform/ @Smoooky
+/scripts/ @Smoooky
+.github/ @Smoooky
+
+# Всё остальное
+* @Smoooky
