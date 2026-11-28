@@ -40,6 +40,12 @@ describe('applyEffect (docs/05 §1)', () => {
     expect(applyEffect(save, { timeDelta: -1.4 }).save.timeMinutes).toBe(1344);
   });
 
+  it('timeDelta −0.5 округляется от нуля, а не схлопывается в 0', () => {
+    const save = createDefaultSaveState(); // 1345
+    expect(applyEffect(save, { timeDelta: -0.5 }).save.timeMinutes).toBe(1344);
+    expect(applyEffect(save, { timeDelta: 0.5 }).save.timeMinutes).toBe(1346);
+  });
+
   it('vehicle, unlock, flags', () => {
     const save = createDefaultSaveState();
     const { save: next } = applyEffect(save, {

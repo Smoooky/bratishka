@@ -21,8 +21,6 @@ export const KNOCKBACK = { lowKick: 18, box: 28, jumpKick: 12 } as const;
 export const Y_HIT_RANGE = 12;
 /** Высота тела актёра для проверки пересечения по Z (воздушные удары). */
 export const ACTOR_HEIGHT = 24;
-/** Множитель урона голодного курьера (−10%, docs/07 §2). */
-export const HUNGER_DAMAGE_MULT = 0.9;
 
 export type AttackType =
   | 'jab'
@@ -180,7 +178,7 @@ interface Timers {
 
 /**
  * CombatSystem (T2-04…T2-08): разрешение попаданий с учётом глубины Y, высоты Z,
- * дистанции X, i-frames, hitstun/knockback/hitstop, а также голода курьера.
+ * дистанции X, i-frames, hitstun/knockback/hitstop.
  */
 export class CombatSystem {
   private readonly timers = new Map<string, Timers>();
@@ -269,7 +267,8 @@ export class CombatSystem {
     spec: MoveSpec,
     move: AttackType,
   ): HitResult {
-    // штраф голода атакующего-курьера: −10% (docs/07 §2)
+    // Множитель урона атакующего. Голод НЕ штрафует урон (дизайн-ревью §16);
+    // задел под «Ярость» (+25%) — через Courier.damageMultiplier.
     const mult = attacker instanceof Courier ? attacker.damageMultiplier : 1;
     const damage = Math.round(spec.damage * mult);
 

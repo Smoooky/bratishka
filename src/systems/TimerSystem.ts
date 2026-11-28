@@ -14,6 +14,8 @@ const FAIL_MINUTES = 1440;
 export class TimerSystem {
   private running = false;
   private timeFloat = 0;
+  /** Последняя зафиксированная целая минута — для детекта внешних изменений сейва. */
+  private lastWhole = 0;
   private failEmitted = false;
 
   constructor(private readonly bus: EventBus) {}
@@ -25,6 +27,7 @@ export class TimerSystem {
   /** Запустить/перезапустить отсчёт от timeMinutes (например, после actTransition). */
   start(timeMinutes: number): void {
     this.timeFloat = timeMinutes;
+    this.lastWhole = timeMinutes;
     this.running = true;
     this.failEmitted = false;
   }
@@ -37,11 +40,20 @@ export class TimerSystem {
     this.running = true;
   }
 
-  /** Накопить игровые минуты; не running → сейв без изменений. */
+  /**
+   * Накопить игровые минуты; не running → сейв без изменений.
+   * Если сейв изменил timeMinutes снаружи (эффекты timeDelta/timeMinutes),
+   * перебазируем накопитель, чтобы не затирать это изменение (docs/07 §10).
+   */
   tick(save: SaveState, dtSeconds: number): SaveState {
     if (!this.running) return save;
+    if (this.lastWhole !== save.timeMinutes) {
+      this.timeFloat = save.timeMinutes;
+      this.lastWhole = save.timeMinutes;
+    }
     this.timeFloat += dtSeconds / SECONDS_PER_GAME_MINUTE;
     const whole = Math.floor(this.timeFloat);
+    this.lastWhole = whole;
     if (whole === save.timeMinutes) return save;
     return { ...save, timeMinutes: whole };
   }

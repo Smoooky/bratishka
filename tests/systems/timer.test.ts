@@ -42,6 +42,18 @@ describe('TimerSystem (T3-07, docs/07 §10)', () => {
     expect(save.timeMinutes).toBe(1345);
   });
 
+  it('внешнее изменение timeMinutes (эффект timeDelta) не затирается tick', () => {
+    const t = new TimerSystem(new EventBus());
+    const save = createDefaultSaveState(); // 1345
+    t.start(save.timeMinutes);
+
+    const s1 = t.tick(save, 30); // → 1346
+    // эффект «помощь стоит −1 мин» отнимает минуту снаружи
+    const s2 = { ...s1, timeMinutes: s1.timeMinutes - 1 }; // 1345
+    const s3 = t.tick(s2, 1); // 1 сек — целая минута ещё не накопилась
+    expect(s3.timeMinutes).toBe(1345); // отнятая минута не вернулась
+  });
+
   it('checkFail: 1440 без победы над боссом → провал, событие один раз', () => {
     const bus = new EventBus();
     const t = new TimerSystem(bus);

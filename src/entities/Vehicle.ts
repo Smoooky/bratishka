@@ -7,8 +7,9 @@ export const VEHICLE_SPEED: Record<VehicleKind, number> = {
   bike: 2.5,
 };
 
-export const SIDEWALK_FINE = 500;
-export const PARKING_FINE = 300;
+// Штрафы за парковку/тротуар вырезаны (дизайн-ревью §16, docs/07 §7.2):
+// транспорт — только экономия времени; розыск/карма — только за сбитого прохожего.
+
 /** Верхом драться нельзя. */
 export const MOUNTED_CAN_FIGHT = false;
 

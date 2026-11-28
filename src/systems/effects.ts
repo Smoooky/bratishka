@@ -59,8 +59,8 @@ export function applyEffect(
     applied.push(`timeMinutes → ${effect.timeMinutes}`);
   }
   if (effect.timeDelta !== undefined) {
-    // дробные игровые минуты округляем (docs/07 §10)
-    const delta = Math.round(effect.timeDelta);
+    // дробные игровые минуты округляем от нуля, чтобы штраф −0.5 не схлопывался в 0 (docs/07 §10)
+    const delta = Math.sign(effect.timeDelta) * Math.round(Math.abs(effect.timeDelta));
     next.timeMinutes += delta;
     applied.push(`timeDelta ${signed(delta)} → ${next.timeMinutes}`);
   }
