@@ -288,6 +288,9 @@ class Game {
     } else if (hook === 'ending_branch') {
       const ending = resolveEnding(this.save);
       this.save = { ...this.save, ending, completed: true };
+      const node = ending === 'light' ? 'dlg_ending_light' : ending === 'dark' ? 'dlg_ending_dark' : 'dlg_ending_neutral';
+      this.openDialog(node);
+    } else if (hook === 'ending_screen') {
       this.mode = 'ending';
     }
   }

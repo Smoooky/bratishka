@@ -1293,7 +1293,7 @@
         { "speaker": "Тимур", "text": "С Новым годом, Сань." },
         { "speaker": "—", "text": "(город внизу празднует; впереди — новая жизнь)" }
       ],
-      "onEnd": null
+      "onEnd": "ending_screen"
     },
     {
       "id": "dlg_ending_neutral",
@@ -1307,7 +1307,7 @@
         { "speaker": "—", "text": "(тяжёлое молчаливое объятие на ветру)", "sfx": "fireworks_far" },
         { "speaker": "—", "text": "(Они выжили. Завтра им придётся уехать из города.)" }
       ],
-      "onEnd": null
+      "onEnd": "ending_screen"
     },
     {
       "id": "dlg_ending_dark",
@@ -1326,7 +1326,7 @@
         { "speaker": "—", "text": "(Тимур уходит через чёрный ход; Саня остаётся)" },
         { "speaker": "—", "text": "(Салют. Красно-синие огни. Новый год.)" }
       ],
-      "onEnd": null
+      "onEnd": "ending_screen"
     }
   ]
 }
