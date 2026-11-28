@@ -101,11 +101,11 @@ function body(
   if (opts.bat) px(ctx, 5, -h + 5 + bob, 6, 2, '#7a5a30');
 }
 
-export function drawShadow(ctx: CanvasRenderingContext2D, x: number, w: number): void {
+export function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number): void {
   ctx.globalAlpha = 0.28;
   ctx.fillStyle = '#000000';
   ctx.beginPath();
-  ctx.ellipse(x, 156, w / 2, 2, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y + 1, w / 2, 2, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
 }
@@ -210,13 +210,45 @@ export function drawBoss(
   ctx.restore();
 }
 
+/** Слой зданий: позиции/высоты зависят от мирового индекса (не от экрана), скролл плавный. */
+function layer(
+  ctx: CanvasRenderingContext2D,
+  camX: number,
+  factor: number,
+  spacing: number,
+  w: number,
+  color: string,
+  win: string,
+  lit: boolean,
+  baseH: number,
+  varH: number,
+): void {
+  const horizon = 108; // линия горизонта: здания стоят на ней, вверх
+  const off = camX * factor;
+  const first = Math.floor(off / spacing) - 1;
+  const count = Math.ceil(320 / spacing) + 2;
+  for (let i = first; i < first + count; i++) {
+    const x = i * spacing - off;
+    const hgt = baseH + ((i * 37 + 11) % varH);
+    const top = horizon - hgt;
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), top, w, hgt);
+    if (lit) {
+      ctx.fillStyle = win;
+      for (let wy = top + 5; wy < horizon - 4; wy += 10) {
+        for (let wx = 4; wx < w - 6; wx += 12) ctx.fillRect(Math.floor(x) + wx, wy, 4, 5);
+      }
+    }
+  }
+}
+
 export function drawBackground(ctx: CanvasRenderingContext2D, camX: number): void {
   // небо
-  const sky = ctx.createLinearGradient(0, 0, 0, 120);
+  const sky = ctx.createLinearGradient(0, 0, 0, 108);
   sky.addColorStop(0, C.skyTop);
   sky.addColorStop(1, C.skyLow);
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, 320, 130);
+  ctx.fillRect(0, 0, 320, 108);
 
   // луна
   ctx.fillStyle = C.moon;
@@ -228,37 +260,18 @@ export function drawBackground(ctx: CanvasRenderingContext2D, camX: number): voi
   ctx.arc(274, 22, 9, 0, Math.PI * 2);
   ctx.fill();
 
-  // дальний параллакс (0.25)
-  const far = Math.floor(camX * 0.25);
-  ctx.fillStyle = C.farBuilding;
-  for (let x = -(far % 48); x < 320; x += 48) {
-    const hgt = 40 + ((x * 7) % 40);
-    ctx.fillRect(x, 130 - hgt, 30, hgt);
-    ctx.fillStyle = C.windowDim;
-    for (let wy = 130 - hgt + 4; wy < 124; wy += 8) {
-      for (let wx = 3; wx < 26; wx += 8) ctx.fillRect(x + wx, wy, 3, 3);
-    }
-    ctx.fillStyle = C.farBuilding;
-  }
+  // параллакс: дальний (0.2) и средний (0.55)
+  layer(ctx, camX, 0.2, 48, 30, C.farBuilding, C.windowDim, false, 40, 40);
+  layer(ctx, camX, 0.55, 72, 46, C.midBuilding, C.windowLit, true, 58, 28);
 
-  // средний параллакс (0.55)
-  const mid = Math.floor(camX * 0.55);
-  ctx.fillStyle = C.midBuilding;
-  for (let x = -(mid % 72); x < 320; x += 72) {
-    const hgt = 58 + ((x * 5) % 28);
-    ctx.fillRect(x, 130 - hgt, 46, hgt);
-    ctx.fillStyle = C.windowLit;
-    for (let wy = 130 - hgt + 5; wy < 126; wy += 10) {
-      for (let wx = 4; wx < 40; wx += 12) ctx.fillRect(x + wx, wy, 4, 5);
-    }
-    ctx.fillStyle = C.midBuilding;
-  }
-
-  // земля
-  ctx.fillStyle = C.ground;
-  ctx.fillRect(0, 130, 320, 26);
+  // улица — полоса по всей глубине (горизонт 108 → низ экрана)
+  const ground = ctx.createLinearGradient(0, 108, 0, 180);
+  ground.addColorStop(0, '#2a3348');
+  ground.addColorStop(1, '#161b28');
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, 108, 320, 72);
   ctx.fillStyle = C.snowGround;
-  ctx.fillRect(0, 130, 320, 3);
+  ctx.fillRect(0, 108, 320, 2);
 }
 
 export function drawLamp(ctx: CanvasRenderingContext2D, x: number, y: number): void {

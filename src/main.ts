@@ -20,7 +20,7 @@ import { TimerSystem } from './systems/TimerSystem';
 import { KarmaSystem, dynamicSpawn } from './systems/KarmaSystem';
 import { MemorySystem } from './systems/MemorySystem';
 import { CutscenePlayer } from './systems/Cutscene';
-import { MusicLoop, type MusicMood } from './systems/MusicLoop';
+import { MusicLoop } from './systems/MusicLoop';
 import {
   renderTitle,
   renderDeath,
@@ -195,7 +195,6 @@ class Game {
       this.mandarins.push({ x: 200 + (i * act.length) / count, y: 126 + (i % 3) * 14, taken: false });
     }
     this.objects = OBJECTS.objects.filter((o) => o.act === n).map((o) => ({ ...o, broken: false }));
-    this.music.start(this.musicMood(n));
     this.fade = 1;
     this.actCardTimer = 2.0;
     this.camera.follow(8);
@@ -537,12 +536,6 @@ class Game {
     else if (ev.type === 'hitstop') this.shake = Math.max(this.shake, 4);
   }
 
-  private musicMood(n: number): MusicMood {
-    if (n >= 6) return 'boss';
-    if (n >= 3) return 'dark';
-    return 'calm';
-  }
-
   private breakObjects(): void {
     for (const o of this.objects) {
       if (o.broken) continue;
@@ -735,7 +728,7 @@ class Game {
         list.push({
           y: c.state.y,
           draw: () => {
-            drawShadow(ctx, c.state.x, 12);
+            drawShadow(ctx, c.state.x, c.state.y, 12);
             drawCivilian(ctx, c.state.x, c.state.y, c.state.facing, this.time * 6, idx);
           },
         });
@@ -746,7 +739,7 @@ class Game {
       list.push({
         y: e.state.y,
         draw: () => {
-          drawShadow(ctx, e.state.x, e.knockedDown ? 16 : 12);
+          drawShadow(ctx, e.state.x, e.state.y, e.knockedDown ? 16 : 12);
           drawEnemy(ctx, e.type, e.state.x, e.state.y, e.state.facing, this.time * 6, e.knockedDown, e.aiState === 'hitstun');
         },
       });
@@ -756,7 +749,7 @@ class Game {
       list.push({
         y: boss.state.y,
         draw: () => {
-          drawShadow(ctx, boss.state.x, 20);
+          drawShadow(ctx, boss.state.x, boss.state.y, 20);
           drawBoss(ctx, boss.spec.type, boss.state.x, boss.state.y, boss.state.facing, boss.phaseState === 'telegraph');
         },
       });
@@ -764,7 +757,7 @@ class Game {
     list.push({
       y: this.courier.state.y,
       draw: () => {
-        drawShadow(ctx, this.courier.state.x, 12);
+        drawShadow(ctx, this.courier.state.x, this.courier.state.y, 12);
         drawCourier(
           ctx,
           this.courier.state.x,

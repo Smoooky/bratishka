@@ -1,0 +1,9 @@
+{
+  "comment": "Музыкальные треки. Сейчас — заглушки (пустые .ogg). Формат: Ogg Vorbis, 44.1 кГц, моно или стерео, зацикленные, ~1–2 мин.",
+  "tracks": [
+    { "id": "bgm_shift", "file": "bgm_shift.ogg", "act": [0, 1, 2], "mood": "calm", "title": "Последняя смена" },
+    { "id": "bgm_break", "file": "bgm_break.ogg", "act": [3, 4, 5], "mood": "dark", "title": "Счётчик разбит" },
+    { "id": "bgm_85", "file": "bgm_85.ogg", "act": [6], "mood": "boss", "title": "85-й этаж" },
+    { "id": "bgm_00", "file": "bgm_00.ogg", "act": [], "mood": "ending", "title": "00:00" }
+  ]
+}
