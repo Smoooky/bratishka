@@ -213,7 +213,7 @@ class Game {
     this.fade = 1;
     this.actCardTimer = 2.0;
     this.camera.follow(8);
-    this.save = { ...this.save, hp: 100, currentAct: n, checkpoint: { act: n, x: 0 } };
+    this.save = { ...this.save, hp: 100, currentAct: n, checkpoint: { act: n, x: 0, timeMinutes: this.save.timeMinutes } };
     this.timer.start(this.save.timeMinutes);
     const mem = this.memory.tryTrigger(this.save, n, { type: 'auto' });
     if (mem) this.openMemory(mem.id);
@@ -350,11 +350,13 @@ class Game {
     } else if (this.mode === 'death') {
       this.deathTimer += dt;
       if (this.deathTimer > 0.3 && this.input.wasPressed('CONFIRM')) {
+        this.save = { ...this.save, timeMinutes: this.save.checkpoint.timeMinutes };
         this.loadAct(this.save.currentAct);
         this.mode = 'play';
       }
     } else if (this.mode === 'gameover') {
       if (this.input.wasPressed('CONFIRM')) {
+        this.save = { ...this.save, timeMinutes: this.save.checkpoint.timeMinutes };
         this.loadAct(this.save.currentAct);
         this.mode = 'play';
       }

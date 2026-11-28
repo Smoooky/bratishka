@@ -8,6 +8,8 @@ export const CheckpointSchema = z
   .object({
     act: z.number().int().min(0).max(6),
     x: z.number(),
+    /** Минуты от 00:00 на момент чекпоинта — для отката таймера после смерти. */
+    timeMinutes: z.number().int(),
   })
   .strict();
 export type Checkpoint = z.infer<typeof CheckpointSchema>;
@@ -53,7 +55,7 @@ export function createDefaultSaveState(): SaveState {
     policeHeat: 0,
     timeMinutes: 1345, // 22:25, Акт 0 без таймера
     vehicle: null,
-    checkpoint: { act: 0, x: 0 },
+    checkpoint: { act: 0, x: 0, timeMinutes: 1345 },
     inventory: ['FATHER_WATCH'],
     flags: {},
     completed: false,
