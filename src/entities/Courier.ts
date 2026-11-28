@@ -85,9 +85,9 @@ export class Courier extends Actor {
     return this.sprinting && !this.isHungry() && this.stamina > 0;
   }
 
-  /** Множитель урона: голодный −10% (docs/07 §2). */
+  /** Голодный (<33): спринт недоступен, реген стамины ×0.5. Штрафа урона нет (дизайн-ревью §16). */
   get damageMultiplier(): number {
-    return this.isHungry() ? 0.9 : 1;
+    return 1;
   }
 
   /**
