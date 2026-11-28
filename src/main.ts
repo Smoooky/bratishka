@@ -28,6 +28,7 @@ import {
   renderDialogBox,
   renderChoices,
 } from './ui';
+import { drawBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow } from './gfx/render';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -94,6 +95,8 @@ class Game {
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
   private fade = 1;
   private actCardTimer = 0;
+  private time = 0;
+  private shake = 0;
 
   // атмосфера
   private snow: { x: number; y: number; vy: number; wind: number }[] = [];
@@ -282,6 +285,8 @@ class Game {
 
     if (this.actCardTimer > 0) this.actCardTimer -= dt;
     if (this.fade > 0) this.fade = Math.max(0, this.fade - dt * 1.6);
+    this.time += dt;
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
 
     if (this.mode === 'title') {
       if (this.input.wasPressed('UP')) this.titleSelected = Math.max(0, this.titleSelected - 1);
@@ -388,6 +393,7 @@ class Game {
       this.audio.playSfx('box');
       for (const h of hits) this.applyHitFeedback(h);
       this.swingTimer = 0.25;
+      this.shake = 6;
       // короб задевает и прохожих (docs/02 §6.2)
       for (const c of this.civilians) {
         if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
@@ -642,111 +648,87 @@ class Game {
   }
 
   private renderWorld(ctx: CanvasRenderingContext2D): void {
+    // тряска экрана
+    const sx = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+    const sy = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
     ctx.save();
+    ctx.translate(sx, sy);
 
-    // дальний параллакс-слой (движется медленнее камеры)
-    const far = Math.floor(this.camera.x * 0.4);
-    ctx.fillStyle = '#10162a';
-    for (let x = -(far % 64); x < VIEW_W; x += 64) {
-      ctx.fillRect(x, 0, 40, 96);
-      ctx.fillStyle = '#ffd166';
-      for (let wy = 8; wy < 88; wy += 16) {
-        for (let wx = 6; wx < 34; wx += 12) ctx.fillRect(x + wx, wy, 4, 4);
-      }
-      ctx.fillStyle = '#10162a';
-    }
+    drawBackground(ctx, this.camera.x);
 
+    ctx.save();
     ctx.translate(-Math.floor(this.camera.x), 0);
 
-    // ближние здания
-    ctx.fillStyle = '#191d2b';
-    for (let x = 0; x < this.camera.levelLength; x += 80) ctx.fillRect(x, 0, 48, 96);
-    ctx.fillStyle = '#2a3040';
-    ctx.fillRect(0, 156, this.camera.levelLength, 24);
+    // фонари
+    for (let x = 140; x < this.camera.levelLength; x += 260) drawLamp(ctx, x, 130);
 
     // маркеры интерактивов
     const act = ACTS[this.save.currentAct];
     ctx.fillStyle = '#ffd166';
     for (const it of act.interactables) {
-      if (it.dialogId && !this.openedDialogs.has(it.dialogId)) ctx.fillRect(it.x - 2, 138, 4, 16);
+      if (it.dialogId && !this.openedDialogs.has(it.dialogId)) ctx.fillRect(it.x - 2, 126, 4, 14);
     }
 
     // мандарины
     ctx.fillStyle = '#ffa502';
-    for (const m of this.mandarins) {
-      if (!m.taken) ctx.fillRect(m.x - 3, m.y - 3, 6, 6);
-    }
+    for (const m of this.mandarins) if (!m.taken) ctx.fillRect(m.x - 3, m.y - 3, 6, 6);
 
-    // сущности с сортировкой по глубине (y)
-    interface Entity {
-      x: number;
+    // сущности: тень + спрайт, сортировка по глубине (y)
+    interface Draw {
       y: number;
-      w: number;
-      h: number;
-      color: string;
-      alpha: number;
+      draw: () => void;
     }
-    const entities: Entity[] = [];
+    const list: Draw[] = [];
+    let ci = 0;
     for (const c of this.civilians) {
-      if (c.alive) entities.push({ x: c.state.x - 6, y: c.state.y - 20, w: 12, h: 20, color: '#70a1ff', alpha: 1 });
-    }
-    for (const e of this.enemies) {
-      if (!e.alive) continue;
-      if (e.knockedDown) {
-        entities.push({ x: e.state.x - 8, y: 150, w: 16, h: 6, color: '#ff4757', alpha: 1 });
-      } else {
-        entities.push({
-          x: e.state.x - 6,
-          y: e.state.y - 20,
-          w: 12,
-          h: 20,
-          color: e.type === 'PPS' ? '#3742fa' : '#ff4757',
-          alpha: e.aiState === 'hitstun' ? 0.6 : 1,
+      const idx = ci++;
+      if (c.alive) {
+        list.push({
+          y: c.state.y,
+          draw: () => {
+            drawShadow(ctx, c.state.x, 12);
+            drawCivilian(ctx, c.state.x, c.state.y, c.state.facing, this.time * 6, idx);
+          },
         });
       }
     }
-    if (this.boss && this.boss.alive) {
-      entities.push({
-        x: this.boss.state.x - 10,
-        y: this.boss.state.y - 28,
-        w: 20,
-        h: 28,
-        color: this.boss.inWindow ? '#ffb84d' : '#ff7b00',
-        alpha: 1,
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      list.push({
+        y: e.state.y,
+        draw: () => {
+          drawShadow(ctx, e.state.x, e.knockedDown ? 16 : 12);
+          drawEnemy(ctx, e.type, e.state.x, e.state.y, e.state.facing, this.time * 6, e.knockedDown, e.aiState === 'hitstun');
+        },
       });
     }
-    entities.push({
-      x: this.courier.state.x - 6,
-      y: this.courier.state.y - 22 - this.courier.state.z,
-      w: 12,
-      h: 22,
-      color: '#ff7b00',
-      alpha: this.combat.isInvulnerable('courier') ? 0.4 : 1,
+    const boss = this.boss;
+    if (boss && boss.alive) {
+      list.push({
+        y: boss.state.y,
+        draw: () => {
+          drawShadow(ctx, boss.state.x, 20);
+          drawBoss(ctx, boss.spec.type, boss.state.x, boss.state.y, boss.state.facing, boss.phaseState === 'telegraph');
+        },
+      });
+    }
+    list.push({
+      y: this.courier.state.y,
+      draw: () => {
+        drawShadow(ctx, this.courier.state.x, 12);
+        drawCourier(
+          ctx,
+          this.courier.state.x,
+          this.courier.state.y - this.courier.state.z,
+          this.courier.state.facing,
+          this.time * 6,
+          this.swingTimer > 0 ? 'swing' : 'idle',
+          this.combat.isInvulnerable('courier'),
+        );
+      },
     });
-
-    entities.sort((a, b) => a.y - b.y);
-    for (const e of entities) {
-      ctx.globalAlpha = 0.25;
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(e.x, 156, e.w, 3);
-      ctx.globalAlpha = e.alpha;
-      ctx.fillStyle = e.color;
-      ctx.fillRect(e.x, e.y, e.w, e.h);
-    }
-    ctx.globalAlpha = 1;
-
-    // замах коробом
-    if (this.swingTimer > 0) {
-      const dir = this.courier.state.facing;
-      ctx.fillStyle = '#ffb84d';
-      ctx.fillRect(this.courier.state.x + (dir > 0 ? 4 : -28), this.courier.state.y - 16 - this.courier.state.z, 24, 12);
-    }
-
-    // телеграф босса (красная полоса на замахе)
-    if (this.boss && this.boss.alive && this.boss.phaseState === 'telegraph') {
-      ctx.fillStyle = '#ff4757';
-      ctx.fillRect(this.boss.state.x - 12, this.boss.state.y - 36, 24, 4);
-    }
+    list.sort((a, b) => a.y - b.y);
+    for (const d of list) d.draw();
 
     // частицы ударов
     for (const p of this.particles) {
@@ -756,7 +738,8 @@ class Game {
     }
     ctx.globalAlpha = 1;
 
-    ctx.restore();
+    ctx.restore(); // мир
+    ctx.restore(); // тряска
   }
 }
 
