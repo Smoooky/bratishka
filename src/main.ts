@@ -35,6 +35,7 @@ import {
   renderPause,
   renderSettings,
   typewriter,
+  drawText,
   type SettingsState,
 } from './ui';
 import { drawActBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow } from './gfx/render';
@@ -831,9 +832,7 @@ class Game {
       );
       if (near) renderHint(ctx, 'E — взаимодействовать');
       if (this.save.currentAct === 0) {
-        ctx.font = '8px monospace';
-        ctx.fillStyle = '#dfe6e9';
-        ctx.fillText('Смена: доставь 3 заказа (жёлтые метки → E)', 6, 18);
+        drawText(ctx, 'Смена: доставь 3 заказа (жёлтые метки > E)', 6, 18, 'left', '#dfe6e9');
       }
     }
 

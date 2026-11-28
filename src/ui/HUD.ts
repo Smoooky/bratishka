@@ -24,11 +24,14 @@ export function formatMoney(value: number): string {
 
 /** HUD 320×180 (T4-01…T4-03, docs/04 §6.10). */
 export function render(ctx: CanvasRenderingContext2D, save: SaveState): void {
-  drawBar(ctx, 4, 4, 60, 4, save.hp / 100, COLORS.hp);
-  drawBar(ctx, 4, 10, 60, 4, save.stamina / 100, COLORS.stamina);
+  // HP + стамина: подписи слева, полоски правее
+  drawText(ctx, 'HP', 4, 4, 'left', COLORS.text);
+  drawBar(ctx, 16, 5, 56, 4, save.hp / 100, COLORS.hp);
+  drawText(ctx, 'СТ', 4, 13, 'left', COLORS.text);
+  drawBar(ctx, 16, 14, 56, 4, save.stamina / 100, COLORS.stamina);
 
   // Намёк голода — маленький значок, без чисел (docs/04 §6.10).
-  if (save.hunger < 33) hungerIcon(ctx, 4, 17);
+  if (save.hunger < 33) hungerIcon(ctx, 4, 23);
 
   // Таймер по центру; в Акте 0 скрыт (docs/02 §5.6).
   if (save.currentAct > 0) {
@@ -82,8 +85,8 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number): void {
 function moneyPanel(ctx: CanvasRenderingContext2D, save: SaveState): void {
   const x = VIEW_W - 4;
   if (!save.moneyCounterBroken) {
-    drawText(ctx, `${formatMoney(DEBT)} ₽`, x, 3, 'right', COLORS.danger);
-    drawText(ctx, `собрано: ${formatMoney(save.money)}`, x, 13, 'right', COLORS.text);
+    drawText(ctx, `долг: ${formatMoney(DEBT)} ₽`, x, 3, 'right', COLORS.danger);
+    drawText(ctx, `собрано: ${formatMoney(save.money)} ₽`, x, 13, 'right', COLORS.text);
   } else {
     brokenCounter(ctx, x - 60, 3, 60, 18);
   }
