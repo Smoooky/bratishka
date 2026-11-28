@@ -175,7 +175,7 @@
         { "speaker": "Саня", "text": "(себе) Аренда, еда, зарядка... И того меньше." },
         { "speaker": "—", "text": "(телефон звонит; на экране — «Тимур»)", "sfx": "phone_ring" }
       ],
-      "onEnd": "dlg_intro_call"
+      "onEnd": "act_transition(1)"
     },
     {
       "id": "dlg_intro_call",

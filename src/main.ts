@@ -154,6 +154,9 @@ class Game {
     this.civilians = [];
     this.boss = null;
     this.firedWaves.clear();
+    this.openedDialogs.clear();
+    this.finaleOpened = false;
+    this.drunkAfterOpened = false;
     for (let i = 0; i < 3; i++) {
       this.civilians.push(new Civilian(`c${i}`, 120 + i * 160, 150, i % 2 === 0 ? 1 : -1));
     }
