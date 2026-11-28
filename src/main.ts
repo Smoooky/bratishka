@@ -128,6 +128,8 @@ class Game {
   private dodgeDir: 1 | -1 = 1;
   /** Таймер шагов для SFX (docs/16 §8.1). */
   private stepTimer = 0;
+  /** Отложенный диалог после КО босса (freeze-frame, docs/16 §1.6). */
+  private bossAfterDialog: string | null = null;
   /** Предыдущий уровень розыска — для сирены. */
   private lastHeat = 0;
   /** Кадры позы «боль» после получения урона. */
@@ -611,6 +613,13 @@ class Game {
       this.hitstop--;
       return;
     }
+    // диалог после КО босса — только когда закончился freeze-frame
+    if (this.bossAfterDialog) {
+      const d = this.bossAfterDialog;
+      this.bossAfterDialog = null;
+      this.openDialog(d);
+      return;
+    }
 
     const act = ACTS[this.save.currentAct];
     // Акт IV: проезжая часть (верхние y) — быстрее, но опаснее (docs/16 §5.3)
@@ -671,6 +680,8 @@ class Game {
         this.stepTimer -= dt;
         if (this.stepTimer <= 0) {
           this.audio.playSfx('step');
+          // взбитый снег из-под ног (docs/16 §1.5)
+          if (this.courier.state.z <= 0) this.spawnHit(this.courier.state.x, this.courier.state.y, '#dfe6e9', 2);
           this.stepTimer = 0.22;
         }
       } else {
@@ -779,10 +790,17 @@ class Game {
     }
     if (this.boss && !this.boss.alive) {
       const type = this.boss.spec.type;
+      // freeze-frame на нокауте: 20 кадров + тряска 8 + красный вылет (docs/16 §1.6)
+      this.hitstop = Math.max(this.hitstop, 20);
+      this.shake = Math.max(this.shake, 8);
+      this.spawnHit(this.boss.state.x, this.boss.state.y - 14, '#ff4757', 12);
+      this.audio.playSfx('hit_heavy');
+      if (type === 'BOSS_BERGMAN') this.audio.playSfx('fireworks');
+      else if (type === 'BOSS_COMMANDER') this.audio.playSfx('car_stall');
       this.boss = null;
       if (type === 'BOSS_COLLECTOR' && !this.collectorAfterOpened) {
         this.collectorAfterOpened = true;
-        this.openDialog('dlg_collector_act1_after');
+        this.bossAfterDialog = 'dlg_collector_act1_after';
       }
     }
 
