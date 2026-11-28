@@ -37,6 +37,8 @@ export interface MoveSpec {
   range: number;
   /** Длительность в кадрах (0 — нет фиксированной, напр. в воздухе). */
   frames: number;
+  /** Замах в кадрах до попадания — телеграф удара (анти-«пулемёт»). */
+  windup: number;
   /** Hitstun цели, кадров. */
   hitstun: number;
   /** Knockback цели, px. */
@@ -55,6 +57,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     damage: 12,
     range: 22,
     frames: 10,
+    windup: 3,
     hitstun: HITSTUN.light,
     knockback: 0,
     aoe: false,
@@ -65,6 +68,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     damage: 12,
     range: 22,
     frames: 10,
+    windup: 4,
     hitstun: HITSTUN.light,
     knockback: 0,
     aoe: false,
@@ -75,6 +79,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     damage: 20,
     range: 24,
     frames: 14,
+    windup: 6,
     hitstun: HITSTUN.heavy,
     knockback: KNOCKBACK.lowKick,
     aoe: false,
@@ -85,6 +90,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     damage: 28,
     range: 32,
     frames: 22,
+    windup: 10,
     hitstun: HITSTUN.heavy,
     knockback: KNOCKBACK.box,
     aoe: true,
@@ -95,6 +101,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     damage: 18,
     range: 24,
     frames: 0,
+    windup: 3,
     hitstun: HITSTUN.heavy,
     knockback: KNOCKBACK.jumpKick,
     aoe: false,
@@ -105,6 +112,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     damage: 15,
     range: 60,
     frames: 0,
+    windup: 3,
     hitstun: HITSTUN.heavy,
     knockback: 0,
     aoe: false,

@@ -13,7 +13,7 @@ import { Courier } from './entities/Courier';
 import { Enemy } from './entities/EnemyAI';
 import { Civilian } from './entities/CivilianAI';
 import { Boss } from './entities/Boss';
-import { CombatSystem, COMBO_WINDOW, type HitResult, type AttackType, type CombatEvent } from './systems/CombatSystem';
+import { CombatSystem, COMBO_WINDOW, MOVES, type HitResult, type AttackType, type CombatEvent } from './systems/CombatSystem';
 import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
@@ -100,7 +100,9 @@ class Game {
   private comboIndex = 0;
   private comboWindow = 0;
   private hitstop = 0;
-  private swingTimer = 0;
+  private attackLock = 0; // кадров до следующей атаки (восстановление)
+  private attackWindup = 0; // кадров до попадания текущего приёма (замах)
+  private pendingMove: AttackType | null = null;
   private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
   private fade = 1;
@@ -377,6 +379,47 @@ class Game {
     return COMBO_SEQUENCE[this.comboIndex];
   }
 
+  /** Начать приём: фиксируем замах и блокируем повторный ввод до конца приёма. */
+  private startAttack(move: AttackType): void {
+    const spec = MOVES[move];
+    this.pendingMove = move;
+    this.attackWindup = spec.windup;
+    this.attackLock = Math.max(spec.frames, 6);
+  }
+
+  /** Замах кончился — наносим урон, даём отклик и фиксируем восстановление. */
+  private landPendingAttack(): void {
+    const move = this.pendingMove;
+    this.pendingMove = null;
+    if (!move) return;
+    const hits = this.combat.resolve(this.courier, this.targets(), move);
+
+    if (move === 'boxSwing') {
+      this.audio.playSfx('box');
+      this.shake = 6;
+      this.hitstop = 4;
+      // короб задевает и прохожих (docs/02 §6.2)
+      for (const c of this.civilians) {
+        if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
+          const money = c.knock();
+          this.save = this.applyCivilianHit(this.save, money);
+        }
+      }
+    } else if (hits.length) {
+      this.audio.playSfx('hit');
+    }
+
+    for (const h of hits) this.applyHitFeedback(h);
+    this.breakObjects();
+  }
+
+  /** Поза курьера для рендера: замах коробом, удар, либо idle. */
+  private attackPose(): 'idle' | 'attack' | 'swing' {
+    if (this.pendingMove === 'boxSwing') return 'swing';
+    if (this.pendingMove || this.attackLock > 0) return 'attack';
+    return 'idle';
+  }
+
   private updatePlay(dt: number): void {
     // хитстоп замораживает мир на N кадров
     if (this.hitstop > 0) {
@@ -407,34 +450,21 @@ class Game {
       this.courier.state.vz = 0;
     }
     this.camera.follow(this.courier.state.x);
-    if (this.swingTimer > 0) this.swingTimer -= dt;
 
     if (this.comboWindow > 0) this.comboWindow--;
 
-    if (this.input.wasPressed('ATTACK')) {
-      const move = this.courier.state.z > 0 ? 'jumpKick' : this.nextComboMove();
-      const hits = this.combat.resolve(this.courier, this.targets(), move);
-      if (hits.length) {
-        this.audio.playSfx('hit');
-        for (const h of hits) this.applyHitFeedback(h);
-      }
-      this.breakObjects();
+    // атака: замах → попадание → восстановление (docs/07 §3/§13)
+    if (this.attackLock > 0) this.attackLock--;
+    if (this.pendingMove && this.attackWindup > 0) {
+      this.attackWindup--;
+      if (this.attackWindup === 0) this.landPendingAttack();
     }
-    if (this.input.wasPressed('HEAVY')) {
-      const hits = this.combat.resolve(this.courier, this.targets(), 'boxSwing');
-      this.audio.playSfx('box');
-      for (const h of hits) this.applyHitFeedback(h);
-      this.swingTimer = 0.25;
-      this.shake = 6;
-      // короб задевает и прохожих (docs/02 §6.2)
-      for (const c of this.civilians) {
-        if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
-          const money = c.knock();
-          this.save = this.applyCivilianHit(this.save, money);
-        }
+    if (this.attackLock <= 0 && !this.pendingMove) {
+      if (this.input.wasPressed('ATTACK')) {
+        this.startAttack(this.courier.state.z > 0 ? 'jumpKick' : this.nextComboMove());
+      } else if (this.input.wasPressed('HEAVY')) {
+        this.startAttack('boxSwing');
       }
-      this.hitstop = 4;
-      this.breakObjects();
     }
 
     this.spawnWaves(act);
@@ -851,7 +881,7 @@ class Game {
           this.courier.state.y - this.courier.state.z,
           this.courier.state.facing,
           this.time * 6,
-          this.swingTimer > 0 ? 'swing' : 'idle',
+          this.attackPose(),
           this.combat.isInvulnerable('courier'),
         );
       },

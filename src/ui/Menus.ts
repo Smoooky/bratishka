@@ -34,17 +34,15 @@ export function renderTitle(
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
-  // логотип: крупно, справа, без рамки
-  ctx.save();
-  ctx.font = '14px monospace';
+  // логотип: крупно, справа, без рамки (без save/restore — только fillText, docs/03 §1)
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
+  ctx.font = '14px monospace';
   ctx.fillStyle = COLORS.accent;
   ctx.fillText('БРАТИШКА', 196, 40);
   ctx.font = FONT;
   ctx.fillStyle = COLORS.dim;
   ctx.fillText('новогодняя ночь', 196, 58);
-  ctx.restore();
   renderMenuList(ctx, items, selected, 100, time);
 }
 

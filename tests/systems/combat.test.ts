@@ -126,6 +126,17 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
     expect(far.state.hp).toBe(100);
   });
 
+  it('анти-«пулемёт»: у каждого приёма есть замах и неотрицательное восстановление', () => {
+    for (const [name, m] of Object.entries(MOVES)) {
+      expect(m.windup).toBeGreaterThan(0);
+      expect(m.windup).toBeLessThanOrEqual(m.frames === 0 ? 6 : m.frames);
+      if (m.frames !== 0) expect(m.frames).toBeGreaterThanOrEqual(6);
+    }
+    expect(MOVES.jab.frames).toBe(10);
+    expect(MOVES.lowKick.frames).toBe(14);
+    expect(MOVES.boxSwing.frames).toBe(22);
+  });
+
   it('onEvent: hit при попадании, knockdown/hitstop при коробе', () => {
     const events: CombatEvent[] = [];
     const cs = new CombatSystem((ev) => events.push(ev));

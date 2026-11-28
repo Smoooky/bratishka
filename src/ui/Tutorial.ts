@@ -1,24 +1,21 @@
 import { CHAR_W, COLORS, drawText, FONT, VIEW_H, VIEW_W } from './theme';
 
-/** Обучающая плашка-подсказка (T4-10). `subtle` — тусклая строка, стрелки крупнее и ярче. */
+/** Обучающая плашка-подсказка (T4-10). `subtle` — тусклая строка с треугольниками-указателями. */
 export function renderHint(ctx: CanvasRenderingContext2D, text: string, subtle = false): void {
   if (subtle) {
-    ctx.save();
+    // треугольники ▲ ▼ вместо стрелок; крупнее и ярче, текст — тусклый
     ctx.textBaseline = 'top';
     ctx.textAlign = 'left';
-    const arrows = '↑ ↓';
-    const aw = 24;
+    const arrows = '▲ ▼';
+    const aw = 20;
     const tw = text.length * CHAR_W;
     const x = Math.floor((VIEW_W - (aw + 6 + tw)) / 2);
-    // стрелки — крупнее и ярче
     ctx.font = '10px monospace';
     ctx.fillStyle = COLORS.accent;
     ctx.fillText(arrows, x, VIEW_H - 14);
-    // текст — тусклый
     ctx.font = FONT;
     ctx.fillStyle = COLORS.dim;
     ctx.fillText(text, x + aw + 6, VIEW_H - 12);
-    ctx.restore();
     return;
   }
   const w = Math.max(64, Math.min(180, text.length * 5 + 14));
