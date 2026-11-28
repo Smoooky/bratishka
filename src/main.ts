@@ -1393,6 +1393,7 @@ class Game {
             boss.state.facing,
             boss.phaseState === 'telegraph',
             this.settings.flashes && boss.hitFlash > 0 ? boss.hitFlashColor : undefined,
+            boss.phase,
           );
         },
       });

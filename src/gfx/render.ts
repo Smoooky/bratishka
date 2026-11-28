@@ -260,19 +260,22 @@ export function drawBoss(
   facing: number,
   telegraph: boolean,
   flash?: string,
+  phase = 1,
 ): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  const color = flash ?? (type === 'BOSS_BERGMAN' ? C.bossBergman : type === 'BOSS_COLLECTOR' ? C.bossCollector : C.bossDefault);
+  const enraged = type === 'BOSS_BERGMAN' && phase === 2; // снял пиджак
+  const color = flash ?? (type === 'BOSS_BERGMAN' ? (enraged ? '#5a2a3a' : C.bossBergman) : type === 'BOSS_COLLECTOR' ? C.bossCollector : C.bossDefault);
   const h = 28;
   // корпус крупный
   px(ctx, -6, -h + 4, 13, h - 6, color);
   px(ctx, -5, -h + 0, 11, 6, flash ?? '#141018');
   // голова
   px(ctx, -4, -h - 4, 8, 6, flash ?? '#16121c');
-  // галстук у Бергмана
-  if (type === 'BOSS_BERGMAN' && !flash) px(ctx, -1, -h + 4, 3, 6, '#c0392b');
+  // галстук у Бергмана (в фазе 2 сорван)
+  if (type === 'BOSS_BERGMAN' && !enraged && !flash) px(ctx, -1, -h + 4, 3, 6, '#c0392b');
+  if (enraged && !flash) px(ctx, -6, -h + 4, 2, 8, '#8a6a50'); // закатанный рукав
   if (telegraph) px(ctx, -7, -h - 8, 15, 2, '#ff4757');
   ctx.restore();
 }
