@@ -707,7 +707,6 @@ class Game {
         const line = lines[this.dialog.lineIndex];
         renderDialogBox(ctx, { speaker: line.speaker, text: line.text });
       } else if (this.dialog.choices.length > 0) {
-        renderDialogBox(ctx, { speaker: '—', text: 'Выбери:' });
         renderChoices(ctx, this.dialog.choices.map((c) => c.text), this.dialog.selected);
       }
     }

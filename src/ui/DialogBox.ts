@@ -1,4 +1,4 @@
-import { COLORS, drawFrame, drawText, LINE_H, VIEW_H, VIEW_W } from './theme';
+import { CHAR_W, COLORS, drawFrame, drawText, LINE_H, VIEW_H, VIEW_W } from './theme';
 
 export interface DialogBoxState {
   speaker: string;
@@ -92,17 +92,25 @@ export function render(ctx: CanvasRenderingContext2D, state: DialogBoxState): vo
   }
 }
 
-/** Меню выбора реплик (стек над рамкой). */
+/** Меню выбора реплик: список над нижней границей, активный пункт подсвечен. */
 export function renderChoices(
   ctx: CanvasRenderingContext2D,
   choices: string[],
   selected: number,
 ): void {
-  const x = 16;
   const itemH = 12;
-  const y = VIEW_H - choices.length * itemH - 12;
+  const y = VIEW_H - choices.length * itemH - 10;
+  drawText(ctx, '— выбор —', 16, y - 13, 'left', COLORS.dim);
   for (let i = 0; i < choices.length; i++) {
     const isSel = i === selected;
-    drawText(ctx, (isSel ? '▶ ' : '  ') + choices[i], x, y + i * itemH, 'left', isSel ? COLORS.accent : COLORS.text);
+    if (isSel) {
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = COLORS.accent;
+      ctx.fillRect(14, y + i * itemH - 2, choices[i].length * CHAR_W + 14, 11);
+      ctx.globalAlpha = 1;
+      drawText(ctx, choices[i], 18, y + i * itemH, 'left', '#ffffff');
+    } else {
+      drawText(ctx, choices[i], 18, y + i * itemH, 'left', COLORS.text);
+    }
   }
 }
