@@ -41,13 +41,6 @@
         { "type": "CLUB_GUARD", "offsetX": 352, "y": 120 },
         { "type": "BOSS_COMMANDER", "offsetX": 360, "y": 132 }
       ]
-    },
-    {
-      "triggerX": 4450,
-      "lockCamera": true,
-      "spawns": [
-        { "type": "SUV", "offsetX": 380, "y": 132 }
-      ]
     }
   ],
   "zones": [

@@ -12,6 +12,7 @@ import { EventBus } from './contracts/events';
 import type { Actor } from './entities/Actor';
 import { Courier } from './entities/Courier';
 import { Enemy } from './entities/EnemyAI';
+import type { BossType, EnemyType } from './entities/enemyDefs';
 import { Civilian } from './entities/CivilianAI';
 import { Boss } from './entities/Boss';
 import { CombatSystem, COMBO_WINDOW, MOVES, canDodgeCancel, type HitResult, type AttackType, type CombatEvent } from './systems/CombatSystem';
@@ -130,6 +131,9 @@ class Game {
   private stepTimer = 0;
   /** Отложенный диалог после КО босса (freeze-frame, docs/16 §1.6). */
   private bossAfterDialog: string | null = null;
+  /** Обучающая подсказка из диалогов (tutorial-хук), сек. */
+  private tutorialText = '';
+  private tutorialTimer = 0;
   /** Предыдущий уровень розыска — для сирены. */
   private lastHeat = 0;
   /** Кадры позы «боль» после получения урона. */
@@ -389,6 +393,18 @@ class Game {
       if (hook === 'dlg_collector_act1') this.spawnBoss('BOSS_COLLECTOR');
     } else if (hook === 'heat_ping') {
       this.karma.recordViolation();
+    } else if (hook.startsWith('combat_wave(')) {
+      this.spawnCombatWave(hook.match(/"([^"]+)"/)?.[1] ?? '');
+    } else if (hook === 'spawn_police_patrol') {
+      this.enemies.push(new Enemy(`patrol_${Math.floor(this.time * 60)}`, 'PPS', this.courier.state.x + 140, this.courier.state.y));
+    } else if (hook === 'boss_phase_suv') {
+      // Акт IV, фаза 2: командир садится в внедорожник (docs/16 §4.4)
+      this.boss = new Boss('suv_phase', 'BOSS_COMMANDER', this.courier.state.x + 200, this.courier.state.y);
+      this.audio.playSfx('engine_roar');
+      this.setBossCheckpoint();
+      if (this.cameraLockX === null) this.cameraLockX = this.camera.x;
+    } else if (hook.startsWith('tutorial(')) {
+      this.showTutorial(hook.match(/"([^"]+)"/)?.[1] ?? '');
     } else if (hook === 'ending_branch') {
       const ending = resolveEnding(this.save);
       this.save = { ...this.save, ending, completed: true };
@@ -422,6 +438,7 @@ class Game {
     this.time += dt;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
     if (this.rageFlash > 0) this.rageFlash = Math.max(0, this.rageFlash - dt);
+    if (this.tutorialTimer > 0) this.tutorialTimer = Math.max(0, this.tutorialTimer - dt);
 
     if (this.mode === 'title') {
       if (this.titleScreen === 'main') {
@@ -780,6 +797,11 @@ class Game {
         this.enemies.push(new Enemy(`summon_${i}`, s.type, this.boss.state.x + (i % 2 === 0 ? 50 : -50), this.boss.state.y));
       }
     }
+    // Бергман: сцена второй фазы (снял пиджак) на 50% HP
+    if (this.boss && this.boss.spec.type === 'BOSS_BERGMAN' && this.boss.phase === 2 && !this.save.flags['act6_phase2']) {
+      this.openDialog('dlg_act6_phase2');
+      return;
+    }
     // лимит врагов на экране (docs/07 §13: ≤ 6)
     if (this.enemies.length > 6) this.enemies = this.enemies.slice(0, 6);
 
@@ -790,6 +812,7 @@ class Game {
     }
     if (this.boss && !this.boss.alive) {
       const type = this.boss.spec.type;
+      const id = this.boss.id;
       // freeze-frame на нокауте: 20 кадров + тряска 8 + красный вылет (docs/16 §1.6)
       this.hitstop = Math.max(this.hitstop, 20);
       this.shake = Math.max(this.shake, 8);
@@ -798,10 +821,8 @@ class Game {
       if (type === 'BOSS_BERGMAN') this.audio.playSfx('fireworks');
       else if (type === 'BOSS_COMMANDER') this.audio.playSfx('car_stall');
       this.boss = null;
-      if (type === 'BOSS_COLLECTOR' && !this.collectorAfterOpened) {
-        this.collectorAfterOpened = true;
-        this.bossAfterDialog = 'dlg_collector_act1_after';
-      }
+      const after = this.bossAfterDialogFor(type, id);
+      if (after) this.bossAfterDialog = after;
     }
 
     const combatNear = this.enemies.some((e) => Math.abs(e.state.x - this.courier.state.x) < 80);
@@ -941,6 +962,28 @@ class Game {
     };
   }
 
+  /** Диалог после победы над боссом (по типу; SUV — отдельная фаза командира). */
+  private bossAfterDialogFor(type: BossType, id: string): string | null {
+    switch (type) {
+      case 'BOSS_COLLECTOR':
+        if (this.collectorAfterOpened) return null;
+        this.collectorAfterOpened = true;
+        return 'dlg_collector_act1_after';
+      case 'BOSS_TORPEDA':
+        return 'dlg_torpeda_fight_win';
+      case 'BOSS_BODYGUARD':
+        return 'dlg_bodyguard_after';
+      case 'BOSS_COMMANDER':
+        return id.startsWith('suv') ? 'dlg_act4_escape' : 'dlg_act4_suv';
+      case 'BOSS_BRIDGE':
+        return 'dlg_act5_boss_after';
+      case 'BOSS_BERGMAN':
+        return 'dlg_act6_escape';
+      default:
+        return null;
+    }
+  }
+
   private applyCivilianHit(save: SaveState, money: number): SaveState {
     this.karma.recordViolation();
     return {
@@ -1029,6 +1072,41 @@ class Game {
     const t: Actor[] = [...this.enemies];
     if (this.boss) t.push(this.boss);
     return t;
+  }
+
+  /** Волна врагов из диалога (onEnd combat_wave, docs/16 §5.1). */
+  private spawnCombatWave(name: string): void {
+    const x = this.courier.state.x;
+    const y = this.courier.state.y;
+    const spawn = (type: EnemyType, i: number): void => {
+      const ey = Math.max(116, Math.min(164, y + (i % 2 === 0 ? -10 : 10)));
+      this.enemies.push(new Enemy(`cw_${name}_${i}_${Math.floor(this.time * 60)}`, type, x + 110 + i * 26, ey));
+    };
+    if (name === 'police_squad') {
+      spawn('PPS', 0);
+      spawn('PPS', 1);
+    } else if (name === 'embankment_guards_3') {
+      spawn('BRIGADIER', 0);
+      spawn('CLUB_GUARD', 1);
+    } else {
+      spawn('CLUB_GUARD', 0);
+      spawn('CLUB_GUARD', 1);
+    }
+    this.audio.playSfx('knuckles_crack');
+  }
+
+  /** Обучающая подсказка из диалога (onEnd tutorial). */
+  private showTutorial(key: string): void {
+    const texts: Record<string, string> = {
+      move: 'Движение: WASD / стрелки · Shift — бег',
+      interact: 'E — взаимодействовать',
+      combat: 'Z — удары серией · X — короб · C — уклон',
+      hunger: 'Еда восстанавливает силы — Q',
+      transport: 'Транспорт быстрее; удар/прыжок — слезть',
+      route_switch: 'Проезжая часть сверху быстрее, но под колёсами',
+    };
+    this.tutorialText = texts[key] ?? '';
+    this.tutorialTimer = this.tutorialText ? 6 : 0;
   }
 
   /** Чекпоинт перед боссом + автосейв (docs/16 §7.1). */
@@ -1139,6 +1217,7 @@ class Game {
       if (this.heldItem) renderHint(ctx, 'X — бросить предмет');
       else if (nearThrowable) renderHint(ctx, 'E — поднять предмет');
       else if (near) renderHint(ctx, 'E — взаимодействовать');
+      else if (this.tutorialTimer > 0 && this.tutorialText) renderHint(ctx, this.tutorialText);
       if (this.save.currentAct === 0) {
         drawText(ctx, 'Смена: доставь 3 заказа (жёлтые метки > E)', 6, 18, 'left', '#dfe6e9');
         drawText(ctx, 'C — уклон · Q — еда · Shift — бег', 6, 28, 'left', '#aeb6bd');

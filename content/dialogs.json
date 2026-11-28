@@ -46,7 +46,6 @@
       "id": "dlg_act0_drunk_after",
       "act": 0,
       "location": "Двор",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act0_drunk_beaten"] },
       "lines": [
         { "speaker": "Пьяный", "text": "(с земли) Ладно, ладно... мир. Мир!" },
@@ -167,7 +166,6 @@
       "id": "dlg_act0_finale",
       "act": 0,
       "location": "Чайхана «У Али»",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act0_done"] },
       "lines": [
         { "speaker": "Приложение", "text": "Смена закрыта. Заработано: 1 500 ₽.", "sfx": "app_ping" },
@@ -496,7 +494,6 @@
       "id": "dlg_collector_act1_after",
       "act": 1,
       "location": "У метро",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act1_collector_beaten"] },
       "lines": [
         { "speaker": "Коллектор", "text": "(стоя на коленях) Дурак... Тебе всё равно не успеть." },
@@ -581,13 +578,12 @@
       "id": "dlg_torpeda_fight_win",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act2_torpeda_beaten"] },
       "lines": [
         { "speaker": "Торпеда", "text": "(отползая) Всё равно... на выходе... встретят..." },
         { "speaker": "Саня", "text": "Пусть встречают." }
       ],
-      "onEnd": null
+      "onEnd": "dlg_torpeda_boss_after"
     },
     {
       "id": "dlg_torpeda_paid",
@@ -700,7 +696,6 @@
       "id": "dlg_torpeda_boss_after",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act2_torpeda_boss_beaten"] },
       "lines": [
         { "speaker": "Перехватчик", "text": "(падая) Как... ты..." },
@@ -768,7 +763,8 @@
       "id": "dlg_act2_exit",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "auto" },
+      "trigger": { "type": "zone", "id": "PLATFORM_EXIT" },
+      "requires": "flag:act2_torpeda_boss_beaten",
       "effects": { "flags": ["act2_done"] },
       "lines": [
         {
@@ -859,13 +855,12 @@
       "id": "dlg_bodyguard_after",
       "act": 3,
       "location": "Старый Арбат",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act3_bodyguard_beaten"] },
       "lines": [
         { "speaker": "Телохранитель", "text": "(отходя) Проходи. Но ты пожалеешь." },
         { "speaker": "Саня", "text": "Я уже." }
       ],
-      "onEnd": null
+      "onEnd": "dlg_act3_aftermath"
     },
     {
       "id": "dlg_break",
@@ -916,7 +911,6 @@
       "id": "dlg_act3_aftermath",
       "act": 3,
       "location": "Старый Арбат",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act3_done"], "unlock": "rage" },
       "lines": [
         { "speaker": "—", "text": "(счётчик денег в HUD трескается и исчезает)" },
@@ -979,7 +973,6 @@
       "id": "dlg_act4_suv",
       "act": 4,
       "location": "Новый Арбат",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act4_suv_beaten"] },
       "lines": [
         { "speaker": "Командир", "text": "(заводит двигатель) Ладно. По-другому.", "sfx": "engine_roar" },
@@ -991,7 +984,6 @@
       "id": "dlg_act4_escape",
       "act": 4,
       "location": "Новый Арбат",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act4_boss_escaped", "act4_done"] },
       "lines": [
         { "speaker": "—", "text": "(внедорожник глохнет; командир выбирается и бежит к переулку)", "sfx": "car_stall" },
@@ -1132,19 +1124,17 @@
       "id": "dlg_act5_boss_after",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act5_boss_beaten"] },
       "lines": [
         { "speaker": "Глава охраны", "text": "(опускаясь на колено) Иди... Но наверху тебя уже ждут." },
         { "speaker": "Саня", "text": "Я знаю." }
       ],
-      "onEnd": null
+      "onEnd": "dlg_act5_after"
     },
     {
       "id": "dlg_act5_after",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act5_done"] },
       "lines": [
         { "speaker": "Саня", "text": "Мост. Сити. Лифт на 85-й." },
@@ -1241,7 +1231,6 @@
       "id": "dlg_act6_phase2",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act6_phase2"] },
       "lines": [
         { "speaker": "Бергман", "text": "(снимает пиджак) Хорошо. По-взрослому." },
@@ -1253,7 +1242,6 @@
       "id": "dlg_act6_escape",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "auto" },
       "effects": { "flags": ["act6_boss_escaped", "act6_done"] },
       "lines": [
         { "speaker": "Бергман", "text": "(на краю террасы) Поздравляю, курьер. Ты дошёл." },
