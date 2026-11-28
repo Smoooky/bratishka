@@ -78,6 +78,7 @@ class Game {
   private cutscene: CutscenePlayer | null = null;
   private firedWaves = new Set<number>();
   private deathTimer = 0;
+  private titleSelected = 0;
 
   constructor() {
     const canvas = document.getElementById('game') as HTMLCanvasElement | null;
@@ -115,6 +116,12 @@ class Game {
   start(): void {
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    // Фокус клавиатуры на канвасе (иначе Enter/стрелки не доходят)
+    const canvas = this.ctx.canvas;
+    canvas.tabIndex = 0;
+    canvas.style.outline = 'none';
+    canvas.focus();
+    window.addEventListener('pointerdown', () => canvas.focus());
     const loop = new GameLoop({
       tick: (dt) => this.update(dt),
       render: (alpha) => this.render(alpha),
@@ -220,6 +227,8 @@ class Game {
   private update(dt: number): void {
     this.pollGamepad();
     if (this.mode === 'title') {
+      if (this.input.wasPressed('UP')) this.titleSelected = Math.max(0, this.titleSelected - 1);
+      if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(2, this.titleSelected + 1);
       if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('ATTACK')) {
         this.audio.unlock();
         this.newGame();
@@ -384,8 +393,8 @@ class Game {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     if (this.mode === 'title') {
-      renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], 0);
-      renderHint(ctx, 'ENTER — начать');
+      renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected);
+      renderHint(ctx, '↑↓ — выбор · ENTER — начать');
       return;
     }
 

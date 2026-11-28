@@ -45,6 +45,7 @@ const KEYBOARD_MAP: Record<string, Action[]> = {
   KeyL: ['JUMP'],
   KeyE: ['INTERACT', 'CONFIRM'],
   Enter: ['INTERACT', 'CONFIRM'],
+  NumpadEnter: ['INTERACT', 'CONFIRM'],
   Escape: ['PAUSE', 'CANCEL'],
 };
 
