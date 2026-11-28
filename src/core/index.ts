@@ -4,3 +4,4 @@ export * from './Camera';
 export * from './StateMachine';
 export * from './AssetLoader';
 export * from './SaveSystem';
+export * from './AudioSystem';
