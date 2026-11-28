@@ -268,7 +268,7 @@ class Game {
       }
     } else if (this.mode === 'death') {
       this.deathTimer += dt;
-      if (this.deathTimer > 1 && this.input.wasPressed('CONFIRM')) {
+      if (this.deathTimer > 0.3 && this.input.wasPressed('CONFIRM')) {
         this.loadAct(this.save.currentAct);
         this.mode = 'play';
       }
@@ -484,8 +484,14 @@ class Game {
       const line = this.cutscene.current();
       if (line) renderDialogBox(ctx, { speaker: line.speaker, text: line.text });
     }
-    if (this.mode === 'death') renderDeath(ctx);
-    if (this.mode === 'gameover') renderGameOverTimer(ctx);
+    if (this.mode === 'death') {
+      renderDeath(ctx);
+      renderHint(ctx, 'ENTER — заново');
+    }
+    if (this.mode === 'gameover') {
+      renderGameOverTimer(ctx);
+      renderHint(ctx, 'ENTER — заново');
+    }
   }
 
   private renderWorld(ctx: CanvasRenderingContext2D): void {
