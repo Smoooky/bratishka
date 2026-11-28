@@ -163,7 +163,8 @@
 12. `family_album` — посмотреть все воспоминания.
 
 ### 6.4. Хостинг и CI/CD (T-04)
-* GitHub Actions: сборка Tauri (Windows/Linux/macOS) + загрузка в Steamworks (`steamcmd` + VDF) по тегам версий. Веб-хостинг не нужен (Steam-first).
+* **Демо 13.12 (P-09):** статическая web-сборка (Vite build) → itch.io через `butler push` в GitHub Actions.
+* **Steam-релиз (после 13.12):** сборка Tauri (Windows/Linux/macOS) + загрузка в Steamworks (`steamcmd` + VDF) по тегам версий.
 
 ### 6.5. Матрица поддержки (T-05)
 * Windows 10/11, Linux (Steam Deck / Proton), macOS. Геймпад XInput + клавиатура.
