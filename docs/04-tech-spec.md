@@ -81,7 +81,10 @@
     "act1_alley_deal": false,
     "act1_taxi_helped": false,
     "act1_watch_pawned": false
-  }
+  },
+  "completed": false,
+  "ending": null,
+  "seenCutscenes": []
 }
 ```
 
