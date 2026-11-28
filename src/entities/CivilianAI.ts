@@ -40,4 +40,15 @@ export class Civilian extends Actor {
     this.alive = false;
     return 2000 + Math.floor(Math.random() * 3001); // 2000..5000
   }
+
+  /** Разворот у края уровня, чтобы не уходить за экран. */
+  bounce(minX: number, maxX: number): void {
+    if (this.state.x < minX) {
+      this.dir = 1;
+      this.state.facing = 1;
+    } else if (this.state.x > maxX) {
+      this.dir = -1;
+      this.state.facing = -1;
+    }
+  }
 }

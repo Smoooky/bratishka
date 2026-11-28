@@ -12,7 +12,7 @@ import { Courier } from './entities/Courier';
 import { Enemy } from './entities/EnemyAI';
 import { Civilian } from './entities/CivilianAI';
 import { Boss } from './entities/Boss';
-import { CombatSystem } from './systems/CombatSystem';
+import { CombatSystem, type HitResult } from './systems/CombatSystem';
 import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
@@ -82,6 +82,7 @@ class Game {
   private openedDialogs = new Set<string>();
   private finaleOpened = false;
   private drunkAfterOpened = false;
+  private collectorAfterOpened = false;
 
   constructor() {
     const canvas = document.getElementById('game') as HTMLCanvasElement | null;
@@ -157,6 +158,7 @@ class Game {
     this.openedDialogs.clear();
     this.finaleOpened = false;
     this.drunkAfterOpened = false;
+    this.collectorAfterOpened = false;
     for (let i = 0; i < 3; i++) {
       this.civilians.push(new Civilian(`c${i}`, 120 + i * 160, 150, i % 2 === 0 ? 1 : -1));
     }
@@ -223,10 +225,24 @@ class Game {
       const n = Number(hook.match(/\d+/)?.[0]);
       this.save = this.quest.actTransition(this.save, n);
       this.loadAct(n);
-    } else if (hook === 'dlg_intro_call') {
-      this.openDialog('dlg_intro_call');
+    } else if (hook.startsWith('dlg_')) {
+      this.openDialog(hook);
+      if (hook === 'dlg_collector_act1') this.spawnBoss('BOSS_COLLECTOR');
     } else if (hook === 'heat_ping') {
       this.karma.recordViolation();
+    }
+  }
+
+  private spawnBoss(type: 'BOSS_COLLECTOR'): void {
+    this.boss = new Boss('boss_act1', type, this.courier.state.x + 60, this.courier.state.y);
+  }
+
+  /** Оглушение/отброс врага по результату удара. */
+  private applyHitFeedback(hit: HitResult): void {
+    const enemy = this.enemies.find((e) => e.id === hit.targetId);
+    if (enemy) {
+      enemy.stun(hit.hitstun / 60);
+      if (hit.knockdown) enemy.stun(1.0);
     }
   }
 
@@ -299,11 +315,15 @@ class Game {
 
     if (this.input.wasPressed('ATTACK')) {
       const hits = this.combat.resolve(this.courier, this.targets(), 'jab');
-      if (hits.length) this.audio.playSfx('hit');
+      if (hits.length) {
+        this.audio.playSfx('hit');
+        for (const h of hits) this.applyHitFeedback(h);
+      }
     }
     if (this.input.wasPressed('HEAVY')) {
-      this.combat.resolve(this.courier, this.targets(), 'boxSwing');
+      const hits = this.combat.resolve(this.courier, this.targets(), 'boxSwing');
       this.audio.playSfx('box');
+      for (const h of hits) this.applyHitFeedback(h);
     }
 
     this.spawnWaves(act);
@@ -320,8 +340,22 @@ class Game {
     }
     this.combat.tick();
 
+    // уборка мёртвых врагов
+    this.enemies = this.enemies.filter((e) => e.alive);
+    if (this.boss && !this.boss.alive) {
+      const type = this.boss.spec.type;
+      this.boss = null;
+      if (type === 'BOSS_COLLECTOR' && !this.collectorAfterOpened) {
+        this.collectorAfterOpened = true;
+        this.openDialog('dlg_collector_act1_after');
+      }
+    }
+
     const combatNear = this.enemies.some((e) => Math.abs(e.state.x - this.courier.state.x) < 80);
-    for (const c of this.civilians) c.updateAI(dt, combatNear);
+    for (const c of this.civilians) {
+      c.updateAI(dt, combatNear);
+      c.bounce(0, act.length - 16);
+    }
 
     // победа над пьяным задирой → after-узел
     if (!this.drunkAfterOpened && this.enemies.some((e) => e.type === 'DRUNK' && !e.alive)) {
