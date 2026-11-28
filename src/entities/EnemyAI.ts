@@ -19,6 +19,8 @@ export class Enemy extends Actor {
   shieldBlocked: boolean;
   /** Карманник: контакт = попытка кражи. */
   stealOnContact: boolean;
+  /** Сбит с ног (лежит). */
+  knockedDown = false;
 
   private attackTimer = 0;
   private hitstunTimer = 0;
@@ -46,6 +48,7 @@ export class Enemy extends Actor {
 
     if (this.hitstunTimer > 0) {
       this.hitstunTimer -= dt;
+      if (this.hitstunTimer <= 0) this.knockedDown = false;
       this.aiState = 'hitstun';
       this.state.vx = 0;
       this.state.vy = 0;
@@ -92,5 +95,11 @@ export class Enemy extends Actor {
 
   stun(seconds: number): void {
     this.hitstunTimer = Math.max(this.hitstunTimer, seconds);
+  }
+
+  /** Сбить с ног: лежит ~1 сек. */
+  knockDown(): void {
+    this.hitstunTimer = Math.max(this.hitstunTimer, 1.0);
+    this.knockedDown = true;
   }
 }

@@ -89,6 +89,9 @@ class Game {
   private comboIndex = 0;
   private comboWindow = 0;
   private hitstop = 0;
+  private swingTimer = 0;
+  private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
+  private mandarins: { x: number; y: number; taken: boolean }[] = [];
 
   // атмосфера
   private snow: { x: number; y: number; vy: number; wind: number }[] = [];
@@ -172,6 +175,11 @@ class Game {
     this.collectorAfterOpened = false;
     for (let i = 0; i < 5; i++) {
       this.civilians.push(new Civilian(`c${i}`, 140 + i * 180, 152, i % 2 === 0 ? 1 : -1));
+    }
+    // мандарины по улице (дроп еды)
+    this.mandarins = [];
+    for (let i = 0; i < 5; i++) {
+      this.mandarins.push({ x: 180 + i * 260, y: 150, taken: false });
     }
     this.save = { ...this.save, hp: 100, currentAct: n, checkpoint: { act: n, x: 0 } };
     this.timer.start(this.save.timeMinutes);
@@ -329,6 +337,11 @@ class Game {
 
     const act = ACTS[this.save.currentAct];
     this.courier.sprinting = this.input.isDown('SPRINT');
+    // прыжок (ось Z)
+    if (this.input.wasPressed('JUMP') && this.courier.state.z <= 0) {
+      this.courier.state.vz = 230;
+    }
+    this.courier.state.vz -= 500 * dt;
     this.courier.move(
       {
         left: this.input.isDown('LEFT'),
@@ -340,12 +353,17 @@ class Game {
     );
     this.courier.state.x = Math.max(0, Math.min(act.length - 8, this.courier.state.x));
     this.courier.state.y = Math.max(act.walkBoundsY[0], Math.min(act.walkBoundsY[1], this.courier.state.y));
+    if (this.courier.state.z <= 0) {
+      this.courier.state.z = 0;
+      this.courier.state.vz = 0;
+    }
     this.camera.follow(this.courier.state.x);
+    if (this.swingTimer > 0) this.swingTimer -= dt;
 
     if (this.comboWindow > 0) this.comboWindow--;
 
     if (this.input.wasPressed('ATTACK')) {
-      const move = this.nextComboMove();
+      const move = this.courier.state.z > 0 ? 'jumpKick' : this.nextComboMove();
       const hits = this.combat.resolve(this.courier, this.targets(), move);
       if (hits.length) {
         this.audio.playSfx('hit');
@@ -356,6 +374,7 @@ class Game {
       const hits = this.combat.resolve(this.courier, this.targets(), 'boxSwing');
       this.audio.playSfx('box');
       for (const h of hits) this.applyHitFeedback(h);
+      this.swingTimer = 0.25;
       // короб задевает и прохожих (docs/02 §6.2)
       for (const c of this.civilians) {
         if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
@@ -428,6 +447,25 @@ class Game {
       if (triggered.length) this.openDialog(triggered[0]);
     }
 
+    // голод убывает (Акты I+), мандарины подбираются
+    if (this.save.currentAct > 0) {
+      this.courier.hunger = Math.max(0, this.courier.hunger - (dt / 30) * (100 / 45));
+    }
+    for (const m of this.mandarins) {
+      if (!m.taken && Math.abs(m.x - this.courier.state.x) < 14) {
+        m.taken = true;
+        this.courier.hunger = Math.min(100, this.courier.hunger + 15);
+        this.courier.state.hp = Math.min(100, this.courier.state.hp + 20);
+        this.audio.playSfx('cash');
+      }
+    }
+    this.particles = this.particles.filter((p) => (p.life -= dt) > 0);
+    for (const p of this.particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 200 * dt;
+    }
+
     if (this.save.currentAct > 0) {
       this.save = this.timer.tick(this.save, dt);
       if (this.timer.checkFail(this.save, false)) {
@@ -457,8 +495,15 @@ class Game {
   private applyHitFeedback(hit: HitResult): void {
     const enemy = this.enemies.find((e) => e.id === hit.targetId);
     if (enemy) {
-      enemy.stun(hit.hitstun / 60);
-      if (hit.knockdown) enemy.stun(1.0);
+      if (hit.knockdown) enemy.knockDown();
+      else enemy.stun(hit.hitstun / 60);
+      this.spawnHit(enemy.state.x, enemy.state.y - 10, '#ffd166');
+    }
+  }
+
+  private spawnHit(x: number, y: number, color: string): void {
+    for (let i = 0; i < 5; i++) {
+      this.particles.push({ x, y, vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60, life: 0.3, color });
     }
   }
 
@@ -493,6 +538,7 @@ class Game {
   private damagePlayer(dmg: number): void {
     if (this.combat.isInvulnerable('courier')) return;
     this.courier.takeDamage(dmg);
+    this.spawnHit(this.courier.state.x, this.courier.state.y - 12, '#ff4757');
     this.audio.playSfx('hit_heavy');
     if (!this.courier.alive) {
       this.mode = 'death';
@@ -555,9 +601,22 @@ class Game {
 
   private renderWorld(ctx: CanvasRenderingContext2D): void {
     ctx.save();
+
+    // дальний параллакс-слой (движется медленнее камеры)
+    const far = Math.floor(this.camera.x * 0.4);
+    ctx.fillStyle = '#10162a';
+    for (let x = -(far % 64); x < VIEW_W; x += 64) {
+      ctx.fillRect(x, 0, 40, 96);
+      ctx.fillStyle = '#ffd166';
+      for (let wy = 8; wy < 88; wy += 16) {
+        for (let wx = 6; wx < 34; wx += 12) ctx.fillRect(x + wx, wy, 4, 4);
+      }
+      ctx.fillStyle = '#10162a';
+    }
+
     ctx.translate(-Math.floor(this.camera.x), 0);
 
-    // фон-плейсхолдер
+    // ближние здания
     ctx.fillStyle = '#191d2b';
     for (let x = 0; x < this.camera.levelLength; x += 80) ctx.fillRect(x, 0, 48, 96);
     ctx.fillStyle = '#2a3040';
@@ -567,12 +626,16 @@ class Game {
     const act = ACTS[this.save.currentAct];
     ctx.fillStyle = '#ffd166';
     for (const it of act.interactables) {
-      if (it.dialogId && !this.openedDialogs.has(it.dialogId)) {
-        ctx.fillRect(it.x - 2, 138, 4, 16);
-      }
+      if (it.dialogId && !this.openedDialogs.has(it.dialogId)) ctx.fillRect(it.x - 2, 138, 4, 16);
     }
 
-    // сущности с сортировкой по глубине (y): дальние раньше
+    // мандарины
+    ctx.fillStyle = '#ffa502';
+    for (const m of this.mandarins) {
+      if (!m.taken) ctx.fillRect(m.x - 3, m.y - 3, 6, 6);
+    }
+
+    // сущности с сортировкой по глубине (y)
     interface Entity {
       x: number;
       y: number;
@@ -587,14 +650,18 @@ class Game {
     }
     for (const e of this.enemies) {
       if (!e.alive) continue;
-      entities.push({
-        x: e.state.x - 6,
-        y: e.state.y - 20,
-        w: 12,
-        h: 20,
-        color: e.type === 'PPS' ? '#3742fa' : '#ff4757',
-        alpha: e.aiState === 'hitstun' ? 0.6 : 1,
-      });
+      if (e.knockedDown) {
+        entities.push({ x: e.state.x - 8, y: 150, w: 16, h: 6, color: '#ff4757', alpha: 1 });
+      } else {
+        entities.push({
+          x: e.state.x - 6,
+          y: e.state.y - 20,
+          w: 12,
+          h: 20,
+          color: e.type === 'PPS' ? '#3742fa' : '#ff4757',
+          alpha: e.aiState === 'hitstun' ? 0.6 : 1,
+        });
+      }
     }
     if (this.boss && this.boss.alive) {
       entities.push({
@@ -608,7 +675,7 @@ class Game {
     }
     entities.push({
       x: this.courier.state.x - 6,
-      y: this.courier.state.y - 22,
+      y: this.courier.state.y - 22 - this.courier.state.z,
       w: 12,
       h: 22,
       color: '#ff7b00',
@@ -617,16 +684,36 @@ class Game {
 
     entities.sort((a, b) => a.y - b.y);
     for (const e of entities) {
-      // тень у ног
       ctx.globalAlpha = 0.25;
       ctx.fillStyle = '#000000';
       ctx.fillRect(e.x, 156, e.w, 3);
-      // тело
       ctx.globalAlpha = e.alpha;
       ctx.fillStyle = e.color;
       ctx.fillRect(e.x, e.y, e.w, e.h);
     }
     ctx.globalAlpha = 1;
+
+    // замах коробом
+    if (this.swingTimer > 0) {
+      const dir = this.courier.state.facing;
+      ctx.fillStyle = '#ffb84d';
+      ctx.fillRect(this.courier.state.x + (dir > 0 ? 4 : -28), this.courier.state.y - 16 - this.courier.state.z, 24, 12);
+    }
+
+    // телеграф босса (красная полоса на замахе)
+    if (this.boss && this.boss.alive && this.boss.phaseState === 'telegraph') {
+      ctx.fillStyle = '#ff4757';
+      ctx.fillRect(this.boss.state.x - 12, this.boss.state.y - 36, 24, 4);
+    }
+
+    // частицы ударов
+    for (const p of this.particles) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+
     ctx.restore();
   }
 }
