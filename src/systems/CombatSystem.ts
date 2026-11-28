@@ -1,0 +1,285 @@
+import { Courier } from '../entities/Courier';
+import type { Actor } from '../entities/Actor';
+
+// --- Константы комбо-физики (docs/07 §13, docs/07 §2) ---
+
+/** Окно ввода следующего удара комбо, кадров. */
+export const COMBO_WINDOW = 12;
+/** Отмена в уклонение, кадров. */
+export const DODGE_CANCEL = 8;
+/** i-frames после получения урона, кадров (docs/07 §2). */
+export const I_FRAMES = 35;
+/** Hitstop размахом коробом, кадров (docs/07 §13). */
+export const HITSTOP_BOX = 4;
+
+/** Hitstun: лёгкий / тяжёлый, кадров (docs/07 §13). */
+export const HITSTUN = { light: 12, heavy: 20 } as const;
+/** Knockback, px (docs/07 §3/§13). */
+export const KNOCKBACK = { lowKick: 18, box: 28, jumpKick: 12 } as const;
+
+/** Допуск по глубине Y для попадания, px (docs/02 §1). */
+export const Y_HIT_RANGE = 12;
+/** Высота тела актёра для проверки пересечения по Z (воздушные удары). */
+export const ACTOR_HEIGHT = 24;
+/** Множитель урона голодного курьера (−10%, docs/07 §2). */
+export const HUNGER_DAMAGE_MULT = 0.9;
+
+export type AttackType =
+  | 'jab'
+  | 'straight'
+  | 'lowKick'
+  | 'boxSwing'
+  | 'jumpKick'
+  | 'throwItem';
+
+/** Параметры приёма (docs/07 §3). */
+export interface MoveSpec {
+  damage: number;
+  /** Дальность/радиус, px. */
+  range: number;
+  /** Длительность в кадрах (0 — нет фиксированной, напр. в воздухе). */
+  frames: number;
+  /** Hitstun цели, кадров. */
+  hitstun: number;
+  /** Knockback цели, px. */
+  knockback: number;
+  /** Задевает всех в радиусе (иначе — ближайшую цель спереди). */
+  aoe: boolean;
+  /** Сбивает с ног. */
+  knockdown: boolean;
+  /** Hitstop, кадров. */
+  hitstop: number;
+}
+
+/** Приёмы игрока (docs/07 §3). */
+export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
+  jab: {
+    damage: 12,
+    range: 22,
+    frames: 10,
+    hitstun: HITSTUN.light,
+    knockback: 0,
+    aoe: false,
+    knockdown: false,
+    hitstop: 0,
+  },
+  straight: {
+    damage: 12,
+    range: 22,
+    frames: 10,
+    hitstun: HITSTUN.light,
+    knockback: 0,
+    aoe: false,
+    knockdown: false,
+    hitstop: 0,
+  },
+  lowKick: {
+    damage: 20,
+    range: 24,
+    frames: 14,
+    hitstun: HITSTUN.heavy,
+    knockback: KNOCKBACK.lowKick,
+    aoe: false,
+    knockdown: false,
+    hitstop: 0,
+  },
+  boxSwing: {
+    damage: 28,
+    range: 32,
+    frames: 22,
+    hitstun: HITSTUN.heavy,
+    knockback: KNOCKBACK.box,
+    aoe: true,
+    knockdown: true,
+    hitstop: HITSTOP_BOX,
+  },
+  jumpKick: {
+    damage: 18,
+    range: 24,
+    frames: 0,
+    hitstun: HITSTUN.heavy,
+    knockback: KNOCKBACK.jumpKick,
+    aoe: false,
+    knockdown: false,
+    hitstop: 0,
+  },
+  throwItem: {
+    damage: 15,
+    range: 60,
+    frames: 0,
+    hitstun: HITSTUN.heavy,
+    knockback: 0,
+    aoe: false,
+    knockdown: true,
+    hitstop: 0,
+  },
+};
+
+/** Порядок приёмов в комбо: 1 — джеб, 2 — прямой, 3 — лоу-кик. */
+export const COMBO_MOVES: readonly AttackType[] = ['jab', 'straight', 'lowKick'];
+
+export interface ComboState {
+  /** Текущий шаг: 0 — комбо не начато, 1..3 — номер удара. */
+  step: number;
+  /** Кадры с последнего удара. */
+  elapsed: number;
+}
+
+/**
+ * Продвижение комбо (docs/07 §13): ввод в окне 12 кадров → следующий удар (1..3),
+ * иначе серия сбрасывается на 1. Возвращает номер текущего удара.
+ */
+export function advanceCombo(state: ComboState, elapsedFrames: number): number {
+  if (state.step >= 1 && state.step < COMBO_MOVES.length && elapsedFrames <= COMBO_WINDOW) {
+    state.step += 1;
+  } else {
+    state.step = 1;
+  }
+  return state.step;
+}
+
+/** Отмена в уклонение доступна в первые 8 кадров приёма. */
+export function canDodgeCancel(elapsedFrames: number): boolean {
+  return elapsedFrames <= DODGE_CANCEL;
+}
+
+/** Подручный предмет (конус/урна/ящик) — одноразовое метательное оружие (docs/02 §2). */
+export type ThrowableKind = 'cone' | 'bin' | 'crate';
+
+export interface ThrowableItem {
+  id: string;
+  kind: ThrowableKind;
+}
+
+/** Результат одного попадания. */
+export interface HitResult {
+  attackerId: string;
+  targetId: string;
+  move: AttackType;
+  damage: number;
+  knockback: number;
+  hitstun: number;
+  knockdown: boolean;
+  hitstop: number;
+}
+
+interface Timers {
+  invulnerable: number;
+  hitstun: number;
+}
+
+/**
+ * CombatSystem (T2-04…T2-08): разрешение попаданий с учётом глубины Y, высоты Z,
+ * дистанции X, i-frames, hitstun/knockback/hitstop, а также голода курьера.
+ */
+export class CombatSystem {
+  private readonly timers = new Map<string, Timers>();
+
+  private getTimers(id: string): Timers {
+    let t = this.timers.get(id);
+    if (!t) {
+      t = { invulnerable: 0, hitstun: 0 };
+      this.timers.set(id, t);
+    }
+    return t;
+  }
+
+  isInvulnerable(id: string): boolean {
+    return (this.timers.get(id)?.invulnerable ?? 0) > 0;
+  }
+
+  /** Один кадр симуляции — убывание i-frames и hitstun. */
+  tick(frames = 1): void {
+    for (const t of this.timers.values()) {
+      t.invulnerable = Math.max(0, t.invulnerable - frames);
+      t.hitstun = Math.max(0, t.hitstun - frames);
+    }
+  }
+
+  /**
+   * Разрешение удара. Условия попадания:
+   * - глубина |Δy| ≤ 12;
+   * - Z: наземный удар по наземному либо пересечение диапазонов [z, z+h];
+   * - дистанция X ≤ range (спереди для одиночных, по радиусу для AOE);
+   * - цель жива, не сам атакующий и не в i-frames.
+   * AOE бьёт всех, одиночный — ближайшую цель. Возвращает список попаданий.
+   */
+  resolve(attacker: Actor, targets: Actor[], move: AttackType = 'jab'): HitResult[] {
+    const spec = MOVES[move];
+    const hits: HitResult[] = [];
+
+    const candidates = targets
+      .filter((t) => this.isHittable(attacker, t, spec))
+      .sort((a, b) => Math.abs(a.state.x - attacker.state.x) - Math.abs(b.state.x - attacker.state.x));
+
+    for (const target of candidates) {
+      hits.push(this.applyHit(attacker, target, spec, move));
+      if (!spec.aoe) break; // одиночный удар — только ближайшая цель
+    }
+    return hits;
+  }
+
+  private isHittable(attacker: Actor, target: Actor, spec: MoveSpec): boolean {
+    if (target === attacker || !target.alive) return false;
+    if (this.isInvulnerable(target.id)) return false;
+
+    // глубина Y (docs/02 §1)
+    if (Math.abs(attacker.state.y - target.state.y) > Y_HIT_RANGE) return false;
+
+    // высота Z
+    if (!this.zHits(attacker, target)) return false;
+
+    const dx = target.state.x - attacker.state.x;
+    // одиночный удар — только спереди по facing
+    if (!spec.aoe && dx * attacker.state.facing < 0) return false;
+    // дистанция
+    if (Math.abs(dx) > spec.range) return false;
+
+    return true;
+  }
+
+  private zHits(attacker: Actor, target: Actor): boolean {
+    if (attacker.state.z <= 0 && target.state.z <= 0) return true; // наземный по наземному
+    const aLo = attacker.state.z;
+    const aHi = attacker.state.z + ACTOR_HEIGHT;
+    const tLo = target.state.z;
+    const tHi = target.state.z + ACTOR_HEIGHT;
+    return aLo <= tHi && tLo <= aHi; // пересечение диапазонов по Z
+  }
+
+  private applyHit(
+    attacker: Actor,
+    target: Actor,
+    spec: MoveSpec,
+    move: AttackType,
+  ): HitResult {
+    // штраф голода атакующего-курьера: −10% (docs/07 §2)
+    const mult = attacker instanceof Courier ? attacker.damageMultiplier : 1;
+    const damage = Math.round(spec.damage * mult);
+
+    target.takeDamage(damage);
+
+    // отброс: AOE — от центра, одиночный — по facing
+    if (spec.knockback > 0) {
+      const dir = spec.aoe
+        ? (target.state.x >= attacker.state.x ? 1 : -1)
+        : attacker.state.facing;
+      target.state.x += dir * spec.knockback;
+    }
+
+    const t = this.getTimers(target.id);
+    t.invulnerable = I_FRAMES;
+    t.hitstun = spec.hitstun;
+
+    return {
+      attackerId: attacker.id,
+      targetId: target.id,
+      move,
+      damage,
+      knockback: spec.knockback,
+      hitstun: spec.hitstun,
+      knockdown: spec.knockdown,
+      hitstop: spec.hitstop,
+    };
+  }
+}
