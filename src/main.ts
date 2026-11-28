@@ -2,6 +2,7 @@ import { GameLoop } from './core/GameLoop';
 import { InputManager, mapGamepadButton, mapKeyboard } from './core/InputManager';
 import { Camera, integerScale, VIEW_H, VIEW_W } from './core/Camera';
 import { AudioSystem } from './core/AudioSystem';
+import { SaveSystem } from './core/SaveSystem';
 import { createDefaultSaveState, type SaveState } from './contracts/save-state';
 import { DialogsFileSchema } from './contracts/dialog';
 import { ActConfigSchema, type ActConfig } from './contracts/act-config';
@@ -31,6 +32,10 @@ import {
   renderDialogBox,
   renderChoices,
   renderEnding,
+  renderPause,
+  renderSettings,
+  typewriter,
+  type SettingsState,
 } from './ui';
 import { drawBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow } from './gfx/render';
 
@@ -45,7 +50,10 @@ import act5Raw from '../content/acts/act5.json';
 import act6Raw from '../content/acts/act6.json';
 import objectsRaw from '../content/objects.json';
 
-type Mode = 'title' | 'play' | 'dialog' | 'cutscene' | 'death' | 'gameover' | 'ending';
+type Mode = 'title' | 'play' | 'pause' | 'dialog' | 'cutscene' | 'death' | 'gameover' | 'ending';
+
+/** Скорость печати реплик, символов/сек (typewriter). */
+const DIALOG_CPS = 50;
 
 interface DialogState {
   nodeId: string;
@@ -75,9 +83,14 @@ class Game {
   private readonly quest = new QuestSystem(ACTS, DIALOGS, this.bus);
   private readonly timer = new TimerSystem(this.bus);
   private readonly memory = new MemorySystem(MemoriesFileSchema.parse(memoriesRaw), this.bus);
+  private readonly saves = new SaveSystem(window.localStorage);
 
   private save: SaveState = createDefaultSaveState();
   private mode: Mode = 'title';
+  private titleScreen: 'main' | 'settings' = 'main';
+  private settings: SettingsState = { volume: 100, screenShake: true, flashes: true };
+  private settingsSelected = 0;
+  private pauseSelected = 0;
   private camera!: Camera;
   private courier!: Courier;
   private enemies: Enemy[] = [];
@@ -91,6 +104,7 @@ class Game {
   private firedWaves = new Set<number>();
   private deathTimer = 0;
   private titleSelected = 0;
+  private dialogLineTime = 0;
   private openedDialogs = new Set<string>();
   private finaleOpened = false;
   private drunkAfterOpened = false;
@@ -181,7 +195,19 @@ class Game {
 
   private newGame(): void {
     this.save = createDefaultSaveState();
+    this.saves.clear();
     this.loadAct(0);
+    this.mode = 'play';
+  }
+
+  private continueGame(): void {
+    const loaded = this.saves.load();
+    if (!loaded) {
+      this.newGame();
+      return;
+    }
+    this.save = loaded;
+    this.loadAct(loaded.currentAct);
     this.mode = 'play';
   }
 
@@ -215,6 +241,7 @@ class Game {
     this.camera.follow(8);
     this.save = { ...this.save, hp: 100, currentAct: n, checkpoint: { act: n, x: 0, timeMinutes: this.save.timeMinutes } };
     this.timer.start(this.save.timeMinutes);
+    this.saves.save(this.save);
     const mem = this.memory.tryTrigger(this.save, n, { type: 'auto' });
     if (mem) this.openMemory(mem.id);
   }
@@ -238,6 +265,7 @@ class Game {
     };
     this.mode = 'dialog';
     this.dialogs.start(nodeId);
+    this.dialogLineTime = 0;
     this.playLineSfx();
   }
 
@@ -252,6 +280,7 @@ class Game {
     const node = this.dialogs.getNode(this.dialog.nodeId)!;
     if (this.dialog.lineIndex < this.dialog.lines.length - 1) {
       this.dialog.lineIndex++;
+      this.dialogLineTime = 0;
       this.playLineSfx();
       return;
     }
@@ -329,17 +358,62 @@ class Game {
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
 
     if (this.mode === 'title') {
-      if (this.input.wasPressed('UP')) this.titleSelected = Math.max(0, this.titleSelected - 1);
-      if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(2, this.titleSelected + 1);
-      if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('ATTACK')) {
-        this.audio.unlock();
-        this.music.unlock();
-        this.newGame();
+      if (this.titleScreen === 'main') {
+        if (this.input.wasPressed('UP')) this.titleSelected = Math.max(0, this.titleSelected - 1);
+        if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(2, this.titleSelected + 1);
+        if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('ATTACK')) {
+          this.audio.unlock();
+          this.music.unlock();
+          this.audio.playSfx('ui');
+          if (this.titleSelected === 0) this.newGame();
+          else if (this.titleSelected === 1) this.continueGame();
+          else {
+            this.titleScreen = 'settings';
+            this.settingsSelected = 0;
+          }
+        }
+      } else {
+        // настройки
+        if (this.input.wasPressed('UP')) this.settingsSelected = Math.max(0, this.settingsSelected - 1);
+        if (this.input.wasPressed('DOWN')) this.settingsSelected = Math.min(3, this.settingsSelected + 1);
+        if (this.input.wasPressed('LEFT') || this.input.wasPressed('RIGHT')) {
+          const dir = this.input.wasPressed('RIGHT') ? 1 : -1;
+          if (this.settingsSelected === 0) {
+            this.settings = { ...this.settings, volume: Math.max(0, Math.min(100, this.settings.volume + dir * 10)) };
+            this.audio.setMuted(this.settings.volume === 0);
+          } else if (this.settingsSelected === 1) {
+            this.settings = { ...this.settings, screenShake: !this.settings.screenShake };
+          } else if (this.settingsSelected === 2) {
+            this.settings = { ...this.settings, flashes: !this.settings.flashes };
+          }
+        }
+        if (this.input.wasPressed('CANCEL') || (this.input.wasPressed('CONFIRM') && this.settingsSelected === 3)) {
+          this.titleScreen = 'main';
+          this.titleSelected = 2;
+        }
       }
     } else if (this.mode === 'play') {
-      if (this.actCardTimer <= 0) this.updatePlay(dt);
+      if (this.input.wasPressed('PAUSE')) {
+        this.mode = 'pause';
+        this.pauseSelected = 0;
+      } else if (this.actCardTimer <= 0) {
+        this.updatePlay(dt);
+      }
+    } else if (this.mode === 'pause') {
+      if (this.input.wasPressed('UP')) this.pauseSelected = Math.max(0, this.pauseSelected - 1);
+      if (this.input.wasPressed('DOWN')) this.pauseSelected = Math.min(1, this.pauseSelected + 1);
+      if (this.input.wasPressed('PAUSE') || this.input.wasPressed('CANCEL')) {
+        this.mode = 'play';
+      } else if (this.input.wasPressed('CONFIRM')) {
+        if (this.pauseSelected === 0) this.mode = 'play';
+        else {
+          this.mode = 'title';
+          this.titleScreen = 'main';
+          this.titleSelected = 0;
+        }
+      }
     } else if (this.mode === 'dialog') {
-      this.updateDialog();
+      this.updateDialog(dt);
     } else if (this.mode === 'cutscene') {
       if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('INTERACT')) {
         if (this.cutscene && this.cutscene.advance() === null) {
@@ -370,12 +444,19 @@ class Game {
     this.input.endFrame();
   }
 
-  private updateDialog(): void {
+  private updateDialog(dt: number): void {
     if (!this.dialog) return;
     const showingChoices = this.dialog.lineIndex >= this.dialog.lines.length;
+    this.dialogLineTime += dt;
+
+    // typewriter: первый CONFIRM допечатывает строку, второй — листает дальше
+    const line = showingChoices ? null : this.dialog.lines[this.dialog.lineIndex];
+    const done = !line || this.dialogLineTime * DIALOG_CPS >= line.text.length;
+
     const advance = this.input.wasPressed('CONFIRM') || this.input.wasPressed('INTERACT') || this.input.wasPressed('ATTACK');
     if (advance) {
       if (showingChoices && this.dialog.choices.length > 0) this.chooseDialog();
+      else if (line && !done) this.dialogLineTime = line.text.length / DIALOG_CPS; // допечатать
       else this.advanceDialog();
       return;
     }
@@ -714,6 +795,12 @@ class Game {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     if (this.mode === 'title') {
+      if (this.titleScreen === 'settings') {
+        renderSettings(ctx, this.settings, this.settingsSelected);
+        renderHint(ctx, '←→ — менять · ESC — назад', true);
+        this.renderSnow(ctx);
+        return;
+      }
       if (this.menuBg) {
         const prev = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = true;
@@ -733,6 +820,10 @@ class Game {
     this.renderSnow(ctx);
     renderHUD(ctx, this.save);
 
+    if (this.mode === 'pause') {
+      renderPause(ctx, ['ПРОДОЛЖИТЬ', 'В МЕНЮ'], this.pauseSelected);
+    }
+
     if (this.mode === 'play') {
       const act = ACTS[this.save.currentAct];
       const near = act.interactables.find(
@@ -750,7 +841,8 @@ class Game {
       const lines = this.dialog.lines;
       if (this.dialog.lineIndex < lines.length) {
         const line = lines[this.dialog.lineIndex];
-        renderDialogBox(ctx, { speaker: line.speaker, text: line.text });
+        const progress = typewriter(line.text.length, this.dialogLineTime, DIALOG_CPS);
+        renderDialogBox(ctx, { speaker: line.speaker, text: line.text, progress });
       } else if (this.dialog.choices.length > 0) {
         renderChoices(ctx, this.dialog.choices.map((c) => c.text), this.dialog.selected);
       }
@@ -803,9 +895,10 @@ class Game {
   }
 
   private renderWorld(ctx: CanvasRenderingContext2D): void {
-    // тряска экрана
-    const sx = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
-    const sy = this.shake > 0 ? (Math.random() - 0.5) * this.shake : 0;
+    // тряска экрана (отключается в настройках)
+    const sh = this.settings.screenShake ? this.shake : 0;
+    const sx = sh > 0 ? (Math.random() - 0.5) * sh : 0;
+    const sy = sh > 0 ? (Math.random() - 0.5) * sh : 0;
     ctx.save();
     ctx.translate(sx, sy);
 
