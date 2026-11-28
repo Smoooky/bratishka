@@ -12,7 +12,7 @@ import { Courier } from './entities/Courier';
 import { Enemy } from './entities/EnemyAI';
 import { Civilian } from './entities/CivilianAI';
 import { Boss } from './entities/Boss';
-import { CombatSystem, type HitResult } from './systems/CombatSystem';
+import { CombatSystem, COMBO_WINDOW, type HitResult, type AttackType } from './systems/CombatSystem';
 import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
@@ -54,6 +54,7 @@ const ACTS: ActConfig[] = [act0Raw, act1Raw, act2Raw, act3Raw, act4Raw, act5Raw,
 );
 
 const DIALOGS = DialogsFileSchema.parse(dialogsRaw);
+const COMBO_SEQUENCE: AttackType[] = ['jab', 'straight', 'lowKick'];
 
 class Game {
   private readonly ctx: CanvasRenderingContext2D;
@@ -84,6 +85,14 @@ class Game {
   private drunkAfterOpened = false;
   private collectorAfterOpened = false;
 
+  // бой
+  private comboIndex = 0;
+  private comboWindow = 0;
+  private hitstop = 0;
+
+  // атмосфера
+  private snow: { x: number; y: number; vy: number; wind: number }[] = [];
+
   constructor() {
     const canvas = document.getElementById('game') as HTMLCanvasElement | null;
     if (!canvas) throw new Error('canvas #game не найден');
@@ -91,6 +100,9 @@ class Game {
     if (!context) throw new Error('Canvas 2D недоступен');
     this.ctx = context;
     this.ctx.imageSmoothingEnabled = false;
+    for (let i = 0; i < 70; i++) {
+      this.snow.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, vy: 8 + Math.random() * 18, wind: 2 + Math.random() * 6 });
+    }
     this.bindInput();
   }
 
@@ -120,7 +132,6 @@ class Game {
   start(): void {
     this.resize();
     window.addEventListener('resize', () => this.resize());
-    // Фокус клавиатуры на канвасе (иначе Enter/стрелки не доходят)
     const canvas = this.ctx.canvas;
     canvas.tabIndex = 0;
     canvas.style.outline = 'none';
@@ -149,7 +160,7 @@ class Game {
   private loadAct(n: number): void {
     const act = ACTS[n];
     this.camera = new Camera(act.length);
-    this.courier = new Courier({ id: 'courier', x: 8, y: 140, hp: 100, hunger: this.save.hunger });
+    this.courier = new Courier({ id: 'courier', x: 8, y: 145, hp: 100, hunger: this.save.hunger });
     this.courier.stamina = this.save.stamina;
     this.enemies = [];
     this.civilians = [];
@@ -159,8 +170,8 @@ class Game {
     this.finaleOpened = false;
     this.drunkAfterOpened = false;
     this.collectorAfterOpened = false;
-    for (let i = 0; i < 3; i++) {
-      this.civilians.push(new Civilian(`c${i}`, 120 + i * 160, 150, i % 2 === 0 ? 1 : -1));
+    for (let i = 0; i < 5; i++) {
+      this.civilians.push(new Civilian(`c${i}`, 140 + i * 180, 152, i % 2 === 0 ? 1 : -1));
     }
     this.save = { ...this.save, hp: 100, currentAct: n, checkpoint: { act: n, x: 0 } };
     this.timer.start(this.save.timeMinutes);
@@ -237,17 +248,20 @@ class Game {
     this.boss = new Boss('boss_act1', type, this.courier.state.x + 60, this.courier.state.y);
   }
 
-  /** Оглушение/отброс врага по результату удара. */
-  private applyHitFeedback(hit: HitResult): void {
-    const enemy = this.enemies.find((e) => e.id === hit.targetId);
-    if (enemy) {
-      enemy.stun(hit.hitstun / 60);
-      if (hit.knockdown) enemy.stun(1.0);
-    }
-  }
-
   private update(dt: number): void {
     this.pollGamepad();
+
+    // снег (независимо от режима)
+    for (const f of this.snow) {
+      f.y += f.vy * dt;
+      f.x += f.wind * dt;
+      if (f.y > VIEW_H) {
+        f.y = 0;
+        f.x = Math.random() * VIEW_W;
+      }
+      if (f.x > VIEW_W) f.x -= VIEW_W;
+    }
+
     if (this.mode === 'title') {
       if (this.input.wasPressed('UP')) this.titleSelected = Math.max(0, this.titleSelected - 1);
       if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(2, this.titleSelected + 1);
@@ -278,6 +292,7 @@ class Game {
         this.mode = 'play';
       }
     }
+
     this.input.endFrame();
   }
 
@@ -298,8 +313,22 @@ class Game {
     }
   }
 
+  private nextComboMove(): AttackType {
+    if (this.comboWindow > 0) this.comboIndex = (this.comboIndex + 1) % COMBO_SEQUENCE.length;
+    else this.comboIndex = 0;
+    this.comboWindow = COMBO_WINDOW;
+    return COMBO_SEQUENCE[this.comboIndex];
+  }
+
   private updatePlay(dt: number): void {
+    // хитстоп замораживает мир на N кадров
+    if (this.hitstop > 0) {
+      this.hitstop--;
+      return;
+    }
+
     const act = ACTS[this.save.currentAct];
+    this.courier.sprinting = this.input.isDown('SPRINT');
     this.courier.move(
       {
         left: this.input.isDown('LEFT'),
@@ -313,8 +342,11 @@ class Game {
     this.courier.state.y = Math.max(act.walkBoundsY[0], Math.min(act.walkBoundsY[1], this.courier.state.y));
     this.camera.follow(this.courier.state.x);
 
+    if (this.comboWindow > 0) this.comboWindow--;
+
     if (this.input.wasPressed('ATTACK')) {
-      const hits = this.combat.resolve(this.courier, this.targets(), 'jab');
+      const move = this.nextComboMove();
+      const hits = this.combat.resolve(this.courier, this.targets(), move);
       if (hits.length) {
         this.audio.playSfx('hit');
         for (const h of hits) this.applyHitFeedback(h);
@@ -324,6 +356,14 @@ class Game {
       const hits = this.combat.resolve(this.courier, this.targets(), 'boxSwing');
       this.audio.playSfx('box');
       for (const h of hits) this.applyHitFeedback(h);
+      // короб задевает и прохожих (docs/02 §6.2)
+      for (const c of this.civilians) {
+        if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
+          const money = c.knock();
+          this.save = this.applyCivilianHit(this.save, money);
+        }
+      }
+      this.hitstop = 4;
     }
 
     this.spawnWaves(act);
@@ -340,7 +380,6 @@ class Game {
     }
     this.combat.tick();
 
-    // уборка мёртвых врагов
     this.enemies = this.enemies.filter((e) => e.alive);
     if (this.boss && !this.boss.alive) {
       const type = this.boss.spec.type;
@@ -357,13 +396,11 @@ class Game {
       c.bounce(0, act.length - 16);
     }
 
-    // победа над пьяным задирой → after-узел
     if (!this.drunkAfterOpened && this.enemies.some((e) => e.type === 'DRUNK' && !e.alive)) {
       this.drunkAfterOpened = true;
       this.openDialog('dlg_act0_drunk_after');
     }
 
-    // финал смены после третьего заказа
     if (this.save.currentAct === 0 && this.save.flags['act0_order3_done'] && !this.finaleOpened) {
       this.finaleOpened = true;
       this.openDialog('dlg_act0_finale');
@@ -371,7 +408,6 @@ class Game {
 
     if (this.input.wasPressed('INTERACT')) {
       const near = act.interactables.find((it) => Math.abs(it.x - this.courier.state.x) < 28);
-      // воспоминание по предмету/месту
       const mem = this.memory.tryTrigger(this.save, this.save.currentAct, {
         type: near ? 'interactable' : 'auto',
         id: near?.id,
@@ -392,7 +428,6 @@ class Game {
       if (triggered.length) this.openDialog(triggered[0]);
     }
 
-    // таймер (кроме Акта 0)
     if (this.save.currentAct > 0) {
       this.save = this.timer.tick(this.save, dt);
       if (this.timer.checkFail(this.save, false)) {
@@ -407,6 +442,24 @@ class Game {
       stamina: this.courier.stamina,
       hunger: this.courier.hunger,
     };
+  }
+
+  private applyCivilianHit(save: SaveState, money: number): SaveState {
+    this.karma.recordViolation();
+    return {
+      ...save,
+      money: save.money + money,
+      karma: Math.max(-100, save.karma - 10),
+      policeHeat: Math.min(3, save.policeHeat + 1),
+    };
+  }
+
+  private applyHitFeedback(hit: HitResult): void {
+    const enemy = this.enemies.find((e) => e.id === hit.targetId);
+    if (enemy) {
+      enemy.stun(hit.hitstun / 60);
+      if (hit.knockdown) enemy.stun(1.0);
+    }
   }
 
   private targets(): Actor[] {
@@ -427,7 +480,7 @@ class Game {
             this.enemies.push(new Enemy(`pps_${i}_${k}`, 'PPS', this.courier.state.x + s.offsetX + k * 20, s.y));
           }
         } else if (s.type === 'SUV') {
-          continue; // фаза внедорожника — отдельная логика (T2-20, позже)
+          continue;
         } else if (s.type.startsWith('BOSS_')) {
           this.boss = new Boss(`boss_${i}`, s.type as never, this.courier.state.x + s.offsetX, s.y);
         } else {
@@ -455,17 +508,18 @@ class Game {
     if (this.mode === 'title') {
       renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected);
       renderHint(ctx, '↑↓ — выбор · ENTER — начать');
+      this.renderSnow(ctx);
       return;
     }
 
     this.renderWorld(ctx);
+    this.renderSnow(ctx);
     renderHUD(ctx, this.save);
 
     if (this.mode === 'play') {
       const act = ACTS[this.save.currentAct];
       const near = act.interactables.find(
-        (it) =>
-          Math.abs(it.x - this.courier.state.x) < 28 && it.dialogId && !this.openedDialogs.has(it.dialogId),
+        (it) => Math.abs(it.x - this.courier.state.x) < 28 && it.dialogId && !this.openedDialogs.has(it.dialogId),
       );
       if (near) renderHint(ctx, 'E — взаимодействовать');
     }
@@ -494,43 +548,85 @@ class Game {
     }
   }
 
+  private renderSnow(ctx: CanvasRenderingContext2D): void {
+    ctx.fillStyle = '#dfe6e9';
+    for (const f of this.snow) ctx.fillRect(Math.floor(f.x), Math.floor(f.y), 1, 2);
+  }
+
   private renderWorld(ctx: CanvasRenderingContext2D): void {
     ctx.save();
     ctx.translate(-Math.floor(this.camera.x), 0);
 
+    // фон-плейсхолдер
     ctx.fillStyle = '#191d2b';
     for (let x = 0; x < this.camera.levelLength; x += 80) ctx.fillRect(x, 0, 48, 96);
     ctx.fillStyle = '#2a3040';
-    ctx.fillRect(0, 150, this.camera.levelLength, 30);
+    ctx.fillRect(0, 156, this.camera.levelLength, 24);
 
-    for (const c of this.civilians) {
-      if (c.alive) {
-        ctx.fillStyle = '#70a1ff';
-        ctx.fillRect(c.state.x - 6, c.state.y - 20, 12, 20);
-      }
-    }
     // маркеры интерактивов
     const act = ACTS[this.save.currentAct];
+    ctx.fillStyle = '#ffd166';
     for (const it of act.interactables) {
       if (it.dialogId && !this.openedDialogs.has(it.dialogId)) {
-        ctx.fillStyle = '#ffd166';
-        ctx.fillRect(it.x - 2, 132, 4, 16);
+        ctx.fillRect(it.x - 2, 138, 4, 16);
       }
+    }
+
+    // сущности с сортировкой по глубине (y): дальние раньше
+    interface Entity {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      color: string;
+      alpha: number;
+    }
+    const entities: Entity[] = [];
+    for (const c of this.civilians) {
+      if (c.alive) entities.push({ x: c.state.x - 6, y: c.state.y - 20, w: 12, h: 20, color: '#70a1ff', alpha: 1 });
     }
     for (const e of this.enemies) {
       if (!e.alive) continue;
-      ctx.fillStyle = '#ff4757';
-      ctx.fillRect(e.state.x - 6, e.state.y - 20, 12, 20);
+      entities.push({
+        x: e.state.x - 6,
+        y: e.state.y - 20,
+        w: 12,
+        h: 20,
+        color: e.type === 'PPS' ? '#3742fa' : '#ff4757',
+        alpha: e.aiState === 'hitstun' ? 0.6 : 1,
+      });
     }
     if (this.boss && this.boss.alive) {
-      ctx.fillStyle = '#ff7b00';
-      ctx.fillRect(this.boss.state.x - 10, this.boss.state.y - 28, 20, 28);
+      entities.push({
+        x: this.boss.state.x - 10,
+        y: this.boss.state.y - 28,
+        w: 20,
+        h: 28,
+        color: this.boss.inWindow ? '#ffb84d' : '#ff7b00',
+        alpha: 1,
+      });
     }
-    ctx.fillStyle = '#ff7b00';
-    ctx.fillRect(this.courier.state.x - 6, this.courier.state.y - 22, 12, 22);
-    ctx.fillStyle = '#dfe6e9';
-    ctx.fillRect(this.courier.state.x - 4, this.courier.state.y - 18, 8, 6);
+    entities.push({
+      x: this.courier.state.x - 6,
+      y: this.courier.state.y - 22,
+      w: 12,
+      h: 22,
+      color: '#ff7b00',
+      alpha: this.combat.isInvulnerable('courier') ? 0.4 : 1,
+    });
 
+    entities.sort((a, b) => a.y - b.y);
+    for (const e of entities) {
+      // тень у ног
+      ctx.globalAlpha = 0.25;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(e.x, 156, e.w, 3);
+      // тело
+      ctx.globalAlpha = e.alpha;
+      ctx.fillStyle = e.color;
+      ctx.fillRect(e.x, e.y, e.w, e.h);
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 }

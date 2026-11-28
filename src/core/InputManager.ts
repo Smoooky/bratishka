@@ -8,6 +8,7 @@ export type Action =
   | 'ATTACK'
   | 'HEAVY'
   | 'JUMP'
+  | 'SPRINT'
   | 'INTERACT'
   | 'PAUSE'
   | 'CONFIRM'
@@ -21,6 +22,7 @@ export const ACTIONS: Action[] = [
   'ATTACK',
   'HEAVY',
   'JUMP',
+  'SPRINT',
   'INTERACT',
   'PAUSE',
   'CONFIRM',
@@ -43,6 +45,8 @@ const KEYBOARD_MAP: Record<string, Action[]> = {
   KeyK: ['HEAVY'],
   Space: ['JUMP'],
   KeyL: ['JUMP'],
+  ShiftLeft: ['SPRINT'],
+  ShiftRight: ['SPRINT'],
   KeyE: ['INTERACT', 'CONFIRM'],
   Enter: ['INTERACT', 'CONFIRM'],
   NumpadEnter: ['INTERACT', 'CONFIRM'],
