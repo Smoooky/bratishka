@@ -210,7 +210,7 @@ Play → Death / GameOverTimer → последний чекпоинт
 | # | Триггер | Узел | Тип | Переход | Флаги |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `auto` | `dlg_act4_arrival` | О | — | `act4_started` |
-| 2 | `zone: FIRST_WAVE` | `dlg_act4_guards` | О | после боя | — |
+| 2 | `zone: FIRST_WAVE` | `dlg_act4_guards` | О | 2 волны → 3 | — |
 | 3 | `zone: ROUTE_SWITCH_1..3` | `dlg_act4_route` | ОП | — | — |
 | 4 | `boss` | `dlg_act4_boss` | О | фаза 1 → 5 | `act4_guards_beaten` |
 | 5 | `auto` | `dlg_act4_suv` | О | фаза 2 → 6 | `act4_suv_beaten` |
