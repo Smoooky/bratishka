@@ -2,16 +2,16 @@
   "actId": 6,
   "title": "АКТ VI. МОСКВА-СИТИ",
   "tutorial": false,
-  "length": 600,
+  "length": 3000,
   "walkBoundsY": [114, 168],
   "musicTrack": "bgm_85",
   "buildings": [],
   "interactables": [
-    { "id": "ROOF_RAILING", "x": 560 }
+    { "id": "ROOF_RAILING", "x": 2650 }
   ],
   "waves": [
     {
-      "triggerX": 450,
+      "triggerX": 2350,
       "lockCamera": true,
       "spawns": [
         { "type": "BOSS_BERGMAN", "offsetX": 360, "y": 132 },
@@ -21,7 +21,7 @@
     }
   ],
   "zones": [
-    { "id": "ELEVATOR_DOORS", "x": 130, "w": 130 },
-    { "id": "ENDINGS", "x": 560, "w": 100 }
+    { "id": "ELEVATOR_DOORS", "x": 350, "w": 220 },
+    { "id": "ENDINGS", "x": 2750, "w": 200 }
   ]
 }

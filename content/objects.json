@@ -1,0 +1,36 @@
+{
+  "objects": [
+    { "act": 2, "x": 550, "y": 134, "kind": "crate", "drop": "throwable" },
+    { "act": 2, "x": 1050, "y": 150, "kind": "bin", "drop": "money" },
+    { "act": 2, "x": 2050, "y": 128, "kind": "crate", "drop": "mandarin" },
+    { "act": 2, "x": 2550, "y": 146, "kind": "bin", "drop": "money" },
+    { "act": 2, "x": 3300, "y": 132, "kind": "crate", "drop": "throwable" },
+    { "act": 2, "x": 4000, "y": 124, "kind": "crate", "drop": "mandarin" },
+
+    { "act": 3, "x": 450, "y": 150, "kind": "bin", "drop": "money" },
+    { "act": 3, "x": 900, "y": 130, "kind": "crate", "drop": "money" },
+    { "act": 3, "x": 1200, "y": 146, "kind": "bin", "drop": "mandarin" },
+    { "act": 3, "x": 1600, "y": 126, "kind": "crate", "drop": "throwable" },
+    { "act": 3, "x": 2150, "y": 132, "kind": "crate", "drop": "mandarin" },
+    { "act": 3, "x": 2700, "y": 148, "kind": "bin", "drop": "money" },
+
+    { "act": 4, "x": 500, "y": 150, "kind": "bin", "drop": "money" },
+    { "act": 4, "x": 750, "y": 128, "kind": "crate", "drop": "throwable" },
+    { "act": 4, "x": 2000, "y": 146, "kind": "bin", "drop": "mandarin" },
+    { "act": 4, "x": 2100, "y": 124, "kind": "crate", "drop": "throwable" },
+    { "act": 4, "x": 3700, "y": 150, "kind": "bin", "drop": "money" },
+    { "act": 4, "x": 3800, "y": 130, "kind": "crate", "drop": "throwable" },
+
+    { "act": 5, "x": 600, "y": 148, "kind": "bin", "drop": "money" },
+    { "act": 5, "x": 850, "y": 126, "kind": "crate", "drop": "throwable" },
+    { "act": 5, "x": 1650, "y": 132, "kind": "crate", "drop": "mandarin" },
+    { "act": 5, "x": 2450, "y": 150, "kind": "bin", "drop": "money" },
+    { "act": 5, "x": 3650, "y": 124, "kind": "crate", "drop": "throwable" },
+    { "act": 5, "x": 4300, "y": 146, "kind": "bin", "drop": "mandarin" },
+
+    { "act": 6, "x": 600, "y": 148, "kind": "bin", "drop": "money" },
+    { "act": 6, "x": 800, "y": 128, "kind": "crate", "drop": "throwable" },
+    { "act": 6, "x": 2400, "y": 150, "kind": "bin", "drop": "money" },
+    { "act": 6, "x": 2450, "y": 126, "kind": "crate", "drop": "mandarin" }
+  ]
+}

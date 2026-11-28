@@ -2,16 +2,16 @@
   "actId": 5,
   "title": "АКТ V. НАБЕРЕЖНАЯ",
   "tutorial": false,
-  "length": 800,
+  "length": 4500,
   "walkBoundsY": [114, 168],
   "musicTrack": "bgm_embankment",
   "buildings": [],
   "interactables": [
-    { "id": "SERVICE_GATE", "x": 470 }
+    { "id": "SERVICE_GATE", "x": 3000 }
   ],
   "waves": [
     {
-      "triggerX": 200,
+      "triggerX": 800,
       "lockCamera": true,
       "spawns": [
         { "type": "CLUB_GUARD", "offsetX": 320, "y": 124 },
@@ -20,7 +20,7 @@
       ]
     },
     {
-      "triggerX": 520,
+      "triggerX": 2450,
       "lockCamera": true,
       "spawns": [
         { "type": "CLUB_GUARD", "offsetX": 320, "y": 126 },
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "triggerX": 680,
+      "triggerX": 3600,
       "lockCamera": true,
       "spawns": [
         { "type": "CLUB_GUARD", "offsetX": 310, "y": 124 },
@@ -40,7 +40,7 @@
       ]
     },
     {
-      "triggerX": 760,
+      "triggerX": 4250,
       "lockCamera": true,
       "spawns": [
         { "type": "BOSS_BRIDGE", "offsetX": 340, "y": 132 }
@@ -48,9 +48,9 @@
     }
   ],
   "zones": [
-    { "id": "EMBANKMENT_1", "x": 120, "w": 130 },
-    { "id": "INJURED_MAN", "x": 300, "w": 120 },
-    { "id": "EMBANKMENT_2", "x": 450, "w": 140 },
-    { "id": "EMBANKMENT_3", "x": 620, "w": 130 }
+    { "id": "EMBANKMENT_1", "x": 500, "w": 240 },
+    { "id": "INJURED_MAN", "x": 1600, "w": 220 },
+    { "id": "EMBANKMENT_2", "x": 2200, "w": 240 },
+    { "id": "EMBANKMENT_3", "x": 3300, "w": 240 }
   ]
 }
