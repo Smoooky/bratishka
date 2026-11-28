@@ -125,4 +125,39 @@ describe('DialogSystem (T3-01, T3-04)', () => {
     expect(() => ds.start('dlg_nope')).toThrow();
     expect(() => ds.choose(createDefaultSaveState(), 'dlg_ali_start', 'nope')).toThrow();
   });
+
+  it('complete применяет узловые effects и эмитит события', () => {
+    const bus = new EventBus();
+    const FILE2: DialogsFile = {
+      dialogs: [
+        {
+          id: 'dlg_order',
+          act: 0,
+          lines: [{ speaker: 'Житель', text: 'Держи.' }],
+          effects: { money: 700, flags: ['act0_order3_done'] },
+          onEnd: null,
+        },
+        {
+          id: 'dlg_empty',
+          act: 0,
+          lines: [{ speaker: '—', text: '...' }],
+          onEnd: null,
+        },
+      ],
+    };
+    const ds = new DialogSystem(FILE2, bus);
+    const effects: string[] = [];
+    bus.on('effect:applied', ({ sourceId }) => effects.push(sourceId));
+
+    const save = createDefaultSaveState();
+    const res = ds.complete(save, 'dlg_order');
+    expect(res.money).toBe(2200);
+    expect(res.flags['act0_order3_done']).toBe(true);
+    expect(effects).toEqual(['dlg_order']);
+    expect(save.money).toBe(1500); // иммутабельность
+
+    // узел без effects → тот же сейв, события нет
+    const res2 = ds.complete(save, 'dlg_empty');
+    expect(res2).toBe(save);
+  });
 });

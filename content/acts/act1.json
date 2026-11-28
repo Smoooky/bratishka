@@ -16,6 +16,7 @@
     { "id": "ALLEY_DEALER", "x": 600, "dialogId": "dlg_alley_dealer" },
     { "id": "TAXI", "x": 1120, "dialogId": "dlg_stuck_taxi" },
     { "id": "PAWNSHOP", "x": 1390, "dialogId": "dlg_pawnshop" },
+    { "id": "YARD_BIKE", "x": 350 },
     { "id": "METRO_ENTRANCE", "x": 1940 }
   ],
   "waves": [

@@ -53,6 +53,21 @@ export class DialogSystem {
     this.bus.emit('dialog:end', { id });
   }
 
+  /**
+   * Завершить узел: применяет узловые effects (для узлов без выборов),
+   * эмитит effect:applied и dialog:end, возвращает новый сейв.
+   */
+  complete(save: SaveState, id: string): SaveState {
+    const node = this.getNode(id);
+    let next = save;
+    if (node?.effects) {
+      next = applyEffect(save, node.effects).save;
+      this.bus.emit('effect:applied', { sourceId: id });
+    }
+    this.bus.emit('dialog:end', { id });
+    return next;
+  }
+
   /** Выбор игрока: применить эффекты атомарно, вернуть next (null = закрыть). */
   choose(
     save: SaveState,
