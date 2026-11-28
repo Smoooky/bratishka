@@ -54,6 +54,10 @@ export const DialogNodeSchema = z
     trigger: TriggerSchema.optional(),
     /** Условие показа узла целиком (например, кордон при heat >= 2). */
     requires: ConditionSchema.nullable().optional(),
+    /** Узловые эффекты, применяются при закрытии узла (для узлов без выборов). */
+    effects: EffectSchema.optional(),
+    /** Узловые звуки, проигрываются при закрытии узла. */
+    sfx: z.array(z.string()).optional(),
     lines: z.array(DialogLineSchema),
     choices: z.array(DialogChoiceSchema).optional(),
     onEnd: z.string().nullable().optional(),

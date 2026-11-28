@@ -47,6 +47,7 @@
 * `trigger` — `interactable` (по `id` из `ActConfig`), `zone` (вход в зону), `auto` (старт акта/событие), `cutscene` (по таймлайну), `boss` (перед боем).
 * `lines[]` — `speaker`, `text`, `portrait` (ассет), `voice` (только звонки Тимура), `sfx`, `requires` (условие показа реплики). Длина одной реплики — до `110` символов; длиннее разбивать на несколько `lines` под пагинацию окна 320×180.
 * `choices[]` — `id`, `text`, `requires`, `effects`, `next` (id следующего узла; `null` = закрыть диалог).
+* `node.effects` / `node.sfx` — узловые эффекты и звуки: применяются/проигрываются при **закрытии** узла (для узлов без выборов — сразу после реплик; для after-узлов победы — по событию).
 * `effects` — применяются атомарно через `KarmaSystem`/`SaveState` (числа — из `02-game-design.md` §5.1): `money`, `moneySet`, `moneyCounterBroken`, `karma`, `heat`, `hp`, `hunger`, `timeMinutes`, `timeDelta`, `vehicle`, `unlock`, `flags[]`, `give[]`, `take[]`.
 * `onEnd` — хук после закрытия (спавн босса, выдача предмета, запуск кат-сцены, `tutorial(id)`).
 

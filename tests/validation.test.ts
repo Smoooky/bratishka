@@ -67,6 +67,13 @@ describe('DialogsFileSchema', () => {
     (bad.dialogs[0] as { act: number }).act = 7;
     expect(DialogsFileSchema.safeParse(bad).success).toBe(false);
   });
+
+  it('принимает узловые эффекты и звуки', () => {
+    const doc = structuredClone(validDialogs);
+    doc.dialogs[0].effects = { money: 300, flags: ['act0_order1_done'] };
+    doc.dialogs[0].sfx = ['cash'];
+    expect(DialogsFileSchema.safeParse(doc).success).toBe(true);
+  });
 });
 
 describe('ActConfigSchema', () => {
