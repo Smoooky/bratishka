@@ -118,10 +118,10 @@ class Game {
     this.combat = new CombatSystem((ev) => this.onCombatEvent(ev));
     // фон главного меню (public/assets/ui/menu_bg.png)
     const menuImg = new Image();
-    menuImg.src = `${import.meta.env.BASE_URL}assets/ui/menu_bg.png`;
     menuImg.onload = () => {
       this.menuBg = menuImg;
     };
+    menuImg.src = `${import.meta.env.BASE_URL}assets/ui/menu_bg.png`;
     for (let i = 0; i < 70; i++) {
       this.snow.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, vy: 8 + Math.random() * 18, wind: 2 + Math.random() * 6 });
     }
@@ -617,7 +617,13 @@ class Game {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     if (this.mode === 'title') {
-      if (this.menuBg) ctx.drawImage(this.menuBg, 0, 0, VIEW_W, VIEW_H);
+      if (this.menuBg) {
+        // фон меню — крупный PNG, уменьшаем со сглаживанием (иначе nearest-neighbor даёт шум)
+        const prev = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(this.menuBg, 0, 0, VIEW_W, VIEW_H);
+        ctx.imageSmoothingEnabled = prev;
+      }
       renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected);
       renderHint(ctx, '↑↓ — выбор · ENTER — начать');
       this.renderSnow(ctx);
