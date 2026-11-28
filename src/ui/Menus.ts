@@ -22,14 +22,17 @@ export function menuCursor(dy: number, current: number, length: number): number 
   return n;
 }
 
-/** Title + главное меню (T4-05). */
+/** Title + главное меню (T4-05). `transparent` — не заливать фон (под ним menu_bg). */
 export function renderTitle(
   ctx: CanvasRenderingContext2D,
   items: string[],
   selected: number,
+  transparent = false,
 ): void {
-  ctx.fillStyle = COLORS.bg;
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  if (!transparent) {
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  }
   drawFrame(ctx, VIEW_W / 2 - 60, 40, 120, 28);
   drawText(ctx, 'БРАТИШКА', VIEW_W / 2, 46, 'center', COLORS.accent);
   drawText(ctx, 'новогодняя ночь', VIEW_W / 2, 58, 'center', COLORS.dim);

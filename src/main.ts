@@ -618,13 +618,15 @@ class Game {
 
     if (this.mode === 'title') {
       if (this.menuBg) {
-        // фон меню — крупный PNG, уменьшаем со сглаживанием (иначе nearest-neighbor даёт шум)
         const prev = ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled = true;
         ctx.drawImage(this.menuBg, 0, 0, VIEW_W, VIEW_H);
         ctx.imageSmoothingEnabled = prev;
+        // полупрозрачная подложка, чтобы текст меню читался
+        ctx.fillStyle = 'rgba(6, 8, 15, 0.45)';
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       }
-      renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected);
+      renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected, !!this.menuBg);
       renderHint(ctx, '↑↓ — выбор · ENTER — начать');
       this.renderSnow(ctx);
       return;
