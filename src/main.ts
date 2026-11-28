@@ -103,6 +103,7 @@ class Game {
   private actCardTimer = 0;
   private time = 0;
   private shake = 0;
+  private menuBg: HTMLImageElement | null = null;
 
   // атмосфера
   private snow: { x: number; y: number; vy: number; wind: number }[] = [];
@@ -115,6 +116,12 @@ class Game {
     this.ctx = context;
     this.ctx.imageSmoothingEnabled = false;
     this.combat = new CombatSystem((ev) => this.onCombatEvent(ev));
+    // фон главного меню (public/assets/ui/menu_bg.png)
+    const menuImg = new Image();
+    menuImg.src = `${import.meta.env.BASE_URL}assets/ui/menu_bg.png`;
+    menuImg.onload = () => {
+      this.menuBg = menuImg;
+    };
     for (let i = 0; i < 70; i++) {
       this.snow.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, vy: 8 + Math.random() * 18, wind: 2 + Math.random() * 6 });
     }
@@ -610,6 +617,7 @@ class Game {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     if (this.mode === 'title') {
+      if (this.menuBg) ctx.drawImage(this.menuBg, 0, 0, VIEW_W, VIEW_H);
       renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected);
       renderHint(ctx, '↑↓ — выбор · ENTER — начать');
       this.renderSnow(ctx);
