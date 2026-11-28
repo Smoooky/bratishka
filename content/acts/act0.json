@@ -7,14 +7,16 @@
   "musicTrack": "bgm_shift",
   "buildings": [
     { "x": 35, "sprite": "shop_chaikhana", "hasChristmasTree": true },
-    { "x": 1000, "sprite": "panel_house", "hasChristmasTree": false }
+    { "x": 550, "sprite": "panel_house", "hasChristmasTree": false },
+    { "x": 1000, "sprite": "panel_house", "hasChristmasTree": false },
+    { "x": 1300, "sprite": "panel_house", "hasChristmasTree": true }
   ],
   "interactables": [
-    { "id": "ORDER1_DOOR", "x": 300 },
-    { "id": "ORDER2_DOOR", "x": 700 },
-    { "id": "CHAIKHANA", "x": 105 },
-    { "id": "SCOOTER", "x": 900 },
-    { "id": "ORDER3_DOOR", "x": 1250 }
+    { "id": "ORDER1_DOOR", "x": 300, "dialogId": "dlg_act0_order1" },
+    { "id": "ORDER2_DOOR", "x": 700, "dialogId": "dlg_act0_order2" },
+    { "id": "CHAIKHANA", "x": 105, "dialogId": "dlg_act0_food" },
+    { "id": "SCOOTER", "x": 900, "dialogId": "dlg_act0_scooter" },
+    { "id": "ORDER3_DOOR", "x": 1250, "dialogId": "dlg_act0_order3" }
   ],
   "waves": [],
   "zones": [{ "id": "COURTYARD", "x": 450, "w": 160 }]

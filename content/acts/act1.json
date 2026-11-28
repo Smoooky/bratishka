@@ -1,0 +1,49 @@
+{
+  "actId": 1,
+  "title": "АКТ I. ЮЖНОЕ БУТОВО",
+  "tutorial": false,
+  "length": 2150,
+  "walkBoundsY": [114, 168],
+  "musicTrack": "bgm_district_night",
+  "buildings": [
+    { "x": 35, "sprite": "shop_chaikhana", "hasChristmasTree": true },
+    { "x": 1390, "sprite": "shop_pawnshop", "hasChristmasTree": false },
+    { "x": 1940, "sprite": "metro_entrance", "hasChristmasTree": true }
+  ],
+  "interactables": [
+    { "id": "CHAIKHANA", "x": 105, "dialogId": "dlg_ali_start" },
+    { "id": "PLOV_DELIVERY", "x": 400, "dialogId": "dlg_plov_delivery" },
+    { "id": "ALLEY_DEALER", "x": 600, "dialogId": "dlg_alley_dealer" },
+    { "id": "TAXI", "x": 1120, "dialogId": "dlg_stuck_taxi" },
+    { "id": "PAWNSHOP", "x": 1390, "dialogId": "dlg_pawnshop" },
+    { "id": "METRO_ENTRANCE", "x": 1940 }
+  ],
+  "waves": [
+    {
+      "triggerX": 660,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "GOPNIK", "offsetX": 330, "y": 124 },
+        { "type": "GOPNIK", "offsetX": 345, "y": 146 }
+      ]
+    },
+    {
+      "triggerX": 1100,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "COLLECTOR", "offsetX": 330, "y": 130 },
+        { "type": "GOPNIK", "offsetX": 350, "y": 150 },
+        { "type": "GOPNIK", "offsetX": 365, "y": 120 }
+      ]
+    },
+    {
+      "triggerX": 1500,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "DYNAMIC_BY_HEAT", "offsetX": 330, "y": 126 },
+        { "type": "GOPNIK", "offsetX": 350, "y": 148 }
+      ]
+    }
+  ],
+  "zones": []
+}
