@@ -84,7 +84,8 @@
   },
   "completed": false,
   "ending": null,
-  "seenCutscenes": []
+  "seenCutscenes": [],
+  "memories": []
 }
 ```
 
@@ -159,6 +160,7 @@
 9. `dark_ending` — тёмный финал.
 10. `survivor` — пройти игру (любая концовка).
 11. `family_heirloom` — сохранить часы отца и надеть их в светлом финале.
+12. `family_album` — посмотреть все воспоминания.
 
 ### 6.4. Хостинг и CI/CD (T-04)
 * GitHub Actions: сборка Tauri (Windows/Linux/macOS) + загрузка в Steamworks (`steamcmd` + VDF) по тегам версий. Веб-хостинг не нужен (Steam-first).

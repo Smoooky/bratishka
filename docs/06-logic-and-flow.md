@@ -83,7 +83,7 @@ Play → Death / GameOverTimer → последний чекпоинт
 ## 3. Состояние и реестр флагов
 
 ### 3.1. Поля `SaveState`
-`version`, `currentAct`, `hp`, `stamina`, `hunger`, `money`, `moneyCounterBroken`, `karma`, `policeHeat`, `timeMinutes`, `vehicle`, `checkpoint`, `inventory[]`, `flags{}`, `completed`, `ending`.
+`version`, `currentAct`, `hp`, `stamina`, `hunger`, `money`, `moneyCounterBroken`, `karma`, `policeHeat`, `timeMinutes`, `vehicle`, `checkpoint`, `inventory[]`, `flags{}`, `completed`, `ending`, `seenCutscenes[]`, `memories[]`.
 
 ### 3.2. Флаги: гейты и записи
 **Гейт** — влияет на доступный контент. **Запись** — только для ачивок/статистики.
@@ -236,6 +236,21 @@ Play → Death / GameOverTimer → последний чекпоинт
 | 4 | `cutscene` | `dlg_act6_timur` | О | HP < 50% → 5 | `act6_timur_free`, `act6_timur_helps` |
 | 5 | `auto` | `dlg_act6_phase2` | О | HP 0 → 6 | `act6_phase2` |
 | 6 | `auto` | `dlg_act6_escape` | О | `ending_branch` | `act6_boss_escaped`, `act6_done` |
+
+### 4.8. Воспоминания
+| ID | Акт | Триггер | Тип |
+| :--- | :--- | :--- | :--- |
+| `mem_box` | 0 | `auto` после старта | сюжет |
+| `mem_watch` | I | осмотр часов / ломбард | предмет |
+| `mem_ali` | I | чайник в чайхане | место |
+| `mem_yard` | I | велосипед во дворе | место |
+| `mem_metro` | II | первый эскалатор | место |
+| `mem_phone` | III | после разбитого телефона | сюжет |
+| `mem_roof` | VI | перила террасы | место |
+
+* Первый просмотр — полный, повторный — пропуск (§2.6).
+* Бонусы — `08-memories.md` §3, `07-balance.md` §11.
+* `memories[]` хранит ID просмотренных; все 7 → ачивка `family_album`.
 
 ---
 
