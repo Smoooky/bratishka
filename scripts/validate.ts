@@ -9,6 +9,7 @@ import type { ZodTypeAny } from 'zod';
 import { DialogsFileSchema } from '../src/contracts/dialog';
 import { ActConfigSchema } from '../src/contracts/act-config';
 import { MemoriesFileSchema } from '../src/contracts/memory';
+import { ObjectsFileSchema } from '../src/contracts/objects';
 
 const contentDir = join(import.meta.dirname, '..', 'content');
 
@@ -40,6 +41,7 @@ function checkFile(filePath: string, schema: ZodTypeAny): void {
 
 checkFile(join(contentDir, 'dialogs.json'), DialogsFileSchema);
 checkFile(join(contentDir, 'memories.json'), MemoriesFileSchema);
+checkFile(join(contentDir, 'objects.json'), ObjectsFileSchema);
 
 const actsDir = join(contentDir, 'acts');
 if (existsSync(actsDir)) {

@@ -5,3 +5,4 @@ export * from './memory';
 export * from './save-state';
 export * from './actor';
 export * from './events';
+export * from './objects';

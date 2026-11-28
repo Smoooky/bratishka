@@ -6,19 +6,21 @@ import { createDefaultSaveState, type SaveState } from './contracts/save-state';
 import { DialogsFileSchema } from './contracts/dialog';
 import { ActConfigSchema, type ActConfig } from './contracts/act-config';
 import { MemoriesFileSchema } from './contracts/memory';
+import { ObjectsFileSchema, type WorldObject } from './contracts/objects';
 import { EventBus } from './contracts/events';
 import type { Actor } from './entities/Actor';
 import { Courier } from './entities/Courier';
 import { Enemy } from './entities/EnemyAI';
 import { Civilian } from './entities/CivilianAI';
 import { Boss } from './entities/Boss';
-import { CombatSystem, COMBO_WINDOW, type HitResult, type AttackType } from './systems/CombatSystem';
+import { CombatSystem, COMBO_WINDOW, type HitResult, type AttackType, type CombatEvent } from './systems/CombatSystem';
 import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
 import { KarmaSystem, dynamicSpawn } from './systems/KarmaSystem';
 import { MemorySystem } from './systems/MemorySystem';
 import { CutscenePlayer } from './systems/Cutscene';
+import { MusicLoop, type MusicMood } from './systems/MusicLoop';
 import {
   renderTitle,
   renderDeath,
@@ -39,6 +41,7 @@ import act3Raw from '../content/acts/act3.json';
 import act4Raw from '../content/acts/act4.json';
 import act5Raw from '../content/acts/act5.json';
 import act6Raw from '../content/acts/act6.json';
+import objectsRaw from '../content/objects.json';
 
 type Mode = 'title' | 'play' | 'dialog' | 'cutscene' | 'death' | 'gameover';
 
@@ -55,6 +58,7 @@ const ACTS: ActConfig[] = [act0Raw, act1Raw, act2Raw, act3Raw, act4Raw, act5Raw,
 );
 
 const DIALOGS = DialogsFileSchema.parse(dialogsRaw);
+const OBJECTS = ObjectsFileSchema.parse(objectsRaw);
 const COMBO_SEQUENCE: AttackType[] = ['jab', 'straight', 'lowKick'];
 
 class Game {
@@ -62,7 +66,8 @@ class Game {
   private readonly input = new InputManager();
   private readonly bus = new EventBus();
   private readonly audio = new AudioSystem();
-  private readonly combat = new CombatSystem();
+  private readonly combat: CombatSystem;
+  private readonly music = new MusicLoop();
   private readonly karma = new KarmaSystem();
   private readonly dialogs = new DialogSystem(DIALOGS, this.bus);
   private readonly quest = new QuestSystem(ACTS, DIALOGS, this.bus);
@@ -76,6 +81,7 @@ class Game {
   private enemies: Enemy[] = [];
   private civilians: Civilian[] = [];
   private boss: Boss | null = null;
+  private objects: (WorldObject & { broken: boolean })[] = [];
   private dialog: DialogState | null = null;
   private cutscene: CutscenePlayer | null = null;
   private firedWaves = new Set<number>();
@@ -108,6 +114,7 @@ class Game {
     if (!context) throw new Error('Canvas 2D недоступен');
     this.ctx = context;
     this.ctx.imageSmoothingEnabled = false;
+    this.combat = new CombatSystem((ev) => this.onCombatEvent(ev));
     for (let i = 0; i < 70; i++) {
       this.snow.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, vy: 8 + Math.random() * 18, wind: 2 + Math.random() * 6 });
     }
@@ -187,6 +194,8 @@ class Game {
     for (let i = 0; i < count; i++) {
       this.mandarins.push({ x: 200 + (i * act.length) / count, y: 126 + (i % 3) * 14, taken: false });
     }
+    this.objects = OBJECTS.objects.filter((o) => o.act === n).map((o) => ({ ...o, broken: false }));
+    this.music.start(this.musicMood(n));
     this.fade = 1;
     this.actCardTimer = 2.0;
     this.camera.follow(8);
@@ -293,6 +302,7 @@ class Game {
       if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(2, this.titleSelected + 1);
       if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('ATTACK')) {
         this.audio.unlock();
+        this.music.unlock();
         this.newGame();
       }
     } else if (this.mode === 'play') {
@@ -387,6 +397,7 @@ class Game {
         this.audio.playSfx('hit');
         for (const h of hits) this.applyHitFeedback(h);
       }
+      this.breakObjects();
     }
     if (this.input.wasPressed('HEAVY')) {
       const hits = this.combat.resolve(this.courier, this.targets(), 'boxSwing');
@@ -402,6 +413,7 @@ class Game {
         }
       }
       this.hitstop = 4;
+      this.breakObjects();
     }
 
     this.spawnWaves(act);
@@ -516,7 +528,35 @@ class Game {
     if (enemy) {
       if (hit.knockdown) enemy.knockDown();
       else enemy.stun(hit.hitstun / 60);
-      this.spawnHit(enemy.state.x, enemy.state.y - 10, '#ffd166');
+    }
+  }
+
+  private onCombatEvent(ev: CombatEvent): void {
+    if (ev.type === 'hit') this.spawnHit(ev.x, ev.y, '#ffd166');
+    else if (ev.type === 'knockdown') this.shake = Math.max(this.shake, 6);
+    else if (ev.type === 'hitstop') this.shake = Math.max(this.shake, 4);
+  }
+
+  private musicMood(n: number): MusicMood {
+    if (n >= 6) return 'boss';
+    if (n >= 3) return 'dark';
+    return 'calm';
+  }
+
+  private breakObjects(): void {
+    for (const o of this.objects) {
+      if (o.broken) continue;
+      if (Math.abs(o.x - this.courier.state.x) < 30 && Math.abs(o.y - this.courier.state.y) <= 12) {
+        o.broken = true;
+        if (o.drop === 'mandarin') {
+          this.courier.hunger = Math.min(100, this.courier.hunger + 15);
+          this.courier.state.hp = Math.min(100, this.courier.state.hp + 20);
+        } else {
+          this.save = { ...this.save, money: this.save.money + 800 };
+        }
+        this.spawnHit(o.x, o.y, '#ffd166');
+        this.audio.playSfx('hit');
+      }
     }
   }
 
@@ -672,6 +712,15 @@ class Game {
     // мандарины
     ctx.fillStyle = '#ffa502';
     for (const m of this.mandarins) if (!m.taken) ctx.fillRect(m.x - 3, m.y - 3, 6, 6);
+
+    // разбиваемые ящики/урны
+    for (const o of this.objects) {
+      if (o.broken) continue;
+      ctx.fillStyle = o.kind === 'crate' ? '#7a5a30' : '#4a5a6a';
+      ctx.fillRect(o.x - 5, o.y - 10, 10, 10);
+      ctx.fillStyle = '#33240f';
+      ctx.fillRect(o.x - 5, o.y - 4, 10, 2);
+    }
 
     // сущности: тень + спрайт, сортировка по глубине (y)
     interface Draw {
