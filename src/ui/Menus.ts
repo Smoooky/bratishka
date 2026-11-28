@@ -1,4 +1,4 @@
-import { COLORS, drawFrame, drawText, VIEW_H, VIEW_W } from './theme';
+import { COLORS, drawText, FONT, VIEW_H, VIEW_W } from './theme';
 
 export interface ActEntry {
   act: number;
@@ -22,21 +22,30 @@ export function menuCursor(dy: number, current: number, length: number): number 
   return n;
 }
 
-/** Title + главное меню (T4-05). `transparent` — не заливать фон (под ним menu_bg). */
+/** Title + главное меню (T4-05). `transparent` — не заливать фон (под ним menu_bg). `time` — для анимации. */
 export function renderTitle(
   ctx: CanvasRenderingContext2D,
   items: string[],
   selected: number,
   transparent = false,
+  time = 0,
 ): void {
   if (!transparent) {
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   }
-  drawFrame(ctx, VIEW_W / 2 - 60, 40, 120, 28);
-  drawText(ctx, 'БРАТИШКА', VIEW_W / 2, 46, 'center', COLORS.accent);
-  drawText(ctx, 'новогодняя ночь', VIEW_W / 2, 58, 'center', COLORS.dim);
-  renderMenuList(ctx, items, selected, 88);
+  // логотип: крупно, справа, без рамки
+  ctx.save();
+  ctx.font = '14px monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = COLORS.accent;
+  ctx.fillText('БРАТИШКА', 196, 40);
+  ctx.font = FONT;
+  ctx.fillStyle = COLORS.dim;
+  ctx.fillText('новогодняя ночь', 196, 58);
+  ctx.restore();
+  renderMenuList(ctx, items, selected, 100, time);
 }
 
 /** Пауза поверх игры (T4-06). */
@@ -101,10 +110,22 @@ function renderMenuList(
   items: string[],
   selected: number,
   startY: number,
+  time = 0,
 ): void {
   const itemH = 12;
   for (let i = 0; i < items.length; i++) {
     const isSel = i === selected;
-    drawText(ctx, (isSel ? '▶ ' : '  ') + items[i], VIEW_W / 2, startY + i * itemH, 'center', isSel ? COLORS.accent : COLORS.text);
+    const y = startY + i * itemH;
+    if (isSel) {
+      // пульсирующая подсветка активного пункта
+      const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+      ctx.globalAlpha = 0.18 + 0.3 * pulse;
+      ctx.fillStyle = COLORS.accent;
+      ctx.fillRect(VIEW_W / 2 - 68, y - 2, 136, 11);
+      ctx.globalAlpha = 1;
+      drawText(ctx, items[i], VIEW_W / 2, y, 'center', '#ffffff');
+    } else {
+      drawText(ctx, items[i], VIEW_W / 2, y, 'center', COLORS.dim);
+    }
   }
 }

@@ -17,10 +17,11 @@ import { CombatSystem, COMBO_WINDOW, type HitResult, type AttackType, type Comba
 import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
-import { KarmaSystem, dynamicSpawn, isRageUnlocked } from './systems/KarmaSystem';
+import { KarmaSystem, dynamicSpawn, isRageUnlocked, resolveEnding } from './systems/KarmaSystem';
 import { MemorySystem } from './systems/MemorySystem';
 import { CutscenePlayer } from './systems/Cutscene';
 import { MusicLoop } from './systems/MusicLoop';
+import { TimurAlly } from './entities/TimurAlly';
 import {
   renderTitle,
   renderDeath,
@@ -29,6 +30,7 @@ import {
   renderHUD,
   renderDialogBox,
   renderChoices,
+  renderEnding,
 } from './ui';
 import { drawBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow } from './gfx/render';
 
@@ -43,7 +45,7 @@ import act5Raw from '../content/acts/act5.json';
 import act6Raw from '../content/acts/act6.json';
 import objectsRaw from '../content/objects.json';
 
-type Mode = 'title' | 'play' | 'dialog' | 'cutscene' | 'death' | 'gameover';
+type Mode = 'title' | 'play' | 'dialog' | 'cutscene' | 'death' | 'gameover' | 'ending';
 
 interface DialogState {
   nodeId: string;
@@ -82,6 +84,8 @@ class Game {
   private civilians: Civilian[] = [];
   private boss: Boss | null = null;
   private objects: (WorldObject & { broken: boolean })[] = [];
+  private timur: TimurAlly | null = null;
+  private stolenBy = new Set<string>();
   private dialog: DialogState | null = null;
   private cutscene: CutscenePlayer | null = null;
   private firedWaves = new Set<number>();
@@ -187,6 +191,8 @@ class Game {
     this.enemies = [];
     this.civilians = [];
     this.boss = null;
+    this.timur = null;
+    this.stolenBy.clear();
     this.firedWaves.clear();
     this.openedDialogs.clear();
     this.finaleOpened = false;
@@ -277,6 +283,10 @@ class Game {
       if (hook === 'dlg_collector_act1') this.spawnBoss('BOSS_COLLECTOR');
     } else if (hook === 'heat_ping') {
       this.karma.recordViolation();
+    } else if (hook === 'ending_branch') {
+      const ending = resolveEnding(this.save);
+      this.save = { ...this.save, ending, completed: true };
+      this.mode = 'ending';
     }
   }
 
@@ -332,6 +342,11 @@ class Game {
       if (this.input.wasPressed('CONFIRM')) {
         this.loadAct(this.save.currentAct);
         this.mode = 'play';
+      }
+    } else if (this.mode === 'ending') {
+      if (this.input.wasPressed('CONFIRM')) {
+        this.mode = 'title';
+        this.titleSelected = 0;
       }
     }
 
@@ -425,6 +440,13 @@ class Game {
     this.spawnWaves(act);
 
     for (const e of this.enemies) {
+      // карманник: при контакте срезает часть денег (один раз)
+      if (e.type === 'PICKPOCKET' && !this.stolenBy.has(e.id) && Math.abs(e.state.x - this.courier.state.x) < 16) {
+        this.stolenBy.add(e.id);
+        const amount = Math.floor(this.save.money * 0.2);
+        this.save = { ...this.save, money: Math.max(0, this.save.money - amount) };
+        this.spawnHit(e.state.x, e.state.y - 10, '#ffd166');
+      }
       e.updateAI(dt, this.courier.state.x, this.courier.state.y, false);
       const dmg = e.attackDamage();
       if (dmg > 0) this.damagePlayer(dmg);
@@ -435,6 +457,17 @@ class Game {
       if (dmg > 0) this.damagePlayer(dmg);
     }
     this.combat.tick();
+
+    // вызов подмоги боссом (docs/07 §5)
+    if (this.boss && this.boss.shouldSummon()) {
+      const s = this.boss.spec.summon!;
+      this.boss.markSummoned();
+      for (let i = 0; i < s.count; i++) {
+        this.enemies.push(new Enemy(`summon_${i}`, s.type, this.boss.state.x + (i % 2 === 0 ? 50 : -50), this.boss.state.y));
+      }
+    }
+    // лимит врагов на экране (docs/07 §13: ≤ 6)
+    if (this.enemies.length > 6) this.enemies = this.enemies.slice(0, 6);
 
     this.enemies = this.enemies.filter((e) => e.alive && e.state.x > this.courier.state.x - 400);
     if (this.boss && !this.boss.alive) {
@@ -460,6 +493,25 @@ class Game {
     if (this.save.currentAct === 0 && this.save.flags['act0_order3_done'] && !this.finaleOpened) {
       this.finaleOpened = true;
       this.openDialog('dlg_act0_finale');
+    }
+
+    // воспоминание по зоне (вход в зону)
+    const zone = act.zones.find((z) => this.courier.state.x >= z.x && this.courier.state.x <= z.x + z.w);
+    const zoneMem = this.memory.tryTrigger(this.save, this.save.currentAct, { type: 'zone', id: zone?.id });
+    if (zoneMem) {
+      this.openMemory(zoneMem.id);
+      return;
+    }
+
+    // Тимур-союзник (Акт VI)
+    if (this.save.currentAct === 6 && this.save.flags['act6_timur_free'] && !this.timur) {
+      this.timur = new TimurAlly(this.courier.state.x - 40, this.courier.state.y);
+    }
+    if (this.timur) {
+      if (this.timur.updateAI(dt) && this.boss && this.boss.alive) {
+        this.boss.stunFromAlly(1.5);
+        this.spawnHit(this.boss.state.x, this.boss.state.y - 24, '#ffd166');
+      }
     }
 
     if (this.input.wasPressed('INTERACT')) {
@@ -626,8 +678,8 @@ class Game {
         ctx.fillStyle = 'rgba(6, 8, 15, 0.45)';
         ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       }
-      renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected, !!this.menuBg);
-      renderHint(ctx, '↑↓ — выбор · ENTER — начать');
+      renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected, !!this.menuBg, this.time);
+      renderHint(ctx, '↑↓ — выбор · ENTER — начать', true);
       this.renderSnow(ctx);
       return;
     }
@@ -670,6 +722,10 @@ class Game {
     if (this.mode === 'gameover') {
       renderGameOverTimer(ctx);
       renderHint(ctx, 'ENTER — заново');
+    }
+    if (this.mode === 'ending') {
+      renderEnding(ctx, this.save.ending ?? 'neutral');
+      renderHint(ctx, 'ENTER — в меню', true);
     }
 
     // отсечка акта — титульная карточка
@@ -773,6 +829,16 @@ class Game {
         draw: () => {
           drawShadow(ctx, boss.state.x, boss.state.y, 20);
           drawBoss(ctx, boss.spec.type, boss.state.x, boss.state.y, boss.state.facing, boss.phaseState === 'telegraph');
+        },
+      });
+    }
+    const timur = this.timur;
+    if (timur && timur.alive) {
+      list.push({
+        y: timur.state.y,
+        draw: () => {
+          drawShadow(ctx, timur.state.x, timur.state.y, 12);
+          drawCivilian(ctx, timur.state.x, timur.state.y, timur.state.facing, this.time * 6, 2);
         },
       });
     }
