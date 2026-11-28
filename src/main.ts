@@ -238,6 +238,13 @@ class Game {
     };
     this.mode = 'dialog';
     this.dialogs.start(nodeId);
+    this.playLineSfx();
+  }
+
+  /** Проиграть sfx текущей реплики (если задан). */
+  private playLineSfx(): void {
+    const line = this.dialog?.lines[this.dialog.lineIndex];
+    if (line?.sfx) this.audio.playSfx(line.sfx);
   }
 
   private advanceDialog(): void {
@@ -245,6 +252,7 @@ class Game {
     const node = this.dialogs.getNode(this.dialog.nodeId)!;
     if (this.dialog.lineIndex < this.dialog.lines.length - 1) {
       this.dialog.lineIndex++;
+      this.playLineSfx();
       return;
     }
     if (this.dialog.choices.length > 0) {
@@ -268,6 +276,8 @@ class Game {
 
   private closeDialog(onEnd: string | null | undefined): void {
     if (!this.dialog) return;
+    const node = this.dialogs.getNode(this.dialog.nodeId);
+    if (node?.sfx) for (const s of node.sfx) this.audio.playSfx(s);
     this.save = this.dialogs.complete(this.save, this.dialog.nodeId);
     this.dialog = null;
     this.mode = 'play';
