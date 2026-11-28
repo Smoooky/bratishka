@@ -1,0 +1,43 @@
+import { Actor } from './Actor';
+
+export type CivilianState = 'walk' | 'panic' | 'down';
+
+const WALK_SPEED = 0.4; // px/кадр
+const PANIC_SPEED = 1.2;
+const PX_PER_FRAME = 60;
+
+/** Прохожий (docs/02 §6): гуляет, паникует при бое, падает от удара. */
+export class Civilian extends Actor {
+  aiState: CivilianState = 'walk';
+  private dir: 1 | -1;
+
+  constructor(id: string, x: number, y: number, dir: 1 | -1 = 1) {
+    super({ id, kind: 'civilian', x, y, hp: 1, anim: 'walk' });
+    this.dir = dir;
+    this.state.facing = dir;
+  }
+
+  /** Паника при активном бое рядом. */
+  updateAI(dt: number, combatNear: boolean): void {
+    if (!this.alive || this.aiState === 'down') return;
+    if (combatNear) {
+      this.aiState = 'panic';
+      this.state.vx = -this.dir * PANIC_SPEED * PX_PER_FRAME;
+      this.state.vy = 0;
+    } else {
+      this.aiState = 'walk';
+      this.state.vx = this.dir * WALK_SPEED * PX_PER_FRAME;
+      this.state.vy = 0;
+    }
+    this.update(dt);
+  }
+
+  /** Удар: падение + дроп денег (docs/02 §6.2). */
+  knock(): number {
+    this.aiState = 'down';
+    this.state.vx = 0;
+    this.state.vy = 0;
+    this.alive = false;
+    return 2000 + Math.floor(Math.random() * 3001); // 2000..5000
+  }
+}
