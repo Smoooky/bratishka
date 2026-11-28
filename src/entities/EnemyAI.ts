@@ -3,6 +3,9 @@ import { ENEMY_DEFS, type EnemyType } from './enemyDefs';
 
 export type EnemyState = 'patrol' | 'aggro' | 'attack' | 'hitstun' | 'down';
 
+/** Фаза атаки: замах → активный кадр → восстановление (docs/16 §3). */
+export type EnemyAttackPhase = 'none' | 'windup' | 'active' | 'recover';
+
 export const AGGRO_RANGE = 180;
 export const ATTACK_RANGE = 24;
 export const PX_PER_FRAME = 60; // px/кадр → px/сек
@@ -16,25 +19,74 @@ export const PICKPOCKET_FLEE_TIME = 2;
 /** Бригадир: super-armor на лёгкие удары (hitstun < 0.3 сек). */
 export const BRIGADIER_SUPER_ARMOR = 0.3;
 
+/** Телеграф атаки по архетипу, кадров @60fps (docs/16 §3). */
+export const TELEGRAPH_FRAMES: Record<EnemyType, number> = {
+  GOPNIK: 12,
+  DRUNK: 16,
+  PICKPOCKET: 0,
+  COLLECTOR: 14,
+  PPS: 14,
+  CLUB_GUARD: 12,
+  BRIGADIER: 16,
+};
+
+/** Восстановление после атаки, кадров @60fps. */
+export const RECOVERY_FRAMES: Record<EnemyType, number> = {
+  GOPNIK: 18,
+  DRUNK: 22,
+  PICKPOCKET: 0,
+  COLLECTOR: 20,
+  PPS: 20,
+  CLUB_GUARD: 18,
+  BRIGADIER: 24,
+};
+
+/** Дальность атаки по архетипу, px (дубинка/щит — длиннее кулака). */
+const ATTACK_RANGES: Partial<Record<EnemyType, number>> = {
+  PPS: PPS_STANDOFF_RANGE,
+  BRIGADIER: 30,
+  CLUB_GUARD: 26,
+};
+
+/** Фланкер COLLECTOR заходит за спину на этом расстоянии, px (docs/16 §3.4). */
+export const COLLECTOR_FLANK_DIST = 40;
+/** CLUB_GUARD смещается по Y между атаками, px/сек (docs/16 §3.6). */
+const CLUB_GUARD_DODGE_TIME = 0.2;
+
+const FPS = 60;
+
 /**
- * Враг (docs/02 §3, docs/07 §4): патруль → агро → атака, кулдауны,
- * особые типы (карманник крадёт, ППС блокирует щитом).
- * `state` (Actor) — физика; `aiState` — поведение.
+ * Враг (docs/02 §3, docs/07 §4, docs/16 §3): патруль → агро → телеграф →
+ * активный кадр → восстановление. Архетипы различаются поведением:
+ * коллектор фланкирует, ППС держит дистанцию, охрана уклоняется по Y,
+ * карманник крадёт, бригадир игнорирует лёгкий hitstun.
  */
 export class Enemy extends Actor {
   readonly type: EnemyType;
   aiState: EnemyState = 'patrol';
+  /** Фаза текущей атаки (docs/16 §3). */
+  attackPhase: EnemyAttackPhase = 'none';
   /** ППС/ОМОН: блокирует лёгкие удары щитом. */
   shieldBlocked: boolean;
   /** Карманник: контакт = попытка кражи. */
   stealOnContact: boolean;
   /** Сбит с ног (лежит). */
   knockedDown = false;
+  /** Кадры hit-flash и его цвет (docs/16 §1.3). */
+  hitFlash = 0;
+  hitFlashColor = '#ffffff';
 
   private attackTimer = 0;
   private hitstunTimer = 0;
+  /** Таймер текущей фазы атаки, сек. */
+  private phaseTimer = 0;
+  /** Попала ли активная атака (проверка дистанции на active-кадре). */
+  private activeHit = false;
   /** Карманник: время отскока от игрока после контакта. */
   private fleeTimer = 0;
+  /** CLUB_GUARD: смещение по Y между атаками. */
+  private yDodgeTimer = 0;
+  private yDodgeDir = 1;
 
   constructor(id: string, type: EnemyType, x: number, y: number) {
     const def = ENEMY_DEFS[type];
@@ -53,14 +105,25 @@ export class Enemy extends Actor {
     return [d.dropMin, d.dropMax];
   }
 
-  /** Поведение: агро при близости или активном бое, атака в диапазоне. */
-  updateAI(dt: number, playerX: number, playerY: number, combatActive: boolean): void {
+  /** Виден ли замах (для красного маркера в рендере). */
+  get telegraphing(): boolean {
+    return this.aiState === 'attack' && this.attackPhase === 'windup';
+  }
+
+  private get attackRange(): number {
+    return ATTACK_RANGES[this.type] ?? ATTACK_RANGE;
+  }
+
+  /** Поведение: агро при близости или активном бое, телеграф → атака. */
+  updateAI(dt: number, playerX: number, playerY: number, combatActive: boolean, playerFacing = 1): void {
     if (!this.alive) return;
+    if (this.hitFlash > 0) this.hitFlash--;
 
     if (this.hitstunTimer > 0) {
       this.hitstunTimer -= dt;
       if (this.hitstunTimer <= 0) this.knockedDown = false;
       this.aiState = 'hitstun';
+      this.cancelAttack();
       this.state.vx = 0;
       this.state.vy = 0;
       this.update(dt);
@@ -78,27 +141,53 @@ export class Enemy extends Actor {
       return;
     }
 
-    // ППС держит дистанцию (~30 px) и бьёт издалека.
-    const attackRange = this.type === 'PPS' ? PPS_STANDOFF_RANGE : ATTACK_RANGE;
+    // Идёт атака — доводим её до конца (без движения).
+    if (this.attackPhase !== 'none') {
+      this.updateAttack(dt, dist, playerX);
+      this.update(dt);
+      return;
+    }
+
+    // ППС/бригадир/охрана бьют с чуть большей дистанции.
+    const attackRange = this.attackRange;
 
     if (dist <= AGGRO_RANGE || combatActive) {
+      if (dx !== 0) this.state.facing = dx > 0 ? 1 : -1;
+
+      // COLLECTOR — фланкер: заходит за спину игрока (docs/16 §3.4).
+      if (this.type === 'COLLECTOR' && dist > attackRange) {
+        const behindX = playerX - playerFacing * COLLECTOR_FLANK_DIST;
+        const atBehind = Math.abs(this.state.x - behindX) < 10;
+        if (!atBehind) {
+          this.aiState = 'aggro';
+          this.moveToward(behindX, playerY);
+          this.update(dt);
+          return;
+        }
+      }
+
+      // CLUB_GUARD — уклоняется по Y между атаками (docs/16 §3.6).
+      if (this.type === 'CLUB_GUARD' && this.yDodgeTimer > 0) {
+        this.yDodgeTimer = Math.max(0, this.yDodgeTimer - dt);
+        this.aiState = 'aggro';
+        this.state.vx = 0;
+        this.state.vy = this.yDodgeDir * ENEMY_DEFS[this.type].speed * PX_PER_FRAME;
+        this.update(dt);
+        return;
+      }
+
       if (dist > attackRange) {
         this.aiState = 'aggro';
-        const nx = dx / dist;
-        const ny = dy / dist;
-        this.state.vx = nx * ENEMY_DEFS[this.type].speed * PX_PER_FRAME;
-        this.state.vy = ny * ENEMY_DEFS[this.type].speed * PX_PER_FRAME;
+        this.moveToward(playerX, playerY);
       } else {
         this.state.vx = 0;
         this.state.vy = 0;
         if (this.attackTimer <= 0) {
-          this.aiState = 'attack';
-          this.attackTimer = ENEMY_DEFS[this.type].cooldown;
+          this.beginAttack();
         } else {
           this.aiState = 'aggro';
         }
       }
-      if (dx !== 0) this.state.facing = dx > 0 ? 1 : -1;
     } else {
       this.aiState = 'patrol';
       this.state.vx = 0;
@@ -107,6 +196,71 @@ export class Enemy extends Actor {
 
     this.attackTimer = Math.max(0, this.attackTimer - dt);
     this.update(dt);
+  }
+
+  private moveToward(tx: number, ty: number): void {
+    const dx = tx - this.state.x;
+    const dy = ty - this.state.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const speed = ENEMY_DEFS[this.type].speed * PX_PER_FRAME;
+    this.state.vx = (dx / d) * speed;
+    this.state.vy = (dy / d) * speed;
+    if (dx !== 0) this.state.facing = dx > 0 ? 1 : -1;
+  }
+
+  /** Начать замах: движение стоп, таймер телеграфа. */
+  private beginAttack(): void {
+    this.aiState = 'attack';
+    this.attackPhase = 'windup';
+    this.phaseTimer = TELEGRAPH_FRAMES[this.type] / FPS;
+    this.activeHit = false;
+    this.state.vx = 0;
+    this.state.vy = 0;
+  }
+
+  /**
+   * Конечный автомат атаки (docs/16 §3): windup → active (1 кадр, проверка
+   * дистанции) → recover. Промах по дистанции на active = урона нет.
+   */
+  private updateAttack(dt: number, dist: number, playerX: number): void {
+    this.state.vx = 0;
+    this.state.vy = 0;
+    this.aiState = 'attack';
+    if (playerX !== this.state.x) this.state.facing = playerX > this.state.x ? 1 : -1;
+
+    if (this.attackPhase === 'windup') {
+      this.phaseTimer -= dt;
+      if (this.phaseTimer <= 0) {
+        // активный кадр: пересчитываем дистанцию — отошёл, значит промах
+        this.attackPhase = 'active';
+        this.activeHit = dist <= this.attackRange + 8;
+        this.phaseTimer = 1 / FPS;
+      }
+    } else if (this.attackPhase === 'active') {
+      this.phaseTimer -= dt;
+      if (this.phaseTimer <= 0) {
+        this.attackPhase = 'recover';
+        this.phaseTimer = RECOVERY_FRAMES[this.type] / FPS;
+      }
+    } else if (this.attackPhase === 'recover') {
+      this.phaseTimer -= dt;
+      if (this.phaseTimer <= 0) {
+        this.attackPhase = 'none';
+        this.activeHit = false;
+        this.attackTimer = ENEMY_DEFS[this.type].cooldown;
+        // охрана после серии уходит с линии атаки
+        if (this.type === 'CLUB_GUARD') {
+          this.yDodgeTimer = CLUB_GUARD_DODGE_TIME;
+          this.yDodgeDir = this.yDodgeDir === 1 ? -1 : 1;
+        }
+      }
+    }
+  }
+
+  private cancelAttack(): void {
+    this.attackPhase = 'none';
+    this.activeHit = false;
+    this.phaseTimer = 0;
   }
 
   /** Карманник: не дерётся, при контакте крадёт и отскакивает от игрока. */
@@ -138,20 +292,22 @@ export class Enemy extends Actor {
     this.state.vy = 0;
   }
 
-  /** Урон атаки, если сейчас атакующее действие. */
+  /** Урон атаки, если сейчас активный кадр И цель была в дистанции. */
   attackDamage(): number {
-    return this.aiState === 'attack' ? this.damage : 0;
+    return this.aiState === 'attack' && this.attackPhase === 'active' && this.activeHit ? this.damage : 0;
   }
 
   stun(seconds: number): void {
     // Бригадир: super-armor на лёгкие удары — игнорирует hitstun < 0.3 сек.
     if (this.type === 'BRIGADIER' && seconds < BRIGADIER_SUPER_ARMOR) return;
     this.hitstunTimer = Math.max(this.hitstunTimer, seconds);
+    this.cancelAttack();
   }
 
   /** Сбить с ног: лежит ~1 сек. */
   knockDown(): void {
     this.hitstunTimer = Math.max(this.hitstunTimer, 1.0);
     this.knockedDown = true;
+    this.cancelAttack();
   }
 }

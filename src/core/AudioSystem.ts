@@ -46,6 +46,10 @@ export const SFX_PRESETS: Record<string, SfxPreset> = {
   radio_chatter: { type: 'noise', dur: 0.35, vol: 0.14 },
   street_music: { type: 'osc', freq: 330, freqEnd: 260, dur: 0.5, vol: 0.08 },
   rage_heartbeat: { type: 'osc', freq: 70, freqEnd: 50, dur: 0.25, vol: 0.4 },
+  // боевые SFX (docs/16 §8.1)
+  shield_clang: { type: 'osc', freq: 1200, freqEnd: 700, dur: 0.12, vol: 0.35 },
+  throw_whoosh: { type: 'noise', dur: 0.14, vol: 0.3 },
+  bell: { type: 'osc', freq: 220, freqEnd: 110, dur: 0.8, vol: 0.35 },
 };
 
 /** Приглушение музыки в диалоге (docs/03 §6.7: −6 дБ ≈ 0.5). */

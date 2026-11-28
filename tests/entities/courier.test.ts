@@ -63,6 +63,15 @@ describe('Courier (T2-02, T2-03, docs/07 §2)', () => {
     expect(c.stamina).toBeCloseTo(50 + 35 * 0.5, 5);
   });
 
+  it('самокат ускоряет ×2.2 и не тратит стамину (docs/16 §6.1)', () => {
+    const c = new Courier({ id: 'c', x: 0, y: 120 });
+    c.vehicleMult = 2.2;
+    c.sprinting = true;
+    c.move(RIGHT, 1);
+    expect(c.state.x).toBeCloseTo(1.6 * 60 * 2.2, 5); // 211.2 px
+    expect(c.stamina).toBe(100); // верхом не устаёт
+  });
+
   it('голод не снижает урон (дизайн-ревью §16)', () => {
     const cs = new CombatSystem();
     const hungry = new Courier({ id: 'c', x: 0, y: 120, hunger: 20 });

@@ -1,5 +1,6 @@
 import type { SaveState } from '../contracts/save-state';
-import { COLORS, drawBar, drawText, VIEW_W } from './theme';
+import { firstUsableItem, itemLabel } from '../systems/Items';
+import { COLORS, drawBar, drawText, VIEW_H, VIEW_W } from './theme';
 
 /** Долг брата до слома (docs/02 §5.4): фиксированная сумма. */
 const DEBT = 5_000_000;
@@ -50,6 +51,10 @@ export function render(ctx: CanvasRenderingContext2D, save: SaveState): void {
   stars(ctx, VIEW_W / 2, 13, starCount(save.policeHeat));
 
   moneyPanel(ctx, save);
+
+  // Слот расходника: Q — использовать (docs/16 §6.2)
+  const item = firstUsableItem(save.inventory);
+  drawText(ctx, `[Q] ${itemLabel(item)}`, 4, VIEW_H - 12, 'left', item ? COLORS.ok : COLORS.dim);
 }
 
 function hungerIcon(ctx: CanvasRenderingContext2D, x: number, y: number): void {

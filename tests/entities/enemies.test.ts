@@ -11,14 +11,35 @@ describe('Enemy', () => {
     expect(e.state.facing).toBe(1);
   });
 
-  it('атакует вплотную с учётом кулдауна', () => {
+  it('атакует вплотную с учётом телеграфа и кулдауна', () => {
     const e = new Enemy('e1', 'GOPNIK', 0, 0);
-    e.updateAI(1 / 60, 10, 0, false); // вплотную
+    e.updateAI(1 / 60, 10, 0, false); // вплотную → замах
     expect(e.aiState).toBe('attack');
-    expect(e.attackDamage()).toBe(ENEMY_DEFS.GOPNIK.damage);
+    expect(e.telegraphing).toBe(true);
+    expect(e.attackDamage()).toBe(0); // во время замаха урона нет
 
-    e.updateAI(1 / 60, 10, 0, false); // кулдаун ещё не вышел
-    expect(e.aiState).not.toBe('attack');
+    // прогоняем телеграф GOPNIK (12 кадров) — на активном кадре урон есть
+    let damage = 0;
+    for (let i = 0; i < 15; i++) {
+      e.updateAI(1 / 60, 10, 0, false);
+      damage = Math.max(damage, e.attackDamage());
+    }
+    expect(damage).toBe(ENEMY_DEFS.GOPNIK.damage);
+
+    // после активного кадра — восстановление/кулдаун, снова не бьёт
+    e.updateAI(1 / 60, 10, 0, false);
+    expect(e.attackDamage()).toBe(0);
+  });
+
+  it('телеграф: отошёл на active-кадре — промах без урона', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    e.updateAI(1 / 60, 10, 0, false); // замах
+    let damage = 0;
+    for (let i = 0; i < 15; i++) {
+      e.updateAI(1 / 60, 80, 0, false); // игрок отошёл (>24+8)
+      damage = Math.max(damage, e.attackDamage());
+    }
+    expect(damage).toBe(0);
   });
 
   it('не реагирует вне радиуса без боя', () => {

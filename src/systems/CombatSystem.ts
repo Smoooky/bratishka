@@ -64,7 +64,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     knockback: 0,
     aoe: false,
     knockdown: false,
-    hitstop: 0,
+    hitstop: 2,
   },
   straight: {
     damage: 12,
@@ -72,10 +72,11 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     frames: 10,
     windup: 4,
     hitstun: HITSTUN.light,
-    knockback: 0,
+    // 🔧 docs/16 §1.4: микро-толчок прямого для веса (0 в docs/07)
+    knockback: 4,
     aoe: false,
     knockdown: false,
-    hitstop: 0,
+    hitstop: 2,
   },
   lowKick: {
     damage: 20,
@@ -86,7 +87,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     knockback: KNOCKBACK.lowKick,
     aoe: false,
     knockdown: false,
-    hitstop: 0,
+    hitstop: 3,
   },
   boxSwing: {
     damage: 28,
@@ -108,7 +109,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     knockback: KNOCKBACK.jumpKick,
     aoe: false,
     knockdown: false,
-    hitstop: 0,
+    hitstop: 3,
   },
   throwItem: {
     damage: 15,
@@ -119,7 +120,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     knockback: 0,
     aoe: false,
     knockdown: true,
-    hitstop: 0,
+    hitstop: 3,
   },
 };
 
@@ -169,10 +170,21 @@ export interface HitResult {
   hitstun: number;
   knockdown: boolean;
   hitstop: number;
+  /** Кадры hit-flash цели (docs/16 §1.3). */
+  flashFrames: number;
+  /** Цвет hit-flash: белый — лёгкий, красный — тяжёлый. */
+  flashColor: string;
 }
 
+/** Цвета hit-flash (docs/16 §1.3). */
+export const FLASH_LIGHT = '#ffffff';
+export const FLASH_HEAVY = '#ff4757';
+
+/** Лёгкие удары — их блокирует щит ППС/телохранителя (docs/16 §3.5). */
+export const LIGHT_MOVES: readonly AttackType[] = ['jab', 'straight', 'lowKick'];
+
 /** Типы боевых событий для интегратора (тряска/частицы). */
-export type CombatEventType = 'hit' | 'hitstop' | 'knockdown';
+export type CombatEventType = 'hit' | 'hitstop' | 'knockdown' | 'block';
 
 /** Событие боя: координаты — позиция цели. */
 export interface CombatEvent {
@@ -283,12 +295,37 @@ export class CombatSystem {
     spec: MoveSpec,
     move: AttackType,
   ): HitResult {
+    // Щит ППС/телохранителя блокирует лёгкие удары (docs/16 §3.5);
+    // короб/прыжок/бросок пробивают. Урон 0, звук щита — событием 'block'.
+    const shield = (target as { shieldBlocked?: boolean }).shieldBlocked === true;
+    if (shield && LIGHT_MOVES.includes(move)) {
+      this.onEvent?.({ type: 'block', x: target.state.x, y: target.state.y });
+      this.getTimers(target.id).invulnerable = ENEMY_I_FRAMES;
+      return {
+        attackerId: attacker.id,
+        targetId: target.id,
+        move,
+        damage: 0,
+        knockback: 0,
+        hitstun: 0,
+        knockdown: false,
+        hitstop: 0,
+        flashFrames: 2,
+        flashColor: FLASH_LIGHT,
+      };
+    }
+
     // Множитель урона атакующего. Голод НЕ штрафует урон (дизайн-ревью §16);
     // задел под «Ярость» (+25%) — через Courier.damageMultiplier.
     const mult = attacker instanceof Courier ? attacker.damageMultiplier : 1;
     const damage = Math.round(spec.damage * mult);
 
     target.takeDamage(damage);
+
+    // hit-flash: тяжёлые — красный 2 кадра, лёгкие — белый 3 кадра (docs/16 §1.3)
+    const heavy = move === 'lowKick' || move === 'boxSwing' || move === 'jumpKick' || move === 'throwItem';
+    const flashFrames = heavy ? 2 : 3;
+    const flashColor = heavy ? FLASH_HEAVY : FLASH_LIGHT;
 
     // событие попадания в точке контакта (до отброса)
     this.onEvent?.({ type: 'hit', x: target.state.x, y: target.state.y });
@@ -322,6 +359,8 @@ export class CombatSystem {
       hitstun: spec.hitstun,
       knockdown: spec.knockdown,
       hitstop: spec.hitstop,
+      flashFrames,
+      flashColor,
     };
   }
 }

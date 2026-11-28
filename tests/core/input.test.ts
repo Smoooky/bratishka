@@ -31,13 +31,16 @@ describe('InputManager', () => {
     expect(mapKeyboard('Space')).toContain('JUMP');
     expect(mapKeyboard('KeyE')).toEqual(['INTERACT', 'CONFIRM']);
     expect(mapKeyboard('Escape')).toEqual(['PAUSE', 'CANCEL']);
-    expect(mapKeyboard('KeyQ')).toEqual([]);
+    expect(mapKeyboard('KeyQ')).toEqual(['USE_ITEM']);
+    expect(mapKeyboard('KeyC')).toEqual(['DODGE']);
   });
 
   it('геймпад мапится на действия', () => {
     expect(mapGamepadButton(0)).toContain('JUMP');
     expect(mapGamepadButton(2)).toContain('ATTACK');
     expect(mapGamepadButton(3)).toContain('HEAVY');
+    expect(mapGamepadButton(4)).toContain('USE_ITEM');
+    expect(mapGamepadButton(5)).toContain('DODGE');
     expect(mapGamepadButton(9)).toContain('PAUSE');
   });
 });

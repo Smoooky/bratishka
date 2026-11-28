@@ -14,15 +14,17 @@ import { Courier } from './entities/Courier';
 import { Enemy } from './entities/EnemyAI';
 import { Civilian } from './entities/CivilianAI';
 import { Boss } from './entities/Boss';
-import { CombatSystem, COMBO_WINDOW, MOVES, type HitResult, type AttackType, type CombatEvent } from './systems/CombatSystem';
+import { CombatSystem, COMBO_WINDOW, MOVES, canDodgeCancel, type HitResult, type AttackType, type CombatEvent } from './systems/CombatSystem';
 import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
 import { KarmaSystem, dynamicSpawn, isRageUnlocked, resolveEnding } from './systems/KarmaSystem';
 import { MemorySystem } from './systems/MemorySystem';
+import { firstUsableItem, ITEM_EFFECTS } from './systems/Items';
 import { CutscenePlayer } from './systems/Cutscene';
 import { MusicLoop } from './systems/MusicLoop';
 import { TimurAlly } from './entities/TimurAlly';
+import { VEHICLE_SPEED } from './entities/Vehicle';
 import {
   renderTitle,
   renderDeath,
@@ -38,7 +40,7 @@ import {
   drawText,
   type SettingsState,
 } from './ui';
-import { drawActBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow } from './gfx/render';
+import { drawActBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow, type CourierPose } from './gfx/render';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -118,6 +120,20 @@ class Game {
   private attackLock = 0; // кадров до следующей атаки (восстановление)
   private attackWindup = 0; // кадров до попадания текущего приёма (замах)
   private pendingMove: AttackType | null = null;
+  /** Кадры с начала текущего приёма — для отмены в додж (docs/16 §2.4). */
+  private attackElapsed = 0;
+  /** Уклонение: остаток, кулдаун, направление (docs/16 §2.4). */
+  private dodgeTimer = 0;
+  private dodgeCooldown = 0;
+  private dodgeDir: 1 | -1 = 1;
+  /** Таймер шагов для SFX (docs/16 §8.1). */
+  private stepTimer = 0;
+  /** Предыдущий уровень розыска — для сирены. */
+  private lastHeat = 0;
+  /** Кадры позы «боль» после получения урона. */
+  private hurtTimer = 0;
+  /** Заблокированная камера на время волны (docs/16 §5.2). */
+  private cameraLockX: number | null = null;
   private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
   private fade = 1;
@@ -239,8 +255,32 @@ class Game {
     this.objects = OBJECTS.objects.filter((o) => o.act === n).map((o) => ({ ...o, broken: false }));
     this.fade = 1;
     this.actCardTimer = 2.0;
+    this.dodgeTimer = 0;
+    this.dodgeCooldown = 0;
+    this.hurtTimer = 0;
+    this.stepTimer = 0;
+    this.lastHeat = this.save.policeHeat;
+    this.cameraLockX = null;
     this.camera.follow(8);
-    this.save = { ...this.save, hp: 100, currentAct: n, checkpoint: { act: n, x: 0, timeMinutes: this.save.timeMinutes } };
+    this.save = {
+      ...this.save,
+      hp: 100,
+      currentAct: n,
+      // в метро и пентхаусе транспорта нет (docs/16 §6.1)
+      vehicle: n === 2 || n === 6 ? null : this.save.vehicle,
+      checkpoint: { act: n, x: 0, timeMinutes: this.save.timeMinutes },
+    };
+    // добрая карма: дежурный даёт бесплатный чай раз за акт (docs/16 §7.2)
+    const teaFlag = `tea_${n}`;
+    if (this.save.karma >= 20 && this.save.policeHeat === 0 && !this.save.flags[teaFlag]) {
+      this.save = {
+        ...this.save,
+        inventory: this.save.inventory.includes('HOT_TEA')
+          ? this.save.inventory
+          : [...this.save.inventory, 'HOT_TEA'],
+        flags: { ...this.save.flags, [teaFlag]: true },
+      };
+    }
     this.timer.start(this.save.timeMinutes);
     this.saves.save(this.save);
     const mem = this.memory.tryTrigger(this.save, n, { type: 'auto' });
@@ -482,6 +522,7 @@ class Game {
     this.pendingMove = move;
     this.attackWindup = spec.windup;
     this.attackLock = Math.max(spec.frames, 6);
+    this.attackElapsed = 0;
   }
 
   /** Замах кончился — наносим урон, даём отклик и фиксируем восстановление. */
@@ -495,6 +536,8 @@ class Game {
       this.audio.playSfx('box');
       this.shake = 6;
       this.hitstop = 4;
+      // белые искры размаха (docs/16 §1.5)
+      this.spawnHit(this.courier.state.x + this.courier.state.facing * 20, this.courier.state.y - 12, '#ffffff', 12);
       // короб задевает и прохожих (docs/02 §6.2)
       for (const c of this.civilians) {
         if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
@@ -502,19 +545,28 @@ class Game {
           this.save = this.applyCivilianHit(this.save, money);
         }
       }
-    } else if (hits.length) {
-      this.audio.playSfx('hit');
+    } else if (hits.some((h) => h.damage > 0)) {
+      const heavy = move === 'lowKick' || move === 'jumpKick' || move === 'throwItem';
+      this.audio.playSfx(heavy ? 'hit_heavy' : 'hit');
     }
 
     for (const h of hits) this.applyHitFeedback(h);
     this.breakObjects();
   }
 
-  /** Поза курьера для рендера: замах коробом, удар, либо idle. */
-  private attackPose(): 'idle' | 'attack' | 'swing' {
+  /** Поза курьера для рендера: замах/удар/прыжок/уклон/боль/смерть (docs/16 §2.1). */
+  private attackPose(): CourierPose {
+    if (!this.courier.alive) return 'dead';
+    if (this.dodgeTimer > 0) return 'dodge';
+    if (this.hurtTimer > 0) return 'hurt';
+    if (this.courier.state.z > 0) return this.pendingMove === 'jumpKick' || this.attackLock > 0 ? 'jumpkick' : 'jump';
     if (this.pendingMove === 'boxSwing') return 'swing';
-    if (this.pendingMove || this.attackLock > 0) return 'attack';
-    return 'idle';
+    if (this.pendingMove === 'jab') return 'jab';
+    if (this.pendingMove === 'straight') return 'straight';
+    if (this.pendingMove === 'lowKick') return 'lowkick';
+    const moving =
+      this.input.isDown('LEFT') || this.input.isDown('RIGHT') || this.input.isDown('UP') || this.input.isDown('DOWN');
+    return moving ? 'walk' : 'idle';
   }
 
   private updatePlay(dt: number): void {
@@ -525,41 +577,96 @@ class Game {
     }
 
     const act = ACTS[this.save.currentAct];
+    this.courier.vehicleMult = this.save.vehicle ? VEHICLE_SPEED[this.save.vehicle] : 1;
     this.courier.sprinting = this.input.isDown('SPRINT');
+    if (this.dodgeCooldown > 0) this.dodgeCooldown--;
+    if (this.hurtTimer > 0) this.hurtTimer = Math.max(0, this.hurtTimer - dt);
+
+    // Уклонение (docs/16 §2.4): C/RB, 18 кадров, i-frames 12,
+    // отмена приёма в первые 8 кадров, сдвиг 24 px.
+    const wantsDodge = this.input.wasPressed('DODGE');
+    const canCancel =
+      this.pendingMove !== null || this.attackLock > 0 ? canDodgeCancel(this.attackElapsed) : true;
+    if (wantsDodge && this.dodgeTimer <= 0 && this.dodgeCooldown <= 0 && this.courier.state.z <= 0 && canCancel) {
+      if (this.pendingMove || this.attackLock > 0) {
+        this.pendingMove = null;
+        this.attackLock = 0;
+        this.attackWindup = 0;
+      }
+      const dir = this.input.isDown('LEFT') ? -1 : this.input.isDown('RIGHT') ? 1 : this.courier.state.facing;
+      this.dodgeDir = dir as 1 | -1;
+      this.dodgeTimer = 18 / 60;
+      this.dodgeCooldown = 24 / 60;
+      this.combat.setInvulnerable('courier', 12);
+      this.audio.playSfx('step');
+    }
+
     // прыжок (ось Z)
-    if (this.input.wasPressed('JUMP') && this.courier.state.z <= 0) {
+    if (this.input.wasPressed('JUMP') && this.courier.state.z <= 0 && this.dodgeTimer <= 0) {
+      if (this.save.vehicle) this.save = { ...this.save, vehicle: null }; // слезает
       this.courier.state.vz = 230;
+      this.audio.playSfx('jump');
     }
     this.courier.state.vz -= 500 * dt;
-    this.courier.move(
-      {
-        left: this.input.isDown('LEFT'),
-        right: this.input.isDown('RIGHT'),
-        up: this.input.isDown('UP'),
-        down: this.input.isDown('DOWN'),
-      },
-      dt,
-    );
-    this.courier.state.x = Math.max(0, Math.min(act.length - 8, this.courier.state.x));
+
+    if (this.dodgeTimer > 0) {
+      // рывок уклонения: 24 px за 18 кадров
+      this.dodgeTimer = Math.max(0, this.dodgeTimer - dt);
+      this.courier.state.vx = this.dodgeDir * (24 / (18 / 60));
+      this.courier.state.vy = 0;
+      this.courier.state.facing = this.dodgeDir;
+      this.courier.update(dt);
+    } else {
+      this.courier.move(
+        {
+          left: this.input.isDown('LEFT'),
+          right: this.input.isDown('RIGHT'),
+          up: this.input.isDown('UP'),
+          down: this.input.isDown('DOWN'),
+        },
+        dt,
+      );
+      // шаги: SFX каждые ~0.22 с движения (docs/16 §8.1)
+      const moving =
+        this.input.isDown('LEFT') || this.input.isDown('RIGHT') || this.input.isDown('UP') || this.input.isDown('DOWN');
+      if (moving) {
+        this.stepTimer -= dt;
+        if (this.stepTimer <= 0) {
+          this.audio.playSfx('step');
+          this.stepTimer = 0.22;
+        }
+      } else {
+        this.stepTimer = 0;
+      }
+    }
+    const maxX =
+      this.cameraLockX !== null ? Math.min(act.length - 8, this.cameraLockX + VIEW_W - 8) : act.length - 8;
+    this.courier.state.x = Math.max(0, Math.min(maxX, this.courier.state.x));
     this.courier.state.y = Math.max(act.walkBoundsY[0], Math.min(act.walkBoundsY[1], this.courier.state.y));
     if (this.courier.state.z <= 0) {
       this.courier.state.z = 0;
       this.courier.state.vz = 0;
     }
     this.camera.follow(this.courier.state.x);
+    if (this.cameraLockX !== null) this.camera.x = this.cameraLockX;
 
     if (this.comboWindow > 0) this.comboWindow--;
 
     // атака: замах → попадание → восстановление (docs/07 §3/§13)
-    if (this.attackLock > 0) this.attackLock--;
+    if (this.attackLock > 0) {
+      this.attackLock--;
+      this.attackElapsed++;
+    }
     if (this.pendingMove && this.attackWindup > 0) {
       this.attackWindup--;
       if (this.attackWindup === 0) this.landPendingAttack();
     }
-    if (this.attackLock <= 0 && !this.pendingMove) {
+    if (this.attackLock <= 0 && !this.pendingMove && this.dodgeTimer <= 0) {
       if (this.input.wasPressed('ATTACK')) {
+        if (this.save.vehicle) this.save = { ...this.save, vehicle: null }; // верхом не драться
         this.startAttack(this.courier.state.z > 0 ? 'jumpKick' : this.nextComboMove());
       } else if (this.input.wasPressed('HEAVY')) {
+        if (this.save.vehicle) this.save = { ...this.save, vehicle: null };
         this.startAttack('boxSwing');
       }
     }
@@ -574,7 +681,7 @@ class Game {
         this.save = { ...this.save, money: Math.max(0, this.save.money - amount) };
         this.spawnHit(e.state.x, e.state.y - 10, '#ffd166');
       }
-      e.updateAI(dt, this.courier.state.x, this.courier.state.y, false);
+      e.updateAI(dt, this.courier.state.x, this.courier.state.y, false, this.courier.state.facing);
       const dmg = e.attackDamage();
       if (dmg > 0) this.damagePlayer(dmg);
     }
@@ -597,6 +704,10 @@ class Game {
     if (this.enemies.length > 6) this.enemies = this.enemies.slice(0, 6);
 
     this.enemies = this.enemies.filter((e) => e.alive && e.state.x > this.courier.state.x - 400);
+    // волна зачищена — отпускаем камеру (docs/16 §5.2)
+    if (this.cameraLockX !== null && this.enemies.length === 0 && (!this.boss || !this.boss.alive)) {
+      this.cameraLockX = null;
+    }
     if (this.boss && !this.boss.alive) {
       const type = this.boss.spec.type;
       this.boss = null;
@@ -608,7 +719,12 @@ class Game {
 
     const combatNear = this.enemies.some((e) => Math.abs(e.state.x - this.courier.state.x) < 80);
     for (const c of this.civilians) {
-      c.updateAI(dt, combatNear);
+      // heat=3 — улицы пустеют; heat≥2 — прохожие разбегаются (docs/16 §7.2)
+      if (this.save.policeHeat >= 3) {
+        c.alive = false;
+        continue;
+      }
+      c.updateAI(dt, combatNear || this.save.policeHeat >= 2);
       c.bounce(0, act.length - 16);
     }
 
@@ -641,7 +757,10 @@ class Game {
       }
     }
 
+    if (this.input.wasPressed('USE_ITEM')) this.useItem();
+
     if (this.input.wasPressed('INTERACT')) {
+      if (this.save.vehicle) this.save = { ...this.save, vehicle: null }; // слезает для взаимодействия
       const near = act.interactables.find((it) => Math.abs(it.x - this.courier.state.x) < 28);
       const mem = this.memory.tryTrigger(this.save, this.save.currentAct, {
         type: near ? 'interactable' : 'auto',
@@ -687,6 +806,12 @@ class Game {
     // пассивный спад Розыска (10 игр. мин → −1)
     this.save = this.karma.tick(this.save, dt / 30);
 
+    // сирена при росте розыска (docs/16 §8.1)
+    if (this.save.policeHeat > this.lastHeat) {
+      this.audio.playSfx(this.save.policeHeat >= 2 ? 'police_sirens' : 'siren');
+    }
+    this.lastHeat = this.save.policeHeat;
+
     if (this.save.currentAct > 0) {
       this.save = this.timer.tick(this.save, dt);
       if (this.timer.checkFail(this.save, false)) {
@@ -716,15 +841,32 @@ class Game {
   private applyHitFeedback(hit: HitResult): void {
     const enemy = this.enemies.find((e) => e.id === hit.targetId);
     if (enemy) {
-      if (hit.knockdown) enemy.knockDown();
-      else enemy.stun(hit.hitstun / 60);
+      enemy.hitFlash = hit.flashFrames;
+      enemy.hitFlashColor = hit.flashColor;
+      if (hit.knockdown) {
+        enemy.knockDown();
+        enemy.hitFlash = 6; // нокаут — красная вспышка 6 кадров (docs/16 §1.3)
+      } else if (hit.damage > 0) {
+        enemy.stun(hit.hitstun / 60);
+      }
+      return;
+    }
+    if (this.boss && this.boss.id === hit.targetId) {
+      this.boss.hitFlash = hit.flashFrames;
+      this.boss.hitFlashColor = hit.flashColor;
     }
   }
 
   private onCombatEvent(ev: CombatEvent): void {
     if (ev.type === 'hit') this.spawnHit(ev.x, ev.y, '#ffd166');
-    else if (ev.type === 'knockdown') this.shake = Math.max(this.shake, 6);
-    else if (ev.type === 'hitstop') this.shake = Math.max(this.shake, 4);
+    else if (ev.type === 'knockdown') {
+      this.shake = Math.max(this.shake, 6);
+      this.spawnHit(ev.x, ev.y, '#dfe6e9', 10); // снежная пыль (docs/16 §1.5)
+    } else if (ev.type === 'hitstop') this.shake = Math.max(this.shake, 4);
+    else if (ev.type === 'block') {
+      this.audio.playSfx('shield_clang');
+      this.spawnHit(ev.x, ev.y, '#8894c4', 3);
+    }
   }
 
   private breakObjects(): void {
@@ -738,14 +880,31 @@ class Game {
         } else {
           this.save = { ...this.save, money: this.save.money + 800 };
         }
-        this.spawnHit(o.x, o.y, '#ffd166');
-        this.audio.playSfx('hit');
+        this.spawnHit(o.x, o.y, o.kind === 'crate' ? '#7a5a30' : '#4a5a6a', 8);
+        this.audio.playSfx(o.kind === 'crate' ? 'hit' : 'glass_break');
       }
     }
   }
 
-  private spawnHit(x: number, y: number, color: string): void {
-    for (let i = 0; i < 5; i++) {
+  /** Съесть/использовать расходник из инвентаря (docs/16 §6.2). */
+  private useItem(): void {
+    const item = firstUsableItem(this.save.inventory);
+    if (!item) {
+      this.audio.playSfx('ui');
+      return;
+    }
+    const eff = ITEM_EFFECTS[item];
+    if (eff) {
+      this.courier.state.hp = Math.min(this.courier.state.maxHp, this.courier.state.hp + eff.hp);
+      this.courier.hunger = Math.min(100, this.courier.hunger + eff.hunger);
+    }
+    this.save = { ...this.save, inventory: this.save.inventory.filter((i) => i !== item) };
+    this.audio.playSfx('cash');
+    this.spawnHit(this.courier.state.x, this.courier.state.y - 16, '#2ed573', 6);
+  }
+
+  private spawnHit(x: number, y: number, color: string, count = 5): void {
+    for (let i = 0; i < count; i++) {
       this.particles.push({ x, y, vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60, life: 0.3, color });
     }
   }
@@ -761,6 +920,8 @@ class Game {
       const wave = act.waves[i];
       if (this.firedWaves.has(i) || this.courier.state.x < wave.triggerX) continue;
       this.firedWaves.add(i);
+      // волна с lockCamera держит камеру до зачистки (docs/16 §5.2)
+      if (wave.lockCamera && this.cameraLockX === null) this.cameraLockX = this.camera.x;
       for (const s of wave.spawns) {
         if (s.type === 'DYNAMIC_BY_HEAT') {
           const count = dynamicSpawn(this.save.policeHeat);
@@ -782,7 +943,8 @@ class Game {
     if (this.combat.isInvulnerable('courier')) return;
     this.courier.takeDamage(dmg);
     this.combat.setInvulnerable('courier', 35);
-    this.spawnHit(this.courier.state.x, this.courier.state.y - 12, '#ff4757');
+    this.hurtTimer = 0.25;
+    this.spawnHit(this.courier.state.x, this.courier.state.y - 12, '#ff4757', 6);
     this.audio.playSfx('hit_heavy');
     if (!this.courier.alive) {
       this.mode = 'death';
@@ -833,6 +995,7 @@ class Game {
       if (near) renderHint(ctx, 'E — взаимодействовать');
       if (this.save.currentAct === 0) {
         drawText(ctx, 'Смена: доставь 3 заказа (жёлтые метки > E)', 6, 18, 'left', '#dfe6e9');
+        drawText(ctx, 'C — уклон · Q — еда · Shift — бег', 6, 28, 'left', '#aeb6bd');
       }
     }
 
@@ -954,7 +1117,18 @@ class Game {
         y: e.state.y,
         draw: () => {
           drawShadow(ctx, e.state.x, e.state.y, e.knockedDown ? 16 : 12);
-          drawEnemy(ctx, e.type, e.state.x, e.state.y, e.state.facing, this.time * 6, e.knockedDown, e.aiState === 'hitstun');
+          drawEnemy(
+            ctx,
+            e.type,
+            e.state.x,
+            e.state.y,
+            e.state.facing,
+            this.time * 6,
+            e.knockedDown,
+            e.aiState === 'hitstun',
+            e.telegraphing,
+            this.settings.flashes && e.hitFlash > 0 ? e.hitFlashColor : undefined,
+          );
         },
       });
     }
@@ -964,7 +1138,15 @@ class Game {
         y: boss.state.y,
         draw: () => {
           drawShadow(ctx, boss.state.x, boss.state.y, 20);
-          drawBoss(ctx, boss.spec.type, boss.state.x, boss.state.y, boss.state.facing, boss.phaseState === 'telegraph');
+          drawBoss(
+            ctx,
+            boss.spec.type,
+            boss.state.x,
+            boss.state.y,
+            boss.state.facing,
+            boss.phaseState === 'telegraph',
+            this.settings.flashes && boss.hitFlash > 0 ? boss.hitFlashColor : undefined,
+          );
         },
       });
     }
@@ -990,6 +1172,7 @@ class Game {
           this.time * 6,
           this.attackPose(),
           this.combat.isInvulnerable('courier'),
+          this.settings.flashes && this.hurtTimer > 0.12 ? '#ff4757' : undefined,
         );
       },
     });

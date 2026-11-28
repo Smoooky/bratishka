@@ -62,43 +62,47 @@ function body(
     box?: boolean;
     bob?: number;
     step?: number;
+    /** Hit-flash: перекрыть все цвета силуэта (docs/16 §1.3). */
+    tint?: string;
   } = {},
 ): void {
   const step = opts.step ?? 0;
   const bob = opts.bob ?? 0;
   const legSwing = Math.sin(step) * 1.5;
+  const tint = opts.tint;
+  const col = (c: string): string => tint ?? c;
 
   // ноги
-  px(ctx, -3, -8 + legSwing * -1 + bob, 3, 8, legColor);
-  px(ctx, 1, -8 + legSwing + bob, 3, 8, legColor);
+  px(ctx, -3, -8 + legSwing * -1 + bob, 3, 8, col(legColor));
+  px(ctx, 1, -8 + legSwing + bob, 3, 8, col(legColor));
 
   // короб на спине (слева при взгляде вправо)
   if (opts.box) {
-    px(ctx, -w / 2 - 2, -h + 3 + bob, 4, 6, C.box);
-    px(ctx, -w / 2 - 2, -h + 4 + bob, 4, 1, C.strap);
+    px(ctx, -w / 2 - 2, -h + 3 + bob, 4, 6, col(C.box));
+    px(ctx, -w / 2 - 2, -h + 4 + bob, 4, 1, col(C.strap));
   }
 
   // торс
-  px(ctx, -4, -h + 3 + bob, 8, h - 8, torso);
-  if (opts.coat) px(ctx, -5, -h + 3 + bob, 10, h - 8, torso);
+  px(ctx, -4, -h + 3 + bob, 8, h - 8, col(torso));
+  if (opts.coat) px(ctx, -5, -h + 3 + bob, 10, h - 8, col(torso));
 
   // голова/капюшон/шлем/кепка
   if (opts.helmet) {
-    px(ctx, -3, -h - 4 + bob, 7, 6, C.pps);
-    px(ctx, -2, -h - 3 + bob, 5, 1, '#8894c4');
+    px(ctx, -3, -h - 4 + bob, 7, 6, col(C.pps));
+    px(ctx, -2, -h - 3 + bob, 5, 1, col('#8894c4'));
   } else if (opts.cap) {
-    px(ctx, -3, -h - 3 + bob, 7, 3, opts.cap);
-    px(ctx, -2, -h + 0 + bob, 5, 4, C.courierFace ?? '#3a2a20');
+    px(ctx, -3, -h - 3 + bob, 7, 3, col(opts.cap));
+    px(ctx, -2, -h + 0 + bob, 5, 4, col(C.courierFace ?? '#3a2a20'));
   } else {
-    px(ctx, -3, -h - 3 + bob, 6, 5, opts.hood ?? torso);
-    px(ctx, 1, -h - 1 + bob, 2, 2, opts.face ?? '#0a0c12');
+    px(ctx, -3, -h - 3 + bob, 6, 5, col(opts.hood ?? torso));
+    px(ctx, 1, -h - 1 + bob, 2, 2, col(opts.face ?? '#0a0c12'));
   }
 
   // щит (перед, справа)
-  if (opts.shield) px(ctx, 4, -h + 4 + bob, 2, h - 4, '#3a4a80');
+  if (opts.shield) px(ctx, 4, -h + 4 + bob, 2, h - 4, col('#3a4a80'));
 
   // бита
-  if (opts.bat) px(ctx, 5, -h + 5 + bob, 6, 2, '#7a5a30');
+  if (opts.bat) px(ctx, 5, -h + 5 + bob, 6, 2, col('#7a5a30'));
 }
 
 export function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number): void {
@@ -110,22 +114,76 @@ export function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.globalAlpha = 1;
 }
 
+/** Поза курьера для рендера (docs/16 §2.1). */
+export type CourierPose =
+  | 'idle'
+  | 'walk'
+  | 'jab'
+  | 'straight'
+  | 'lowkick'
+  | 'swing'
+  | 'jump'
+  | 'jumpkick'
+  | 'hurt'
+  | 'dodge'
+  | 'dead';
+
 export function drawCourier(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   facing: number,
   step: number,
-  att: 'idle' | 'attack' | 'swing',
+  pose: CourierPose,
   flicker: boolean,
+  flash?: string,
 ): void {
   if (flicker && Math.floor(step * 8) % 2 === 0) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  body(ctx, 12, 22, C.courierBody, '#0e1526', { hood: C.courierHood, face: C.courierFace, box: true, step, bob: 0 });
-  if (att === 'attack') px(ctx, 4, -14, 6, 2, '#c8a06a');
-  if (att === 'swing') px(ctx, 2, -16, 9, 3, C.box);
+
+  // смерть — лежит на снегу
+  if (pose === 'dead') {
+    px(ctx, -8, -4, 16, 4, flash ?? C.courierBody);
+    px(ctx, 6, -6, 5, 4, flash ?? C.courierHood);
+    ctx.restore();
+    return;
+  }
+
+  if (pose === 'hurt') ctx.rotate(-0.12); // отшатнулся назад
+  if (pose === 'dodge') ctx.translate(-2, 2); // приземистый уклон
+
+  const bob = pose === 'idle' ? Math.sin(step * 0.4) * 0.4 : 0;
+  const walkStep = pose === 'walk' ? step : 0;
+  body(ctx, 12, 22, C.courierBody, '#0e1526', {
+    hood: C.courierHood,
+    face: C.courierFace,
+    box: true,
+    step: walkStep,
+    bob,
+    tint: flash,
+  });
+
+  // руки/ноги/короб по позе — чтобы удар читался, а не «idle»
+  const arm = flash ?? '#c8a06a';
+  if (pose === 'jab') {
+    px(ctx, 4, -14, 7, 2, arm);
+  } else if (pose === 'straight') {
+    px(ctx, 4, -14, 10, 2, arm);
+    px(ctx, 2, -9, 2, 4, flash ?? '#0e1526'); // шаг вперёд
+  } else if (pose === 'lowkick') {
+    px(ctx, 3, -6, 10, 2, flash ?? '#0e1526');
+  } else if (pose === 'swing') {
+    px(ctx, 2, -17, 11, 3, flash ?? C.box);
+    px(ctx, 1, -14, 2, 3, flash ?? C.courierBody);
+  } else if (pose === 'jumpkick') {
+    px(ctx, 2, -8, 10, 2, flash ?? '#0e1526');
+  } else if (pose === 'hurt') {
+    px(ctx, -7, -16, 4, 2, arm);
+  } else if (pose === 'jump') {
+    px(ctx, -2, -6, 6, 2, flash ?? '#0e1526'); // поджатые ноги
+  }
   ctx.restore();
 }
 
@@ -138,12 +196,14 @@ export function drawEnemy(
   step: number,
   knockedDown: boolean,
   hitstun: boolean,
+  telegraph = false,
+  flash?: string,
 ): void {
   if (knockedDown) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(facing, 1);
-    px(ctx, -6, -4, 12, 4, type === 'PPS' ? C.pps : C.gopnik);
+    px(ctx, -6, -4, 12, 4, flash ?? (type === 'PPS' ? C.pps : C.gopnik));
     ctx.restore();
     return;
   }
@@ -151,22 +211,28 @@ export function drawEnemy(
   ctx.translate(x, y);
   ctx.scale(facing, 1);
   const bob = hitstun ? 0 : 0;
+  const tint = flash;
   if (type === 'PPS') {
-    body(ctx, 12, 22, C.pps, '#1a2340', { helmet: true, shield: true, step, bob });
+    body(ctx, 12, 22, C.pps, '#1a2340', { helmet: true, shield: true, step, bob, tint });
   } else if (type === 'DRUNK') {
     const wob = Math.sin(step * 1.7) * 1.2;
     ctx.translate(wob, 0);
-    body(ctx, 12, 22, C.drunk, '#241a2a', { step, bob });
-    px(ctx, 4, -16, 3, 4, '#8a7a4a'); // бутылка
+    body(ctx, 12, 22, C.drunk, '#241a2a', { step, bob, tint });
+    px(ctx, 4, -16, 3, 4, tint ?? '#8a7a4a'); // бутылка
   } else if (type === 'PICKPOCKET') {
-    body(ctx, 10, 20, C.pickpocket, '#1a2230', { hood: '#16202e', face: '#05070d', step, bob });
+    body(ctx, 10, 20, C.pickpocket, '#1a2230', { hood: '#16202e', face: '#05070d', step, bob, tint });
   } else if (type === 'COLLECTOR') {
-    body(ctx, 12, 22, C.collector, '#241c16', { coat: true, step, bob });
+    body(ctx, 12, 22, C.collector, '#241c16', { coat: true, step, bob, tint });
   } else if (type === 'BRIGADIER') {
-    body(ctx, 14, 24, C.brigadier, '#2a2010', { bat: true, step, bob });
+    body(ctx, 14, 24, C.brigadier, '#2a2010', { bat: true, step, bob, tint });
   } else {
     // GOPNIK
-    body(ctx, 12, 22, C.gopnik, '#2a1717', { cap: '#3a2020', face: '#1a0e0e', step, bob });
+    body(ctx, 12, 22, C.gopnik, '#2a1717', { cap: '#3a2020', face: '#1a0e0e', step, bob, tint });
+  }
+  // телеграф: поднятый кулак/дубинка + красный маркер (docs/16 §3, §9)
+  if (telegraph) {
+    px(ctx, 4, -17, 4, 3, tint ?? '#3a2020');
+    px(ctx, -6, -27, 12, 2, '#ff4757');
   }
   ctx.restore();
 }
@@ -193,19 +259,20 @@ export function drawBoss(
   y: number,
   facing: number,
   telegraph: boolean,
+  flash?: string,
 ): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(facing, 1);
-  const color = type === 'BOSS_BERGMAN' ? C.bossBergman : type === 'BOSS_COLLECTOR' ? C.bossCollector : C.bossDefault;
+  const color = flash ?? (type === 'BOSS_BERGMAN' ? C.bossBergman : type === 'BOSS_COLLECTOR' ? C.bossCollector : C.bossDefault);
   const h = 28;
   // корпус крупный
   px(ctx, -6, -h + 4, 13, h - 6, color);
-  px(ctx, -5, -h + 0, 11, 6, '#141018');
+  px(ctx, -5, -h + 0, 11, 6, flash ?? '#141018');
   // голова
-  px(ctx, -4, -h - 4, 8, 6, '#16121c');
+  px(ctx, -4, -h - 4, 8, 6, flash ?? '#16121c');
   // галстук у Бергмана
-  if (type === 'BOSS_BERGMAN') px(ctx, -1, -h + 4, 3, 6, '#c0392b');
+  if (type === 'BOSS_BERGMAN' && !flash) px(ctx, -1, -h + 4, 3, 6, '#c0392b');
   if (telegraph) px(ctx, -7, -h - 8, 15, 2, '#ff4757');
   ctx.restore();
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Actor } from '../../src/entities/Actor';
 import { Courier } from '../../src/entities/Courier';
+import { Enemy } from '../../src/entities/EnemyAI';
 import {
   CombatSystem,
   ENEMY_I_FRAMES,
@@ -161,6 +162,44 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
     expect(MOVES.boxSwing.frames).toBe(22);
   });
 
+  it('щит ППС блокирует лёгкие удары, короб пробивает (docs/16 §3.5)', () => {
+    const cs = new CombatSystem();
+    const p = mkCourier(120);
+    p.state.facing = 1;
+    const pps = new Enemy('pps', 'PPS', 10, 120);
+    const hp = pps.state.hp;
+
+    const blocked = cs.resolve(p, [pps], 'jab');
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0].damage).toBe(0);
+    expect(pps.state.hp).toBe(hp);
+
+    cs.tick(ENEMY_I_FRAMES); // переждать i-frames блока
+    const box = cs.resolve(p, [pps], 'boxSwing');
+    expect(box[0].damage).toBe(MOVES.boxSwing.damage);
+    expect(pps.state.hp).toBe(hp - MOVES.boxSwing.damage);
+  });
+
+  it('juice: hitstop по приёмам и hit-flash (docs/16 §1.1/§1.3)', () => {
+    expect(MOVES.jab.hitstop).toBe(2);
+    expect(MOVES.straight.hitstop).toBe(2);
+    expect(MOVES.lowKick.hitstop).toBe(3);
+    expect(MOVES.boxSwing.hitstop).toBe(4);
+
+    const cs = new CombatSystem();
+    const p = mkCourier(120);
+    p.state.facing = 1;
+    const e = mkEnemy('e', 10, 120);
+    const light = cs.resolve(p, [e], 'jab')[0];
+    expect(light.flashColor).toBe('#ffffff');
+    expect(light.flashFrames).toBe(3);
+
+    cs.tick(ENEMY_I_FRAMES);
+    const heavy = cs.resolve(p, [e], 'lowKick')[0];
+    expect(heavy.flashColor).toBe('#ff4757');
+    expect(heavy.flashFrames).toBe(2);
+  });
+
   it('onEvent: hit при попадании, knockdown/hitstop при коробе', () => {
     const events: CombatEvent[] = [];
     const cs = new CombatSystem((ev) => events.push(ev));
@@ -168,7 +207,8 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
     p.state.facing = 1;
     const e = mkEnemy('e', 10, 120);
     cs.resolve(p, [e], 'jab');
-    expect(events).toHaveLength(1);
+    // джеб даёт hit + hitstop (docs/16 §1.1)
+    expect(events.map((ev) => ev.type)).toEqual(['hit', 'hitstop']);
     expect(events[0]).toEqual({ type: 'hit', x: 10, y: 120 });
 
     const events2: CombatEvent[] = [];

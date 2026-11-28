@@ -9,6 +9,8 @@ export type Action =
   | 'HEAVY'
   | 'JUMP'
   | 'SPRINT'
+  | 'DODGE'
+  | 'USE_ITEM'
   | 'INTERACT'
   | 'PAUSE'
   | 'CONFIRM'
@@ -23,6 +25,8 @@ export const ACTIONS: Action[] = [
   'HEAVY',
   'JUMP',
   'SPRINT',
+  'DODGE',
+  'USE_ITEM',
   'INTERACT',
   'PAUSE',
   'CONFIRM',
@@ -47,6 +51,9 @@ const KEYBOARD_MAP: Record<string, Action[]> = {
   KeyL: ['JUMP'],
   ShiftLeft: ['SPRINT'],
   ShiftRight: ['SPRINT'],
+  KeyC: ['DODGE'],
+  ControlLeft: ['DODGE'],
+  KeyQ: ['USE_ITEM'],
   KeyE: ['INTERACT', 'CONFIRM'],
   Enter: ['INTERACT', 'CONFIRM'],
   NumpadEnter: ['INTERACT', 'CONFIRM'],
@@ -63,6 +70,8 @@ const GAMEPAD_BUTTON_MAP: Record<number, Action[]> = {
   1: ['INTERACT', 'CONFIRM'],
   2: ['ATTACK'],
   3: ['HEAVY'],
+  4: ['USE_ITEM'],
+  5: ['DODGE'],
   9: ['PAUSE', 'CANCEL'],
   12: ['UP'],
   13: ['DOWN'],

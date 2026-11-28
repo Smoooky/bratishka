@@ -114,6 +114,11 @@ export class Boss extends Actor {
   private timer = 0;
   private currentAttack: BossAttack | null = null;
   summoned = false;
+  /** Попала ли активная атака (проверка дистанции на active-кадре). */
+  private activeHit = false;
+  /** Кадры hit-flash и его цвет (docs/16 §1.3). */
+  hitFlash = 0;
+  hitFlashColor = '#ffffff';
   /** Оглушение от союзника (бутылка Тимура), сек. */
   private allyStunTimer = 0;
 
@@ -157,6 +162,7 @@ export class Boss extends Actor {
 
   updateAI(dt: number, playerX: number, playerY: number, combatActive: boolean): void {
     if (!this.alive) return;
+    if (this.hitFlash > 0) this.hitFlash--;
 
     // Оглушение от союзника: босс замирает, не атакует и не движется.
     if (this.allyStunTimer > 0) {
@@ -170,7 +176,44 @@ export class Boss extends Actor {
     const dx = playerX - this.state.x;
     const dy = playerY - this.state.y;
     const dist = Math.hypot(dx, dy);
+    const step = Math.round(dt * FPS); // кадры
 
+    // Активная фаза живёт ровно 1 кадр, затем открывается окно уязвимости.
+    if (this.phaseState === 'active') {
+      this.phaseState = 'recover';
+    } else if (this.phaseState === 'recover') {
+      this.timer -= step;
+      if (this.timer <= 0) this.phaseState = 'idle';
+    }
+
+    // Телеграф: босс стоит и замахивается; по завершении — проверка дистанции.
+    if (this.phaseState === 'telegraph') {
+      this.state.vx = 0;
+      this.state.vy = 0;
+      if (dx !== 0) this.state.facing = dx > 0 ? 1 : -1;
+      this.timer -= step;
+      if (this.timer <= 0) {
+        // Рывки/тараны догоняют цель; остальные атаки промахиваются,
+        // если игрок отошёл во время замаха (docs/16 §4).
+        const id = this.currentAttack?.id ?? '';
+        const isDash = id.includes('dash') || id === 'charge';
+        this.activeHit = isDash || dist <= ATTACK_RANGE + 8;
+        this.phaseState = 'active';
+        this.timer = this.currentAttack?.recovery ?? 40;
+      }
+      this.update(dt);
+      return;
+    }
+
+    // Окно уязвимости: босс стоит и не двигается.
+    if (this.phaseState === 'recover') {
+      this.state.vx = 0;
+      this.state.vy = 0;
+      this.update(dt);
+      return;
+    }
+
+    // idle: подходим к игроку или начинаем новый замах.
     if (dist > ATTACK_RANGE) {
       if (dist <= AGGRO_RANGE || combatActive) {
         this.state.vx = (dx / dist) * this.spec.speed * FPS;
@@ -186,32 +229,19 @@ export class Boss extends Actor {
 
     this.state.vx = 0;
     this.state.vy = 0;
-
-    const step = Math.round(dt * FPS); // кадры
-    if (this.phaseState === 'idle') {
-      this.currentAttack = this.attacks[this.attackIndex % this.attacks.length];
-      this.attackIndex++;
-      this.timer = this.currentAttack.telegraph;
-      this.phaseState = 'telegraph';
-    } else if (this.phaseState === 'telegraph') {
-      this.timer -= step;
-      if (this.timer <= 0) {
-        this.phaseState = 'active';
-        this.timer = this.currentAttack?.recovery ?? 40;
-      }
-    } else if (this.phaseState === 'active') {
-      // один кадр активной атаки, затем окно восстановления
-      this.phaseState = 'recover';
-    } else if (this.phaseState === 'recover') {
-      this.timer -= step;
-      if (this.timer <= 0) this.phaseState = 'idle';
-    }
+    this.currentAttack = this.attacks[this.attackIndex % this.attacks.length];
+    this.attackIndex++;
+    this.timer = this.currentAttack.telegraph;
+    this.phaseState = 'telegraph';
+    this.activeHit = false;
     this.update(dt);
   }
 
-  /** Урон атаки, если она сейчас активна. */
+  /** Урон атаки, если она сейчас активна и попала по дистанции. */
   attackDamage(): number {
-    return this.phaseState === 'active' && this.currentAttack ? this.currentAttack.damage : 0;
+    return this.phaseState === 'active' && this.currentAttack && this.activeHit
+      ? this.currentAttack.damage
+      : 0;
   }
 
   shouldSummon(): boolean {

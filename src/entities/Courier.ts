@@ -54,6 +54,8 @@ export class Courier extends Actor {
   sprinting = false;
   /** Режим «Ярость» после слома: +25% урона (docs/07 §2). */
   rage = false;
+  /** Множитель скорости транспорта (самокат/велосипед), docs/16 §6.1. */
+  vehicleMult = 1;
 
   private regenTimer = 0;
 
@@ -100,9 +102,11 @@ export class Courier extends Actor {
     const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     const dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
     const moving = dx !== 0 || dy !== 0;
-    const sprint = moving && this.sprinting && !this.isHungry() && this.stamina > 0;
+    const mounted = this.vehicleMult > 1;
+    const sprint = moving && !mounted && this.sprinting && !this.isHungry() && this.stamina > 0;
 
-    const mult = sprint ? SPRINT_MULT : 1;
+    // транспорт заменяет спринт (×2.2/×2.5), не суммируется с ним
+    const mult = mounted ? this.vehicleMult : sprint ? SPRINT_MULT : 1;
     this.state.vx = dx * WALK_SPEED_X * mult;
     this.state.vy = dy * WALK_SPEED_Y * mult;
     if (dx !== 0) this.state.facing = dx > 0 ? 1 : -1;
