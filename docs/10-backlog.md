@@ -84,6 +84,13 @@
 
 ## 5. T3 — Narrative
 
+> **Статус: T3-01…T3-07 ✅ DONE (волна 1, коммит `0dff47b`).** Осталось: T3-08…T3-14 (волна 2).
+>
+> **Интеграционные заметки:**
+> 1. Boss-триггер пока срабатывает по `interactId` (единый путь с interactable); если Combat спавнит босса без interactable — добавить `fireBoss(save)` в QuestSystem.
+> 2. После `actTransition` вызывающий код обязан сделать `timer.start(save.timeMinutes)` — зашить в main при интеграции.
+> 3. Трактовки T3: `give` без дублей; `not`-условия работают в `nodeAvailable`.
+
 | ID | Задача | DoD | Зависит | ч |
 | :--- | :--- | :--- | :--- | :--- |
 | T3-01 | DialogSystem: узлы, реплики, пагинация | проигрывает `dialogs.json` | C-03 | 6 |
