@@ -41,7 +41,7 @@ import {
   drawText,
   type SettingsState,
 } from './ui';
-import { drawActBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow, type CourierPose } from './gfx/render';
+import { drawActBackground, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -1294,30 +1294,28 @@ class Game {
 
     drawActBackground(ctx, this.camera.x, this.save.currentAct, ACTS[this.save.currentAct].buildings);
 
+    // уличные предметы (screen space — сами вычитают camX)
+    const act = ACTS[this.save.currentAct];
+    drawProps(ctx, this.camera.x, this.save.currentAct, this.camera.levelLength);
+
     ctx.save();
     ctx.translate(-Math.floor(this.camera.x), 0);
 
-    // фонари
-    for (let x = 140; x < this.camera.levelLength; x += 260) drawLamp(ctx, x, 130);
-
-    // маркеры интерактивов
-    const act = ACTS[this.save.currentAct];
-    ctx.fillStyle = '#ffd166';
+    // интерактивы: двери/метро/самокат/такси + маркер, пока не использованы (world space)
     for (const it of act.interactables) {
-      if (it.dialogId && !this.openedDialogs.has(it.dialogId)) ctx.fillRect(it.x - 2, 126, 4, 14);
+      const sx = it.x - Math.floor(this.camera.x);
+      if (sx < -30 || sx > 350) continue;
+      const active = !!it.dialogId && !this.openedDialogs.has(it.dialogId);
+      drawInteractable(ctx, it.x, it.y ?? 132, it.id, this.time, active);
     }
 
     // мандарины
-    ctx.fillStyle = '#ffa502';
-    for (const m of this.mandarins) if (!m.taken) ctx.fillRect(m.x - 3, m.y - 3, 6, 6);
+    for (const m of this.mandarins) if (!m.taken) drawMandarin(ctx, m.x, m.y, this.time);
 
     // разбиваемые ящики/урны
     for (const o of this.objects) {
       if (o.broken) continue;
-      ctx.fillStyle = o.kind === 'crate' ? '#7a5a30' : '#4a5a6a';
-      ctx.fillRect(o.x - 5, o.y - 10, 10, 10);
-      ctx.fillStyle = '#33240f';
-      ctx.fillRect(o.x - 5, o.y - 4, 10, 2);
+      drawBreakable(ctx, o.x, o.y, o.kind);
     }
 
     // метательные предметы на земле
