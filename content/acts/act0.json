@@ -12,11 +12,11 @@
     { "x": 2300, "sprite": "panel_house", "hasChristmasTree": false }
   ],
   "interactables": [
-    { "id": "CHAIKHANA", "x": 105 },
-    { "id": "ORDER1_DOOR", "x": 600 },
-    { "id": "ORDER2_DOOR", "x": 1400 },
-    { "id": "SCOOTER", "x": 1700 },
-    { "id": "ORDER3_DOOR", "x": 2400 }
+    { "id": "CHAIKHANA", "x": 105, "dialogId": "dlg_act0_food" },
+    { "id": "ORDER1_DOOR", "x": 600, "dialogId": "dlg_act0_order1" },
+    { "id": "ORDER2_DOOR", "x": 1400, "dialogId": "dlg_act0_order2" },
+    { "id": "SCOOTER", "x": 1700, "dialogId": "dlg_act0_scooter" },
+    { "id": "ORDER3_DOOR", "x": 2400, "dialogId": "dlg_act0_order3" }
   ],
   "waves": [
     { "triggerX": 1000, "spawns": [{ "type": "DRUNK", "offsetX": 40, "y": 140 }] }

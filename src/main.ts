@@ -581,6 +581,11 @@ class Game {
         (it) => Math.abs(it.x - this.courier.state.x) < 28 && it.dialogId && !this.openedDialogs.has(it.dialogId),
       );
       if (near) renderHint(ctx, 'E — взаимодействовать');
+      if (this.save.currentAct === 0) {
+        ctx.font = '8px monospace';
+        ctx.fillStyle = '#dfe6e9';
+        ctx.fillText('Смена: доставь 3 заказа (жёлтые метки → E)', 6, 18);
+      }
     }
 
     if (this.mode === 'dialog' && this.dialog) {
