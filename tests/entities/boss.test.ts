@@ -89,6 +89,22 @@ describe('Boss', () => {
     expect(damage).toBe(0);
   });
 
+  it('рывок скользит к игроку во время замаха, но бьёт только в дистанции', () => {
+    const b = new Boss('b1', 'BOSS_COMMANDER', 0, 0);
+    b.updateAI(1 / 60, 20, 0, true); // dist 20 ≤ 28 → telegraph (charge)
+    expect(b.phaseState).toBe('telegraph');
+    // игрок убегает — босс скользит за ним
+    b.updateAI(1 / 60, 120, 0, true);
+    expect(b.state.x).toBeGreaterThan(0);
+    // игрок далеко на active-кадре — промах
+    let damage = 0;
+    for (let i = 0; i < 45; i++) {
+      b.updateAI(1 / 60, 400, 0, true);
+      damage = Math.max(damage, b.attackDamage());
+    }
+    expect(damage).toBe(0);
+  });
+
   it('все боссы заданы', () => {
     for (const t of Object.keys(BOSS_DEFS)) {
       expect(BOSS_DEFS[t as keyof typeof BOSS_DEFS].hp).toBeGreaterThan(0);

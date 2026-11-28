@@ -186,18 +186,24 @@ export class Boss extends Actor {
       if (this.timer <= 0) this.phaseState = 'idle';
     }
 
-    // Телеграф: босс стоит и замахивается; по завершении — проверка дистанции.
+    // Телеграф: босс замахивается; рывок/таран при этом скользит к игроку.
     if (this.phaseState === 'telegraph') {
-      this.state.vx = 0;
-      this.state.vy = 0;
+      const id = this.currentAttack?.id ?? '';
+      const isDash = id.includes('dash') || id === 'charge';
+      if (isDash && dist > 1) {
+        // рывок сближается во время замаха — угроза читается движением
+        this.state.vx = (dx / dist) * this.spec.speed * FPS * 2;
+        this.state.vy = (dy / dist) * this.spec.speed * FPS * 2;
+      } else {
+        this.state.vx = 0;
+        this.state.vy = 0;
+      }
       if (dx !== 0) this.state.facing = dx > 0 ? 1 : -1;
       this.timer -= step;
       if (this.timer <= 0) {
-        // Рывки/тараны догоняют цель; остальные атаки промахиваются,
-        // если игрок отошёл во время замаха (docs/16 §4).
-        const id = this.currentAttack?.id ?? '';
-        const isDash = id.includes('dash') || id === 'charge';
-        this.activeHit = isDash || dist <= ATTACK_RANGE + 8;
+        // Проверка дистанции ОБЯЗАТЕЛЬНА для всех атак (docs/16 §4):
+        // игрок, отошедший во время замаха, не получает урон.
+        this.activeHit = dist <= ATTACK_RANGE + 8;
         this.phaseState = 'active';
         this.timer = this.currentAttack?.recovery ?? 40;
       }

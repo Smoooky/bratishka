@@ -134,6 +134,18 @@ class Game {
   private hurtTimer = 0;
   /** Заблокированная камера на время волны (docs/16 §5.2). */
   private cameraLockX: number | null = null;
+  /** Секретные зоны с уже выданной наградой (docs/16 §5.5). */
+  private rewardedZones = new Set<string>();
+  /** Поднимаемые метательные предметы на земле (docs/16 §6.3). */
+  private throwables: { id: string; x: number; y: number; kind: 'cone' | 'bin' | 'crate' }[] = [];
+  /** Предмет в руках (бросок — HEAVY). */
+  private heldItem: 'cone' | 'bin' | 'crate' | null = null;
+  /** Акт IV: машины на проезжей части (docs/16 §5.3). */
+  private roadCars: { x: number; y: number; vx: number }[] = [];
+  private carTimer = 1;
+  /** Вспышка активации «Ярости», сек (docs/16 §7.3). */
+  private rageFlash = 0;
+  private prevRage = false;
   private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
   private fade = 1;
@@ -224,14 +236,15 @@ class Game {
       return;
     }
     this.save = loaded;
-    this.loadAct(loaded.currentAct);
+    const startX = loaded.checkpoint.act === loaded.currentAct ? loaded.checkpoint.x : 0;
+    this.loadAct(loaded.currentAct, startX);
     this.mode = 'play';
   }
 
-  private loadAct(n: number): void {
+  private loadAct(n: number, startX = 0): void {
     const act = ACTS[n];
     this.camera = new Camera(act.length);
-    this.courier = new Courier({ id: 'courier', x: 8, y: 145, hp: 100, hunger: this.save.hunger });
+    this.courier = new Courier({ id: 'courier', x: startX + 8, y: 145, hp: 100, hunger: this.save.hunger });
     this.courier.stamina = this.save.stamina;
     this.enemies = [];
     this.civilians = [];
@@ -240,9 +253,18 @@ class Game {
     this.stolenBy.clear();
     this.firedWaves.clear();
     this.openedDialogs.clear();
+    this.rewardedZones.clear();
+    this.throwables = [];
+    this.heldItem = null;
+    this.roadCars = [];
+    this.carTimer = 1;
     this.finaleOpened = false;
     this.drunkAfterOpened = false;
     this.collectorAfterOpened = false;
+    // возрождение с чекпоинта: ранние волны не переспавниваем (docs/16 §7.1)
+    for (let i = 0; i < act.waves.length; i++) {
+      if (act.waves[i].triggerX < startX - 50) this.firedWaves.add(i);
+    }
     for (let i = 0; i < 6; i++) {
       this.civilians.push(new Civilian(`c${i}`, 150 + i * 150, 124 + Math.random() * 28, i % 2 === 0 ? 1 : -1));
     }
@@ -261,14 +283,14 @@ class Game {
     this.stepTimer = 0;
     this.lastHeat = this.save.policeHeat;
     this.cameraLockX = null;
-    this.camera.follow(8);
+    this.camera.follow(startX + 8);
     this.save = {
       ...this.save,
       hp: 100,
       currentAct: n,
       // в метро и пентхаусе транспорта нет (docs/16 §6.1)
       vehicle: n === 2 || n === 6 ? null : this.save.vehicle,
-      checkpoint: { act: n, x: 0, timeMinutes: this.save.timeMinutes },
+      checkpoint: { act: n, x: startX, timeMinutes: this.save.timeMinutes },
     };
     // добрая карма: дежурный даёт бесплатный чай раз за акт (docs/16 §7.2)
     const teaFlag = `tea_${n}`;
@@ -397,6 +419,7 @@ class Game {
     if (this.fade > 0) this.fade = Math.max(0, this.fade - dt * 1.6);
     this.time += dt;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
+    if (this.rageFlash > 0) this.rageFlash = Math.max(0, this.rageFlash - dt);
 
     if (this.mode === 'title') {
       if (this.titleScreen === 'main') {
@@ -466,13 +489,13 @@ class Game {
       this.deathTimer += dt;
       if (this.deathTimer > 0.3 && this.input.wasPressed('CONFIRM')) {
         this.save = { ...this.save, timeMinutes: this.save.checkpoint.timeMinutes };
-        this.loadAct(this.save.currentAct);
+        this.loadAct(this.save.currentAct, this.save.checkpoint.x);
         this.mode = 'play';
       }
     } else if (this.mode === 'gameover') {
       if (this.input.wasPressed('CONFIRM')) {
         this.save = { ...this.save, timeMinutes: this.save.checkpoint.timeMinutes };
-        this.loadAct(this.save.currentAct);
+        this.loadAct(this.save.currentAct, this.save.checkpoint.x);
         this.mode = 'play';
       }
     } else if (this.mode === 'ending') {
@@ -554,6 +577,19 @@ class Game {
     this.breakObjects();
   }
 
+  /** Бросок предмета из рук: 15 урона + knockdown в радиусе 60 px (docs/16 §6.3). */
+  private throwHeldItem(): void {
+    if (!this.heldItem) return;
+    this.heldItem = null;
+    this.audio.playSfx('throw_whoosh');
+    this.attackLock = 8;
+    this.attackElapsed = 0;
+    this.spawnHit(this.courier.state.x + this.courier.state.facing * 30, this.courier.state.y - 14, '#8a7a4a', 6);
+    const hits = this.combat.resolve(this.courier, this.targets(), 'throwItem');
+    for (const h of hits) this.applyHitFeedback(h);
+    if (hits.some((h) => h.damage > 0)) this.audio.playSfx('hit_heavy');
+  }
+
   /** Поза курьера для рендера: замах/удар/прыжок/уклон/боль/смерть (docs/16 §2.1). */
   private attackPose(): CourierPose {
     if (!this.courier.alive) return 'dead';
@@ -577,7 +613,9 @@ class Game {
     }
 
     const act = ACTS[this.save.currentAct];
-    this.courier.vehicleMult = this.save.vehicle ? VEHICLE_SPEED[this.save.vehicle] : 1;
+    // Акт IV: проезжая часть (верхние y) — быстрее, но опаснее (docs/16 §5.3)
+    const onRoad = this.save.currentAct === 4 && this.courier.state.y < 132;
+    this.courier.vehicleMult = this.save.vehicle ? VEHICLE_SPEED[this.save.vehicle] : onRoad ? 1.25 : 1;
     this.courier.sprinting = this.input.isDown('SPRINT');
     if (this.dodgeCooldown > 0) this.dodgeCooldown--;
     if (this.hurtTimer > 0) this.hurtTimer = Math.max(0, this.hurtTimer - dt);
@@ -650,6 +688,36 @@ class Game {
     this.camera.follow(this.courier.state.x);
     if (this.cameraLockX !== null) this.camera.x = this.cameraLockX;
 
+    // Акт IV: машины на проезжей части — таран −20 HP (docs/16 §5.3)
+    if (this.save.currentAct === 4) {
+      if (onRoad) {
+        this.carTimer -= dt;
+        if (this.carTimer <= 0) {
+          this.roadCars.push({
+            x: this.camera.x + VIEW_W + 30,
+            y: Math.min(128, Math.max(116, this.courier.state.y)),
+            vx: -280,
+          });
+          this.audio.playSfx('suv_pass');
+          this.carTimer = 2.5 + Math.random() * 1.5;
+        }
+      } else {
+        this.carTimer = Math.max(this.carTimer, 0.5);
+      }
+      for (const car of this.roadCars) car.x += car.vx * dt;
+      this.roadCars = this.roadCars.filter((c) => c.x > this.camera.x - 80);
+      if (!this.combat.isInvulnerable('courier') && this.courier.state.z <= 12) {
+        const hitCar = this.roadCars.find(
+          (c) => Math.abs(c.x - this.courier.state.x) < 14 && Math.abs(c.y - this.courier.state.y) < 10,
+        );
+        if (hitCar) {
+          this.damagePlayer(20);
+          this.courier.state.x = Math.max(0, this.courier.state.x - 24);
+          this.roadCars = this.roadCars.filter((c) => c !== hitCar);
+        }
+      }
+    }
+
     if (this.comboWindow > 0) this.comboWindow--;
 
     // атака: замах → попадание → восстановление (docs/07 §3/§13)
@@ -667,7 +735,8 @@ class Game {
         this.startAttack(this.courier.state.z > 0 ? 'jumpKick' : this.nextComboMove());
       } else if (this.input.wasPressed('HEAVY')) {
         if (this.save.vehicle) this.save = { ...this.save, vehicle: null };
-        this.startAttack('boxSwing');
+        if (this.heldItem) this.throwHeldItem();
+        else this.startAttack('boxSwing');
       }
     }
 
@@ -738,6 +807,17 @@ class Game {
       this.openDialog('dlg_act0_finale');
     }
 
+    // секретные зоны: награда за вход (docs/16 §5.5)
+    for (const z of act.zones) {
+      if (!/SECRET|STASH/.test(z.id) || this.rewardedZones.has(z.id)) continue;
+      if (this.courier.state.x >= z.x && this.courier.state.x <= z.x + z.w) {
+        this.rewardedZones.add(z.id);
+        this.save = { ...this.save, money: this.save.money + 1500 };
+        this.audio.playSfx('cash');
+        this.spawnHit(this.courier.state.x, this.courier.state.y - 16, '#ffd166', 8);
+      }
+    }
+
     // воспоминание по зоне (вход в зону)
     const zone = act.zones.find((z) => this.courier.state.x >= z.x && this.courier.state.x <= z.x + z.w);
     const zoneMem = this.memory.tryTrigger(this.save, this.save.currentAct, { type: 'zone', id: zone?.id });
@@ -761,6 +841,14 @@ class Game {
 
     if (this.input.wasPressed('INTERACT')) {
       if (this.save.vehicle) this.save = { ...this.save, vehicle: null }; // слезает для взаимодействия
+      // поднять метательный предмет (docs/16 §6.3)
+      const th = this.throwables.find((t) => Math.abs(t.x - this.courier.state.x) < 16);
+      if (th && !this.heldItem) {
+        this.heldItem = th.kind;
+        this.throwables = this.throwables.filter((t) => t !== th);
+        this.audio.playSfx('ui');
+        return;
+      }
       const near = act.interactables.find((it) => Math.abs(it.x - this.courier.state.x) < 28);
       const mem = this.memory.tryTrigger(this.save, this.save.currentAct, {
         type: near ? 'interactable' : 'auto',
@@ -802,6 +890,13 @@ class Game {
     }
 
     this.courier.rage = isRageUnlocked(this.save);
+    // активация «Ярости»: вспышка + сердцебиение (docs/16 §7.3)
+    if (this.courier.rage && !this.prevRage) {
+      this.rageFlash = 2;
+      this.audio.playSfx('rage_heartbeat');
+      this.shake = Math.max(this.shake, 6);
+    }
+    this.prevRage = this.courier.rage;
 
     // пассивный спад Розыска (10 игр. мин → −1)
     this.save = this.karma.tick(this.save, dt / 30);
@@ -874,7 +969,10 @@ class Game {
       if (o.broken) continue;
       if (Math.abs(o.x - this.courier.state.x) < 30 && Math.abs(o.y - this.courier.state.y) <= 12) {
         o.broken = true;
-        if (o.drop === 'mandarin') {
+        if (o.drop === 'throwable') {
+          // метательный предмет падает на землю — поднять E (docs/16 §6.3)
+          this.throwables.push({ id: `th_${o.x}_${o.y}`, x: o.x, y: o.y, kind: o.kind });
+        } else if (o.drop === 'mandarin') {
           this.courier.hunger = Math.min(100, this.courier.hunger + 15);
           this.courier.state.hp = Math.min(100, this.courier.state.hp + 20);
         } else {
@@ -915,6 +1013,15 @@ class Game {
     return t;
   }
 
+  /** Чекпоинт перед боссом + автосейв (docs/16 §7.1). */
+  private setBossCheckpoint(): void {
+    this.save = {
+      ...this.save,
+      checkpoint: { act: this.save.currentAct, x: this.courier.state.x, timeMinutes: this.save.timeMinutes },
+    };
+    this.saves.save(this.save);
+  }
+
   private spawnWaves(act: ActConfig): void {
     for (let i = 0; i < act.waves.length; i++) {
       const wave = act.waves[i];
@@ -929,9 +1036,13 @@ class Game {
             this.enemies.push(new Enemy(`pps_${i}_${k}`, 'PPS', this.courier.state.x + s.offsetX + k * 20, s.y));
           }
         } else if (s.type === 'SUV') {
-          continue;
+          // Акт IV, фаза 2: внедорожник командира — таран (docs/16 §4.4)
+          this.boss = new Boss(`suv_${i}`, 'BOSS_COMMANDER', this.courier.state.x + s.offsetX, s.y);
+          this.audio.playSfx('engine_roar');
+          this.setBossCheckpoint();
         } else if (s.type.startsWith('BOSS_')) {
           this.boss = new Boss(`boss_${i}`, s.type as never, this.courier.state.x + s.offsetX, s.y);
+          this.setBossCheckpoint();
         } else {
           this.enemies.push(new Enemy(`e_${i}_${s.type}`, s.type as never, this.courier.state.x + s.offsetX, s.y));
         }
@@ -981,6 +1092,20 @@ class Game {
 
     this.renderWorld(ctx);
     this.renderSnow(ctx);
+
+    // «Ярость»: красная пульсирующая рамка 2 с (docs/16 §7.3)
+    if (this.rageFlash > 0 && this.settings.flashes) {
+      const a = Math.max(0, Math.min(1, this.rageFlash)) * (0.5 + 0.5 * Math.sin(this.time * 20));
+      ctx.globalAlpha = a * 0.8;
+      ctx.fillStyle = '#ff4757';
+      const t = 4;
+      ctx.fillRect(0, 0, VIEW_W, t);
+      ctx.fillRect(0, VIEW_H - t, VIEW_W, t);
+      ctx.fillRect(0, 0, t, VIEW_H);
+      ctx.fillRect(VIEW_W - t, 0, t, VIEW_H);
+      ctx.globalAlpha = 1;
+    }
+
     renderHUD(ctx, this.save);
 
     if (this.mode === 'pause') {
@@ -992,10 +1117,16 @@ class Game {
       const near = act.interactables.find(
         (it) => Math.abs(it.x - this.courier.state.x) < 28 && it.dialogId && !this.openedDialogs.has(it.dialogId),
       );
-      if (near) renderHint(ctx, 'E — взаимодействовать');
+      const nearThrowable = this.throwables.some((t) => Math.abs(t.x - this.courier.state.x) < 16);
+      if (this.heldItem) renderHint(ctx, 'X — бросить предмет');
+      else if (nearThrowable) renderHint(ctx, 'E — поднять предмет');
+      else if (near) renderHint(ctx, 'E — взаимодействовать');
       if (this.save.currentAct === 0) {
         drawText(ctx, 'Смена: доставь 3 заказа (жёлтые метки > E)', 6, 18, 'left', '#dfe6e9');
         drawText(ctx, 'C — уклон · Q — еда · Shift — бег', 6, 28, 'left', '#aeb6bd');
+      }
+      if (this.save.currentAct === 4) {
+        drawText(ctx, 'Проезжая часть (верх) быстрее — смотри под колёса', 6, 18, 'left', '#aeb6bd');
       }
     }
 
@@ -1092,6 +1223,25 @@ class Game {
       ctx.fillRect(o.x - 5, o.y - 4, 10, 2);
     }
 
+    // метательные предметы на земле
+    for (const t of this.throwables) {
+      ctx.fillStyle = '#8a7a4a';
+      ctx.fillRect(t.x - 3, t.y - 4, 6, 4);
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(t.x - 1, t.y - 6, 2, 2); // блик-подсказка
+    }
+
+    // машины на проезжей части (Акт IV)
+    for (const car of this.roadCars) {
+      ctx.fillStyle = '#1a2230';
+      ctx.fillRect(car.x - 12, car.y - 10, 24, 10);
+      ctx.fillStyle = '#0d1326';
+      ctx.fillRect(car.x - 8, car.y - 13, 14, 4);
+      ctx.fillStyle = '#ffd166'; // фары (машина едет влево)
+      ctx.fillRect(car.x - 13, car.y - 7, 2, 2);
+      ctx.fillRect(car.x - 13, car.y - 3, 2, 2);
+    }
+
     // сущности: тень + спрайт, сортировка по глубине (y)
     interface Draw {
       y: number;
@@ -1178,6 +1328,12 @@ class Game {
     });
     list.sort((a, b) => a.y - b.y);
     for (const d of list) d.draw();
+
+    // предмет в руках — над головой курьера
+    if (this.heldItem) {
+      ctx.fillStyle = '#8a7a4a';
+      ctx.fillRect(this.courier.state.x - 2, this.courier.state.y - this.courier.state.z - 34, 5, 4);
+    }
 
     // частицы ударов
     for (const p of this.particles) {
