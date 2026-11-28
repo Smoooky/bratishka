@@ -19,7 +19,7 @@
     { "id": "ORDER3_DOOR", "x": 2400, "dialogId": "dlg_act0_order3" }
   ],
   "waves": [
-    { "triggerX": 1000, "spawns": [{ "type": "DRUNK", "offsetX": 40, "y": 140 }] }
+    { "triggerX": 940, "spawns": [{ "type": "DRUNK", "offsetX": 20, "y": 145 }] }
   ],
   "zones": [
     { "id": "COURTYARD", "x": 950, "w": 200 },
