@@ -178,10 +178,11 @@ class Game {
     for (let i = 0; i < 6; i++) {
       this.civilians.push(new Civilian(`c${i}`, 150 + i * 150, 124 + Math.random() * 28, i % 2 === 0 ? 1 : -1));
     }
-    // мандарины по улице (дроп еды)
+    // мандарины по улице (дроп еды), разбросаны по длине и глубине
     this.mandarins = [];
-    for (let i = 0; i < 5; i++) {
-      this.mandarins.push({ x: 180 + i * 260, y: 150, taken: false });
+    const count = 8;
+    for (let i = 0; i < count; i++) {
+      this.mandarins.push({ x: 200 + (i * act.length) / count, y: 126 + (i % 3) * 14, taken: false });
     }
     this.fade = 1;
     this.actCardTimer = 2.0;
