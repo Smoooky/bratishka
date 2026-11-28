@@ -37,7 +37,7 @@ import {
   typewriter,
   type SettingsState,
 } from './ui';
-import { drawBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow } from './gfx/render';
+import { drawActBackground, drawBoss, drawCivilian, drawCourier, drawEnemy, drawLamp, drawShadow } from './gfx/render';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -902,7 +902,7 @@ class Game {
     ctx.save();
     ctx.translate(sx, sy);
 
-    drawBackground(ctx, this.camera.x);
+    drawActBackground(ctx, this.camera.x, this.save.currentAct, ACTS[this.save.currentAct].buildings);
 
     ctx.save();
     ctx.translate(-Math.floor(this.camera.x), 0);
