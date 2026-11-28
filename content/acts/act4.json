@@ -1,0 +1,52 @@
+{
+  "actId": 4,
+  "title": "АКТ IV. НОВЫЙ АРБАТ",
+  "tutorial": false,
+  "length": 900,
+  "walkBoundsY": [114, 168],
+  "musicTrack": "bgm_arbat_new",
+  "buildings": [],
+  "interactables": [],
+  "waves": [
+    {
+      "triggerX": 200,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "CLUB_GUARD", "offsetX": 320, "y": 124 },
+        { "type": "CLUB_GUARD", "offsetX": 340, "y": 146 },
+        { "type": "CLUB_GUARD", "offsetX": 355, "y": 120 }
+      ]
+    },
+    {
+      "triggerX": 430,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "CLUB_GUARD", "offsetX": 320, "y": 126 },
+        { "type": "CLUB_GUARD", "offsetX": 338, "y": 148 },
+        { "type": "CLUB_GUARD", "offsetX": 352, "y": 122 }
+      ]
+    },
+    {
+      "triggerX": 720,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "CLUB_GUARD", "offsetX": 320, "y": 124 },
+        { "type": "CLUB_GUARD", "offsetX": 338, "y": 146 },
+        { "type": "CLUB_GUARD", "offsetX": 352, "y": 120 }
+      ]
+    },
+    {
+      "triggerX": 810,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "SUV", "offsetX": 360, "y": 132 }
+      ]
+    }
+  ],
+  "zones": [
+    { "id": "FIRST_WAVE", "x": 130, "w": 140 },
+    { "id": "ROUTE_SWITCH_1", "x": 320, "w": 90 },
+    { "id": "ROUTE_SWITCH_2", "x": 500, "w": 90 },
+    { "id": "ROUTE_SWITCH_3", "x": 660, "w": 90 }
+  ]
+}

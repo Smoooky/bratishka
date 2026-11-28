@@ -1,0 +1,56 @@
+{
+  "actId": 5,
+  "title": "АКТ V. НАБЕРЕЖНАЯ",
+  "tutorial": false,
+  "length": 800,
+  "walkBoundsY": [114, 168],
+  "musicTrack": "bgm_embankment",
+  "buildings": [],
+  "interactables": [
+    { "id": "SERVICE_GATE", "x": 470 }
+  ],
+  "waves": [
+    {
+      "triggerX": 200,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "CLUB_GUARD", "offsetX": 320, "y": 124 },
+        { "type": "CLUB_GUARD", "offsetX": 338, "y": 146 },
+        { "type": "CLUB_GUARD", "offsetX": 352, "y": 120 }
+      ]
+    },
+    {
+      "triggerX": 520,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "CLUB_GUARD", "offsetX": 320, "y": 126 },
+        { "type": "CLUB_GUARD", "offsetX": 338, "y": 148 },
+        { "type": "CLUB_GUARD", "offsetX": 352, "y": 122 }
+      ]
+    },
+    {
+      "triggerX": 680,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "CLUB_GUARD", "offsetX": 310, "y": 124 },
+        { "type": "CLUB_GUARD", "offsetX": 326, "y": 148 },
+        { "type": "CLUB_GUARD", "offsetX": 342, "y": 120 },
+        { "type": "CLUB_GUARD", "offsetX": 358, "y": 144 },
+        { "type": "BRIGADIER", "offsetX": 340, "y": 132 }
+      ]
+    },
+    {
+      "triggerX": 760,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "BOSS_BRIDGE", "offsetX": 340, "y": 132 }
+      ]
+    }
+  ],
+  "zones": [
+    { "id": "EMBANKMENT_1", "x": 120, "w": 130 },
+    { "id": "INJURED_MAN", "x": 300, "w": 120 },
+    { "id": "EMBANKMENT_2", "x": 450, "w": 140 },
+    { "id": "EMBANKMENT_3", "x": 620, "w": 130 }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "actId": 3,
+  "title": "АКТ III. СТАРЫЙ АРБАТ",
+  "tutorial": false,
+  "length": 700,
+  "walkBoundsY": [114, 168],
+  "musicTrack": "bgm_arbat_old",
+  "buildings": [],
+  "interactables": [],
+  "waves": [
+    {
+      "triggerX": 610,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "BOSS_BODYGUARD", "offsetX": 340, "y": 132 }
+      ]
+    }
+  ],
+  "zones": [
+    { "id": "CROWD", "x": 160, "w": 150 }
+  ]
+}

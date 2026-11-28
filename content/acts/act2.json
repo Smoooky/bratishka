@@ -1,0 +1,47 @@
+{
+  "actId": 2,
+  "title": "АКТ II. МЕТРО",
+  "tutorial": false,
+  "length": 900,
+  "walkBoundsY": [114, 168],
+  "musicTrack": "bgm_metro",
+  "buildings": [],
+  "interactables": [],
+  "waves": [
+    {
+      "triggerX": 170,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "COLLECTOR", "offsetX": 330, "y": 130 }
+      ]
+    },
+    {
+      "triggerX": 280,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "COLLECTOR", "offsetX": 320, "y": 124 },
+        { "type": "COLLECTOR", "offsetX": 340, "y": 148 }
+      ]
+    },
+    {
+      "triggerX": 470,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "COLLECTOR", "offsetX": 320, "y": 126 },
+        { "type": "COLLECTOR", "offsetX": 340, "y": 146 }
+      ]
+    },
+    {
+      "triggerX": 620,
+      "lockCamera": true,
+      "spawns": [
+        { "type": "BOSS_TORPEDA", "offsetX": 340, "y": 132 }
+      ]
+    }
+  ],
+  "zones": [
+    { "id": "ESCALATOR", "x": 120, "w": 140 },
+    { "id": "WAGON", "x": 420, "w": 160 },
+    { "id": "PLATFORM_EXIT", "x": 740, "w": 140 }
+  ]
+}
