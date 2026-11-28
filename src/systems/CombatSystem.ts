@@ -202,6 +202,12 @@ export class CombatSystem {
     return (this.timers.get(id)?.invulnerable ?? 0) > 0;
   }
 
+  /** Дать неуязвимость (в кадрах) — например, i-frames игроку после урона. */
+  setInvulnerable(id: string, frames: number): void {
+    const t = this.getTimers(id);
+    t.invulnerable = Math.max(t.invulnerable, frames);
+  }
+
   /** Один кадр симуляции — убывание i-frames и hitstun. */
   tick(frames = 1): void {
     for (const t of this.timers.values()) {

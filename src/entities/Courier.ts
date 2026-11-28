@@ -52,6 +52,8 @@ export class Courier extends Actor {
   hunger: number;
   /** Запрос спринта (удержание кнопки); фактический — с учётом голода/стамины. */
   sprinting = false;
+  /** Режим «Ярость» после слома: +25% урона (docs/07 §2). */
+  rage = false;
 
   private regenTimer = 0;
 
@@ -85,9 +87,9 @@ export class Courier extends Actor {
     return this.sprinting && !this.isHungry() && this.stamina > 0;
   }
 
-  /** Голодный (<33): спринт недоступен, реген стамины ×0.5. Штрафа урона нет (дизайн-ревью §16). */
+  /** Множитель урона: «Ярость» +25%; штрафа голода нет (дизайн-ревью §16). */
   get damageMultiplier(): number {
-    return 1;
+    return this.rage ? 1.25 : 1;
   }
 
   /**

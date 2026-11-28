@@ -17,7 +17,7 @@ import { CombatSystem, COMBO_WINDOW, type HitResult, type AttackType, type Comba
 import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
-import { KarmaSystem, dynamicSpawn } from './systems/KarmaSystem';
+import { KarmaSystem, dynamicSpawn, isRageUnlocked } from './systems/KarmaSystem';
 import { MemorySystem } from './systems/MemorySystem';
 import { CutscenePlayer } from './systems/Cutscene';
 import { MusicLoop } from './systems/MusicLoop';
@@ -429,7 +429,7 @@ class Game {
     }
     this.combat.tick();
 
-    this.enemies = this.enemies.filter((e) => e.alive);
+    this.enemies = this.enemies.filter((e) => e.alive && e.state.x > this.courier.state.x - 400);
     if (this.boss && !this.boss.alive) {
       const type = this.boss.spec.type;
       this.boss = null;
@@ -495,6 +495,11 @@ class Game {
       p.y += p.vy * dt;
       p.vy += 200 * dt;
     }
+
+    this.courier.rage = isRageUnlocked(this.save);
+
+    // пассивный спад Розыска (10 игр. мин → −1)
+    this.save = this.karma.tick(this.save, dt / 30);
 
     if (this.save.currentAct > 0) {
       this.save = this.timer.tick(this.save, dt);
@@ -590,6 +595,7 @@ class Game {
   private damagePlayer(dmg: number): void {
     if (this.combat.isInvulnerable('courier')) return;
     this.courier.takeDamage(dmg);
+    this.combat.setInvulnerable('courier', 35);
     this.spawnHit(this.courier.state.x, this.courier.state.y - 12, '#ff4757');
     this.audio.playSfx('hit_heavy');
     if (!this.courier.alive) {
