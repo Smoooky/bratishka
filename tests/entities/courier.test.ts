@@ -63,12 +63,12 @@ describe('Courier (T2-02, T2-03, docs/07 §2)', () => {
     expect(c.stamina).toBeCloseTo(50 + 35 * 0.5, 5);
   });
 
-  it('голодный курьер наносит −10% урона', () => {
+  it('голод не снижает урон (дизайн-ревью §16)', () => {
     const cs = new CombatSystem();
     const hungry = new Courier({ id: 'c', x: 0, y: 120, hunger: 20 });
     const enemy = new Actor({ id: 'e', kind: 'enemy', x: 10, y: 120, hp: 100 });
     cs.resolve(hungry, [enemy], 'jab');
-    expect(enemy.state.hp).toBe(89); // 100 - round(12 * 0.9)
+    expect(enemy.state.hp).toBe(88); // 100 - 12, штрафа нет
   });
 
   it('сытый/нейтральный курьер бьёт полный урон', () => {

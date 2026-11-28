@@ -163,6 +163,16 @@ export interface HitResult {
   hitstop: number;
 }
 
+/** Типы боевых событий для интегратора (тряска/частицы). */
+export type CombatEventType = 'hit' | 'hitstop' | 'knockdown';
+
+/** Событие боя: координаты — позиция цели. */
+export interface CombatEvent {
+  type: CombatEventType;
+  x: number;
+  y: number;
+}
+
 interface Timers {
   invulnerable: number;
   hitstun: number;
@@ -174,6 +184,12 @@ interface Timers {
  */
 export class CombatSystem {
   private readonly timers = new Map<string, Timers>();
+  private readonly onEvent?: (ev: CombatEvent) => void;
+
+  /** @param onEvent — колбэк боевых событий (тряска/частицы), опционально. */
+  constructor(onEvent?: (ev: CombatEvent) => void) {
+    this.onEvent = onEvent;
+  }
 
   private getTimers(id: string): Timers {
     let t = this.timers.get(id);
@@ -259,6 +275,9 @@ export class CombatSystem {
 
     target.takeDamage(damage);
 
+    // событие попадания в точке контакта (до отброса)
+    this.onEvent?.({ type: 'hit', x: target.state.x, y: target.state.y });
+
     // отброс: AOE — от центра, одиночный — по facing
     if (spec.knockback > 0) {
       const dir = spec.aoe
@@ -270,6 +289,14 @@ export class CombatSystem {
     const t = this.getTimers(target.id);
     t.invulnerable = I_FRAMES;
     t.hitstun = spec.hitstun;
+
+    // события сбивания с ног и hitstop — по финальной позиции цели
+    if (spec.knockdown) {
+      this.onEvent?.({ type: 'knockdown', x: target.state.x, y: target.state.y });
+    }
+    if (spec.hitstop > 0) {
+      this.onEvent?.({ type: 'hitstop', x: target.state.x, y: target.state.y });
+    }
 
     return {
       attackerId: attacker.id,

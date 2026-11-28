@@ -63,6 +63,20 @@ describe('Boss', () => {
     expect(b.shouldSummon()).toBe(false);
   });
 
+  it('бутылка Тимура оглушает босса — тот замирает', () => {
+    const b = new Boss('b1', 'BOSS_COLLECTOR', 0, 0);
+    b.stunFromAlly(1.5);
+    expect(b.allyStunned).toBe(true);
+    // игрок рядом, но босс не движется и не атакует
+    b.updateAI(1 / 60, 0, 0, true);
+    expect(b.state.vx).toBe(0);
+    expect(b.phaseState).toBe('idle');
+    expect(b.attackDamage()).toBe(0);
+    // по истечении стана босс оживает
+    for (let i = 0; i < 100; i++) b.updateAI(1 / 60, 0, 0, true);
+    expect(b.allyStunned).toBe(false);
+  });
+
   it('все боссы заданы', () => {
     for (const t of Object.keys(BOSS_DEFS)) {
       expect(BOSS_DEFS[t as keyof typeof BOSS_DEFS].hp).toBeGreaterThan(0);

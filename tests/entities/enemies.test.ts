@@ -59,4 +59,35 @@ describe('Enemy', () => {
     e.updateAI(1 / 60, 10, 0, false);
     expect(e.aiState).toBe('hitstun');
   });
+
+  it('карманник после контакта крадёт и убегает от игрока', () => {
+    const p = new Enemy('p1', 'PICKPOCKET', 0, 0);
+    p.updateAI(1 / 60, 10, 0, false); // игрок в радиусе контакта (10 < 30)
+    expect(p.stealOnContact).toBe(true);
+    expect(p.aiState).toBe('aggro');
+    expect(p.state.vx).toBeLessThan(0); // отскок влево от игрока справа
+    expect(p.attackDamage()).toBe(0);
+    // продолжает убегать, не атакует
+    p.updateAI(1 / 60, 10, 0, false);
+    expect(p.state.vx).toBeLessThan(0);
+    expect(p.attackDamage()).toBe(0);
+  });
+
+  it('ППС держит дистанцию и бьёт издалека (~30px)', () => {
+    const pps = new Enemy('p2', 'PPS', 0, 0);
+    pps.updateAI(1 / 60, 25, 0, false); // 25 px — вне обычного радиуса атаки
+    expect(pps.aiState).toBe('attack');
+    expect(pps.state.vx).toBe(0); // не подходит ближе
+  });
+
+  it('бригадир не оглушается лёгким ударом (super-armor)', () => {
+    const b = new Enemy('b1', 'BRIGADIER', 0, 0);
+    b.stun(0.2); // лёгкий: 12 кадров / 60 = 0.2 сек < 0.3
+    b.updateAI(1 / 60, 10, 0, false);
+    expect(b.aiState).not.toBe('hitstun');
+
+    b.stun(0.5); // тяжёлый — оглушает
+    b.updateAI(1 / 60, 10, 0, false);
+    expect(b.aiState).toBe('hitstun');
+  });
 });

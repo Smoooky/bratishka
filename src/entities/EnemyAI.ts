@@ -7,6 +7,15 @@ export const AGGRO_RANGE = 180;
 export const ATTACK_RANGE = 24;
 export const PX_PER_FRAME = 60; // px/кадр → px/сек
 
+/** ППС/ОМОН: держит дистанцию и бьёт издалека (docs/07 §4). */
+export const PPS_STANDOFF_RANGE = 30;
+/** Карманник: радиус контакта для кражи, px (docs/02 §3). */
+export const PICKPOCKET_CONTACT_RANGE = 30;
+/** Карманник: время побега после контакта, сек. */
+export const PICKPOCKET_FLEE_TIME = 2;
+/** Бригадир: super-armor на лёгкие удары (hitstun < 0.3 сек). */
+export const BRIGADIER_SUPER_ARMOR = 0.3;
+
 /**
  * Враг (docs/02 §3, docs/07 §4): патруль → агро → атака, кулдауны,
  * особые типы (карманник крадёт, ППС блокирует щитом).
@@ -24,6 +33,8 @@ export class Enemy extends Actor {
 
   private attackTimer = 0;
   private hitstunTimer = 0;
+  /** Карманник: время отскока от игрока после контакта. */
+  private fleeTimer = 0;
 
   constructor(id: string, type: EnemyType, x: number, y: number) {
     const def = ENEMY_DEFS[type];
@@ -60,8 +71,18 @@ export class Enemy extends Actor {
     const dy = playerY - this.state.y;
     const dist = Math.hypot(dx, dy);
 
+    // Карманник не дерётся: контакт → кража + отскок от игрока.
+    if (this.type === 'PICKPOCKET') {
+      this.updatePickpocket(dt, dx, dy, dist);
+      this.update(dt);
+      return;
+    }
+
+    // ППС держит дистанцию (~30 px) и бьёт издалека.
+    const attackRange = this.type === 'PPS' ? PPS_STANDOFF_RANGE : ATTACK_RANGE;
+
     if (dist <= AGGRO_RANGE || combatActive) {
-      if (dist > ATTACK_RANGE) {
+      if (dist > attackRange) {
         this.aiState = 'aggro';
         const nx = dx / dist;
         const ny = dy / dist;
@@ -88,12 +109,43 @@ export class Enemy extends Actor {
     this.update(dt);
   }
 
+  /** Карманник: не дерётся, при контакте крадёт и отскакивает от игрока. */
+  private updatePickpocket(dt: number, dx: number, dy: number, dist: number): void {
+    // Уже убегает — сохраняем отскок до истечения таймера.
+    if (this.fleeTimer > 0) {
+      this.fleeTimer = Math.max(0, this.fleeTimer - dt);
+      this.aiState = 'aggro';
+      return;
+    }
+
+    // Контакт с игроком: кража + отскок от игрока на 2 сек (×2 скорости).
+    if (dist <= PICKPOCKET_CONTACT_RANGE) {
+      this.stealOnContact = true;
+      this.fleeTimer = PICKPOCKET_FLEE_TIME;
+      const nx = dist > 0 ? dx / dist : (this.state.facing === 1 ? -1 : 1);
+      const ny = dist > 0 ? dy / dist : 0;
+      const speed = ENEMY_DEFS[this.type].speed * PX_PER_FRAME;
+      this.state.vx = -nx * speed * 2;
+      this.state.vy = -ny * speed * 2;
+      this.state.facing = this.state.vx >= 0 ? 1 : -1;
+      this.aiState = 'aggro';
+      return;
+    }
+
+    // Вне контакта — не дерётся, просто стоит.
+    this.aiState = 'patrol';
+    this.state.vx = 0;
+    this.state.vy = 0;
+  }
+
   /** Урон атаки, если сейчас атакующее действие. */
   attackDamage(): number {
     return this.aiState === 'attack' ? this.damage : 0;
   }
 
   stun(seconds: number): void {
+    // Бригадир: super-armor на лёгкие удары — игнорирует hitstun < 0.3 сек.
+    if (this.type === 'BRIGADIER' && seconds < BRIGADIER_SUPER_ARMOR) return;
     this.hitstunTimer = Math.max(this.hitstunTimer, seconds);
   }
 

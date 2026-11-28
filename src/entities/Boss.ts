@@ -114,6 +114,8 @@ export class Boss extends Actor {
   private timer = 0;
   private currentAttack: BossAttack | null = null;
   summoned = false;
+  /** Оглушение от союзника (бутылка Тимура), сек. */
+  private allyStunTimer = 0;
 
   constructor(id: string, type: BossType, x: number, y: number) {
     const spec = BOSS_DEFS[type];
@@ -127,6 +129,11 @@ export class Boss extends Actor {
 
   get superArmor(): boolean {
     return this.phaseState === 'telegraph' || this.phaseState === 'active';
+  }
+
+  /** Оглушён союзником (бутылка Тимура): босс замирает. */
+  get allyStunned(): boolean {
+    return this.allyStunTimer > 0;
   }
 
   /** Атаки текущей фазы. */
@@ -150,6 +157,16 @@ export class Boss extends Actor {
 
   updateAI(dt: number, playerX: number, playerY: number, combatActive: boolean): void {
     if (!this.alive) return;
+
+    // Оглушение от союзника: босс замирает, не атакует и не движется.
+    if (this.allyStunTimer > 0) {
+      this.allyStunTimer = Math.max(0, this.allyStunTimer - dt);
+      this.state.vx = 0;
+      this.state.vy = 0;
+      this.update(dt);
+      return;
+    }
+
     const dx = playerX - this.state.x;
     const dy = playerY - this.state.y;
     const dist = Math.hypot(dx, dy);
@@ -204,6 +221,17 @@ export class Boss extends Actor {
 
   markSummoned(): void {
     this.summoned = true;
+  }
+
+  /**
+   * Оглушение от союзника (напр. бутылка Тимура, docs/02 §3.1): босс
+   * замирает на время, сбрасывает текущую атаку (аналог Enemy.stun).
+   */
+  stunFromAlly(seconds: number): void {
+    this.allyStunTimer = Math.max(this.allyStunTimer, seconds);
+    this.phaseState = 'idle';
+    this.currentAttack = null;
+    this.timer = 0;
   }
 }
 

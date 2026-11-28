@@ -7,6 +7,7 @@ import {
   MOVES,
   advanceCombo,
   canDodgeCancel,
+  type CombatEvent,
   type ComboState,
 } from '../../src/systems/CombatSystem';
 
@@ -123,5 +124,25 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
     expect(hits[0].targetId).toBe(near.id);
     expect(near.state.hp).toBe(85); // 100 - 15
     expect(far.state.hp).toBe(100);
+  });
+
+  it('onEvent: hit при попадании, knockdown/hitstop при коробе', () => {
+    const events: CombatEvent[] = [];
+    const cs = new CombatSystem((ev) => events.push(ev));
+    const p = mkCourier(120);
+    p.state.facing = 1;
+    const e = mkEnemy('e', 10, 120);
+    cs.resolve(p, [e], 'jab');
+    expect(events).toHaveLength(1);
+    expect(events[0]).toEqual({ type: 'hit', x: 10, y: 120 });
+
+    const events2: CombatEvent[] = [];
+    const cs2 = new CombatSystem((ev) => events2.push(ev));
+    const e2 = mkEnemy('e2', 10, 120);
+    cs2.resolve(p, [e2], 'boxSwing');
+    const types = events2.map((ev) => ev.type);
+    expect(types).toContain('hit');
+    expect(types).toContain('knockdown');
+    expect(types).toContain('hitstop');
   });
 });
