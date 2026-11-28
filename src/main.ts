@@ -79,6 +79,9 @@ class Game {
   private firedWaves = new Set<number>();
   private deathTimer = 0;
   private titleSelected = 0;
+  private openedDialogs = new Set<string>();
+  private finaleOpened = false;
+  private drunkAfterOpened = false;
 
   constructor() {
     const canvas = document.getElementById('game') as HTMLCanvasElement | null;
@@ -317,16 +320,36 @@ class Game {
     const combatNear = this.enemies.some((e) => Math.abs(e.state.x - this.courier.state.x) < 80);
     for (const c of this.civilians) c.updateAI(dt, combatNear);
 
+    // победа над пьяным задирой → after-узел
+    if (!this.drunkAfterOpened && this.enemies.some((e) => e.type === 'DRUNK' && !e.alive)) {
+      this.drunkAfterOpened = true;
+      this.openDialog('dlg_act0_drunk_after');
+    }
+
+    // финал смены после третьего заказа
+    if (this.save.currentAct === 0 && this.save.flags['act0_order3_done'] && !this.finaleOpened) {
+      this.finaleOpened = true;
+      this.openDialog('dlg_act0_finale');
+    }
+
     if (this.input.wasPressed('INTERACT')) {
       const near = act.interactables.find((it) => Math.abs(it.x - this.courier.state.x) < 28);
-      if (near?.dialogId) this.openDialog(near.dialogId);
-      const triggered = this.quest.update(this.save, this.courier.state.x, near?.id);
-      if (triggered.length) this.openDialog(triggered[0]);
+      // воспоминание по предмету/месту
       const mem = this.memory.tryTrigger(this.save, this.save.currentAct, {
         type: near ? 'interactable' : 'auto',
         id: near?.id,
       });
-      if (mem) this.openMemory(mem.id);
+      if (mem) {
+        this.openMemory(mem.id);
+        return;
+      }
+      if (near?.dialogId && !this.openedDialogs.has(near.dialogId)) {
+        this.openedDialogs.add(near.dialogId);
+        this.openDialog(near.dialogId);
+        return;
+      }
+      const triggered = this.quest.update(this.save, this.courier.state.x, near?.id);
+      if (triggered.length) this.openDialog(triggered[0]);
     } else {
       const triggered = this.quest.update(this.save, this.courier.state.x);
       if (triggered.length) this.openDialog(triggered[0]);
@@ -401,6 +424,15 @@ class Game {
     this.renderWorld(ctx);
     renderHUD(ctx, this.save);
 
+    if (this.mode === 'play') {
+      const act = ACTS[this.save.currentAct];
+      const near = act.interactables.find(
+        (it) =>
+          Math.abs(it.x - this.courier.state.x) < 28 && it.dialogId && !this.openedDialogs.has(it.dialogId),
+      );
+      if (near) renderHint(ctx, 'E — взаимодействовать');
+    }
+
     if (this.mode === 'dialog' && this.dialog) {
       const lines = this.dialog.lines;
       if (this.dialog.lineIndex < lines.length) {
@@ -432,6 +464,14 @@ class Game {
       if (c.alive) {
         ctx.fillStyle = '#70a1ff';
         ctx.fillRect(c.state.x - 6, c.state.y - 20, 12, 20);
+      }
+    }
+    // маркеры интерактивов
+    const act = ACTS[this.save.currentAct];
+    for (const it of act.interactables) {
+      if (it.dialogId && !this.openedDialogs.has(it.dialogId)) {
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(it.x - 2, 132, 4, 16);
       }
     }
     for (const e of this.enemies) {

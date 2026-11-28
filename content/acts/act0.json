@@ -18,6 +18,11 @@
     { "id": "SCOOTER", "x": 900, "dialogId": "dlg_act0_scooter" },
     { "id": "ORDER3_DOOR", "x": 1250, "dialogId": "dlg_act0_order3" }
   ],
-  "waves": [],
+  "waves": [
+    {
+      "triggerX": 440,
+      "spawns": [{ "type": "DRUNK", "offsetX": 60, "y": 140 }]
+    }
+  ],
   "zones": [{ "id": "COURTYARD", "x": 450, "w": 160 }]
 }
