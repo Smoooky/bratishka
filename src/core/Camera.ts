@@ -5,7 +5,7 @@ export const VIEW_H = 180;
 
 export class Camera {
   x = 0;
-  constructor(private readonly levelLength: number) {}
+  constructor(public readonly levelLength: number) {}
 
   /** Следует за целью, не выходя за границы уровня. */
   follow(px: number): void {
