@@ -3,6 +3,7 @@ import { Actor } from '../../src/entities/Actor';
 import { Courier } from '../../src/entities/Courier';
 import {
   CombatSystem,
+  ENEMY_I_FRAMES,
   I_FRAMES,
   MOVES,
   advanceCombo,
@@ -40,7 +41,7 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
     expect(far.state.hp).toBe(100);
   });
 
-  it('i-frames: повторный удар в течение 35 кадров не проходит', () => {
+  it('i-frames врага: повторный удар в течение 6 кадров не проходит', () => {
     const cs = new CombatSystem();
     const p = mkCourier(120);
     const e = mkEnemy('e', 10, 120);
@@ -49,12 +50,35 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
     expect(e.state.hp).toBe(88);
 
     expect(cs.resolve(p, [e], 'jab')).toHaveLength(0); // i-frames
-    cs.tick(I_FRAMES - 1);
+    cs.tick(ENEMY_I_FRAMES - 1);
     expect(cs.resolve(p, [e], 'jab')).toHaveLength(0);
 
     cs.tick(1);
     expect(cs.resolve(p, [e], 'jab')).toHaveLength(1);
     expect(e.state.hp).toBe(76);
+  });
+
+  it('i-frames игрока (35 кадров) держатся через setInvulnerable', () => {
+    const cs = new CombatSystem();
+    cs.setInvulnerable('courier', I_FRAMES);
+    expect(cs.isInvulnerable('courier')).toBe(true);
+    cs.tick(I_FRAMES - 1);
+    expect(cs.isInvulnerable('courier')).toBe(true);
+    cs.tick(1);
+    expect(cs.isInvulnerable('courier')).toBe(false);
+  });
+
+  it('комбо из 3 ударов попадает по одному врагу (i-frames врага короче интервала серии)', () => {
+    const cs = new CombatSystem();
+    const p = mkCourier(120);
+    const e = mkEnemy('e', 10, 120);
+    // интервал между ударами серии = длительность приёма (jab 10, straight 10, lowKick 14)
+    expect(cs.resolve(p, [e], 'jab')).toHaveLength(1);
+    cs.tick(10);
+    expect(cs.resolve(p, [e], 'straight')).toHaveLength(1);
+    cs.tick(10);
+    expect(cs.resolve(p, [e], 'lowKick')).toHaveLength(1);
+    expect(e.state.hp).toBe(56); // 100 - (12 + 12 + 20)
   });
 
   it('отброс лоу-киком: 18 px по направлению facing', () => {
@@ -127,7 +151,7 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
   });
 
   it('анти-«пулемёт»: у каждого приёма есть замах и неотрицательное восстановление', () => {
-    for (const [name, m] of Object.entries(MOVES)) {
+    for (const m of Object.values(MOVES)) {
       expect(m.windup).toBeGreaterThan(0);
       expect(m.windup).toBeLessThanOrEqual(m.frames === 0 ? 6 : m.frames);
       if (m.frames !== 0) expect(m.frames).toBeGreaterThanOrEqual(6);

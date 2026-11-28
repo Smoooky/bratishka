@@ -7,8 +7,10 @@ import type { Actor } from '../entities/Actor';
 export const COMBO_WINDOW = 12;
 /** Отмена в уклонение, кадров. */
 export const DODGE_CANCEL = 8;
-/** i-frames после получения урона, кадров (docs/07 §2). */
+/** i-frames после получения урона, кадров (docs/07 §2) — для ИГРОКА (пережить окружение). */
 export const I_FRAMES = 35;
+/** i-frames ЦЕЛИ-врага после удара, кадров — короче окна комбо, чтобы серия попадала. */
+export const ENEMY_I_FRAMES = 6;
 /** Hitstop размахом коробом, кадров (docs/07 §13). */
 export const HITSTOP_BOX = 4;
 
@@ -300,7 +302,7 @@ export class CombatSystem {
     }
 
     const t = this.getTimers(target.id);
-    t.invulnerable = I_FRAMES;
+    t.invulnerable = ENEMY_I_FRAMES;
     t.hitstun = spec.hitstun;
 
     // события сбивания с ног и hitstop — по финальной позиции цели
