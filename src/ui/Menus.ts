@@ -1,0 +1,107 @@
+import { COLORS, drawFrame, drawText, VIEW_H, VIEW_W } from './theme';
+
+export interface ActEntry {
+  act: number;
+  title: string;
+  unlocked: boolean;
+}
+
+export interface SettingsState {
+  /** Громкость 0..100. */
+  volume: number;
+  /** Доступность: тряска экрана (docs/04 §6.10, U-04). */
+  screenShake: boolean;
+  /** Доступность: вспышки мигалок (фоточувствительность). */
+  flashes: boolean;
+}
+
+/** Перемещение курсора меню: цикл по кругу + кламп (T4-05). */
+export function menuCursor(dy: number, current: number, length: number): number {
+  if (length <= 0) return 0;
+  const n = ((current + dy) % length + length) % length;
+  return n;
+}
+
+/** Title + главное меню (T4-05). */
+export function renderTitle(
+  ctx: CanvasRenderingContext2D,
+  items: string[],
+  selected: number,
+): void {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawFrame(ctx, VIEW_W / 2 - 60, 40, 120, 28);
+  drawText(ctx, 'БРАТИШКА', VIEW_W / 2, 46, 'center', COLORS.accent);
+  drawText(ctx, 'новогодняя ночь', VIEW_W / 2, 58, 'center', COLORS.dim);
+  renderMenuList(ctx, items, selected, 88);
+}
+
+/** Пауза поверх игры (T4-06). */
+export function renderPause(
+  ctx: CanvasRenderingContext2D,
+  items: string[],
+  selected: number,
+): void {
+  ctx.globalAlpha = 0.78;
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  ctx.globalAlpha = 1;
+  drawText(ctx, 'ПАУЗА', VIEW_W / 2, 56, 'center', COLORS.accent);
+  renderMenuList(ctx, items, selected, 84);
+}
+
+/** Настройки: громкость, доступность (T4-06). */
+export function renderSettings(
+  ctx: CanvasRenderingContext2D,
+  settings: SettingsState,
+  selected: number,
+): void {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawText(ctx, 'НАСТРОЙКИ', VIEW_W / 2, 40, 'center', COLORS.accent);
+
+  const items = [
+    `Громкость      ${settings.volume}`,
+    `Тряска экрана  ${settings.screenShake ? 'ВКЛ' : 'ВЫКЛ'}`,
+    `Вспышки        ${settings.flashes ? 'ВКЛ' : 'ВЫКЛ'}`,
+    'Назад',
+  ];
+  const itemH = 12;
+  for (let i = 0; i < items.length; i++) {
+    const isSel = i === selected;
+    drawText(ctx, (isSel ? '▶ ' : '  ') + items[i], VIEW_W / 2, 72 + i * itemH, 'center', isSel ? COLORS.accent : COLORS.text);
+  }
+}
+
+/** Выбор акта (T4-07): закрытые акты затемнены. */
+export function renderActSelect(
+  ctx: CanvasRenderingContext2D,
+  acts: ActEntry[],
+  selected: number,
+): void {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawText(ctx, 'ВЫБОР АКТА', VIEW_W / 2, 16, 'center', COLORS.accent);
+
+  const itemH = 12;
+  for (let i = 0; i < acts.length; i++) {
+    const a = acts[i];
+    const isSel = i === selected;
+    const label = a.unlocked ? `АКТ ${a.act} — ${a.title}` : `АКТ ${a.act} — [закрыто]`;
+    const color = a.unlocked ? (isSel ? COLORS.accent : COLORS.text) : COLORS.dim;
+    drawText(ctx, (isSel ? '▶ ' : '  ') + label, VIEW_W / 2, 40 + i * itemH, 'center', color);
+  }
+}
+
+function renderMenuList(
+  ctx: CanvasRenderingContext2D,
+  items: string[],
+  selected: number,
+  startY: number,
+): void {
+  const itemH = 12;
+  for (let i = 0; i < items.length; i++) {
+    const isSel = i === selected;
+    drawText(ctx, (isSel ? '▶ ' : '  ') + items[i], VIEW_W / 2, startY + i * itemH, 'center', isSel ? COLORS.accent : COLORS.text);
+  }
+}
