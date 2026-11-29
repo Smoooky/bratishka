@@ -739,8 +739,8 @@ function smallBuilding(ctx: CanvasRenderingContext2D, sx: number, w: number, pal
   edge(ctx, sx, HORIZON - h, w, h, pal.groundBottom); // кромка
   rect(ctx, sx, HORIZON - h, w, 2, '#8a6a40'); // карниз
   rect(ctx, sx, HORIZON - h, w, 1, C.snowGround); // снег
-  // номер дома
-  const num = 1 + Math.floor(hash(seed * 3 + 1) * 98);
+  // номер дома: растёт слева направо (чётная сторона), а не случайный
+  const num = 2 + Math.floor(seed / 60) * 2;
   rect(ctx, sx + 4, HORIZON - h + 4, 9, 6, '#3a2a20');
   sign(ctx, sx + 5, HORIZON - h + 5, String(num), '#dfe6e9', 5);
   // окна двух этажей
