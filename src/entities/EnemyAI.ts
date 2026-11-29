@@ -327,6 +327,7 @@ export class Enemy extends Actor {
     if (this.defeated) return 0;
     this.defeated = true;
     this.alive = true;
+    this.state.hp = this.state.maxHp; // остаётся «живым», чтобы его можно было догнать и бить
     this.knockedDown = false;
     this.hitFlash = 0;
     this.cancelAttack();

@@ -57,13 +57,13 @@
     {
       "id": "YARD_BIKE",
       "x": 2100,
-      "y": 126
+      "y": 140
     },
     {
       "id": "TAXI",
       "x": 2600,
       "dialogId": "dlg_stuck_taxi",
-      "y": 126
+      "y": 140
     },
     {
       "id": "PAWNSHOP",

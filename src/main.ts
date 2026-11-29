@@ -229,7 +229,7 @@ class Game {
   /** Предмет в руках (бросок — HEAVY). */
   private heldItem: 'cone' | 'bin' | 'crate' | null = null;
   /** Акт IV: машины на проезжей части (docs/16 §5.3). */
-  private roadCars: { x: number; y: number; vx: number; kind: 'car' | 'truck' | 'bus' }[] = [];
+  private roadCars: { x: number; y: number; vx: number; dir: 1 | -1; kind: 'car' | 'truck' | 'bus'; color: string }[] = [];
   private carTimer = 1;
   /** Вспышка активации «Ярости», сек (docs/16 §7.3). */
   private rageFlash = 0;
@@ -981,22 +981,26 @@ class Game {
     this.camera.follow(this.courier.state.x);
     if (this.cameraLockX !== null) this.camera.x = this.cameraLockX;
 
-    // Машины на проезжей части: амбиентный трафик; сбивают, только если на дороге
+    // Машины на проезжей части: двусторонний амбиентный трафик; сбивают, только если на дороге
     if (isStreetAct(this.save.currentAct)) {
       this.carTimer -= dt;
       if (this.carTimer <= 0) {
         const kind = Math.random() < 0.6 ? 'car' : Math.random() < 0.5 ? 'truck' : 'bus';
         const len = kind === 'car' ? 40 : kind === 'truck' ? 56 : 64;
+        const dir: 1 | -1 = Math.random() < 0.7 ? -1 : 1; // в основном влево, изредка навстречу
+        const colors = ['#2a3a4a', '#3a2a2a', '#4a5a3a', '#3a3a4a'];
         this.roadCars.push({
-          x: this.camera.x + VIEW_W + len,
+          x: dir === -1 ? this.camera.x + VIEW_W + len : this.camera.x - len,
           y: ROAD_Y - 10 + (Math.random() < 0.5 ? 0 : 6),
-          vx: -120 - Math.random() * 30, // 120–150 px/с — спокойный поток
+          vx: dir * (120 + Math.random() * 30),
+          dir,
           kind,
+          color: colors[Math.floor(Math.random() * colors.length)],
         });
         this.carTimer = 3 + Math.random() * 2;
       }
       for (const car of this.roadCars) car.x += car.vx * dt;
-      this.roadCars = this.roadCars.filter((c) => c.x > this.camera.x - 80);
+      this.roadCars = this.roadCars.filter((c) => c.x > this.camera.x - 120 && c.x < this.camera.x + VIEW_W + 120);
       if (onRoad && !this.combat.isInvulnerable('courier') && this.courier.state.z <= 12) {
         const hitCar = this.roadCars.find(
           (c) =>
@@ -1090,7 +1094,7 @@ class Game {
     }
     // деспавн: ушли далеко за экран (влево/вправо)
     this.enemies = this.enemies.filter(
-      (e) => e.state.x > this.camera.x - 120 && e.state.x < this.camera.x + VIEW_W + 120,
+      (e) => e.alive && e.state.x > this.camera.x - 120 && e.state.x < this.camera.x + VIEW_W + 120,
     );
     // волна зачищена — отпускаем камеру (docs/16 §5.2)
     if (this.cameraLockX !== null && this.enemies.length === 0 && (!this.boss || !this.boss.alive)) {
@@ -1370,6 +1374,7 @@ class Game {
     if (enemy) {
       enemy.hitFlash = hit.flashFrames;
       enemy.hitFlashColor = hit.flashColor;
+      if (enemy.defeated) return; // бегущего можно бить (вспышка), но не валить заново
       if (hit.knockdown) {
         enemy.knockDown();
         enemy.hitFlash = 6; // нокаут — красная вспышка 6 кадров (docs/16 §1.3)
@@ -1647,10 +1652,16 @@ class Game {
           it.dialogId &&
           !this.openedDialogs.has(it.dialogId),
       );
-      const nearThrowable = this.throwables.some((t) => Math.abs(t.x - this.courier.state.x) < 16);
-      if (this.heldItem) renderHint(ctx, 'X — бросить предмет');
-      else if (nearThrowable) renderHint(ctx, 'E — поднять предмет');
-      else if (near) renderHint(ctx, 'E — взаимодействовать');
+      const nearThrowable = this.throwables.find((t) => Math.abs(t.x - this.courier.state.x) < 16);
+      const camX = Math.floor(this.camera.x);
+      // подсказки [E]/[X] рисуются рядом с самим объектом, а не внизу экрана
+      if (this.heldItem) {
+        drawText(ctx, '[X]', Math.floor(this.courier.state.x - camX), this.courier.state.y - 36, 'center', '#ffd166');
+      } else if (nearThrowable) {
+        drawText(ctx, '[E]', Math.floor(nearThrowable.x - camX), nearThrowable.y - 14, 'center', '#ffd166');
+      } else if (near) {
+        drawText(ctx, '[E]', Math.floor(near.x - camX), (near.y ?? 108) - 30, 'center', '#ffd166');
+      }
 
       // журнал заданий: значок коробки → раскрывается по Tab
       const obj = this.objectives();
@@ -1787,54 +1798,56 @@ class Game {
       ctx.fillRect(t.x - 1, t.y - 6, 2, 2); // блик-подсказка
     }
 
-    // транспорт на проезжей части — легковые/грузовики/автобусы, едут влево
+    // транспорт на проезжей части — двусторонний (фары по ходу, габариты сзади)
     for (const car of this.roadCars) {
       const x = car.x;
       const y = car.y;
+      const d = car.dir; // 1 вправо, -1 влево
+      const body = car.color;
       if (car.kind === 'bus') {
-        // автобус: длинный кузов, окна, гармошка нет
-        ctx.fillStyle = '#3a5a2a';
+        ctx.fillStyle = body;
         ctx.fillRect(x - 32, y - 14, 64, 13);
         ctx.fillStyle = '#0d1326';
         for (let wx = x - 27; wx < x + 28; wx += 6) ctx.fillRect(wx, y - 12, 4, 5);
-        ctx.fillStyle = '#ffd166'; // фары
-        ctx.fillRect(x - 33, y - 9, 2, 2);
-        ctx.fillRect(x - 33, y - 4, 2, 2);
+        ctx.fillStyle = '#ffd166'; // фары по ходу
+        ctx.fillRect(x + d * 33 - 2, y - 9, 2, 2);
+        ctx.fillRect(x + d * 33 - 2, y - 4, 2, 2);
         ctx.fillStyle = '#0a0c12'; // колёса
         ctx.fillRect(x - 24, y, 5, 3);
         ctx.fillRect(x + 20, y, 5, 3);
-        ctx.fillStyle = '#c0392b';
-        ctx.fillRect(x + 31, y - 9, 1, 2);
+        ctx.fillStyle = '#c0392b'; // габариты сзади
+        ctx.fillRect(x - d * 32, y - 9, 1, 2);
       } else if (car.kind === 'truck') {
-        // грузовик: кабина + кузов/фургон
-        ctx.fillStyle = '#4a5a6a';
+        // кабина по ходу, фургон сзади
+        ctx.fillStyle = body;
         ctx.fillRect(x - 28, y - 13, 56, 12); // фургон
-        ctx.fillStyle = '#3a4a5a';
+        ctx.fillStyle = '#1a2434';
         ctx.fillRect(x - 22, y - 11, 44, 8);
         ctx.fillStyle = '#2a3a4a';
-        ctx.fillRect(x + 24, y - 16, 12, 8); // кабина
+        ctx.fillRect(x + d * 24, y - 16, 12, 8); // кабина
         ctx.fillStyle = '#ffd166';
-        ctx.fillRect(x + 34, y - 14, 2, 2);
-        ctx.fillRect(x + 34, y - 9, 2, 2);
+        ctx.fillRect(x + d * 34 - 2, y - 14, 2, 2);
+        ctx.fillRect(x + d * 34 - 2, y - 9, 2, 2);
         ctx.fillStyle = '#0a0c12';
         ctx.fillRect(x - 20, y, 5, 3);
         ctx.fillRect(x + 10, y, 5, 3);
         ctx.fillRect(x + 26, y, 5, 3);
+        ctx.fillStyle = '#c0392b';
+        ctx.fillRect(x - d * 29, y - 9, 1, 2);
       } else {
-        // легковой: кузов + кабина + фары/габариты
-        const body = (Math.floor(car.x / 40) & 1) === 0 ? '#2a3a4a' : '#3a2a2a';
+        // легковой
         ctx.fillStyle = body;
         ctx.fillRect(x - 20, y - 12, 40, 12); // кузов
         ctx.fillStyle = '#0d1326';
         ctx.fillRect(x - 14, y - 16, 20, 5); // кабина
-        ctx.fillStyle = '#ffd166'; // фары (слева, по ходу)
-        ctx.fillRect(x - 21, y - 8, 2, 2);
-        ctx.fillRect(x - 21, y - 3, 2, 2);
+        ctx.fillStyle = '#ffd166'; // фары по ходу
+        ctx.fillRect(x + d * 21 - 2, y - 8, 2, 2);
+        ctx.fillRect(x + d * 21 - 2, y - 3, 2, 2);
         ctx.fillStyle = '#0a0c12'; // колёса
         ctx.fillRect(x - 14, y, 5, 3);
         ctx.fillRect(x + 10, y, 5, 3);
-        ctx.fillStyle = '#c0392b'; // задние габариты
-        ctx.fillRect(x + 19, y - 8, 1, 2);
+        ctx.fillStyle = '#c0392b'; // габариты сзади
+        ctx.fillRect(x - d * 20, y - 8, 1, 2);
       }
     }
 
