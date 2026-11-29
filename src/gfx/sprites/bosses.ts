@@ -3,7 +3,9 @@
  * (scale 1.25), торсы уникальны — босса узнают по силуэту издалека.
  */
 import type { BossType } from '../../entities/enemyDefs';
+import { drawSprite } from '../atlas';
 import { drawRig, type Rig } from './rig';
+import { BOSS_BERGMAN_SHIRT_SHEET, BOSS_SHEETS } from './sheets';
 
 /** Собранные риги боссов. Торсы уникальны (проверяется тестом). */
 export const BOSS_RIGS: Record<BossType, Rig> = {
@@ -128,5 +130,7 @@ export function drawBossSprite(
 ): void {
   const pose = opts.telegraph ? 'telegraph' : opts.attacking ? 'attack' : 'idle';
   const rig = type === 'BOSS_BERGMAN' && opts.phase === 2 ? BERGMAN_SHIRT_RIG : BOSS_RIGS[type];
+  const sheet = type === 'BOSS_BERGMAN' && opts.phase === 2 ? BOSS_BERGMAN_SHIRT_SHEET : BOSS_SHEETS[type];
+  if (drawSprite(ctx, { sheetId: sheet.id, anim: pose, x, y, facing, tint: opts.flash })) return;
   drawRig(ctx, x, y, facing, rig, pose, 0, opts.flash);
 }

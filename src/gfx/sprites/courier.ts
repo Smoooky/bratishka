@@ -1,4 +1,6 @@
 /** Курьер: риг из частей тела (эталон для остальных персонажей). */
+import { drawSprite } from '../atlas';
+import { COURIER_SHEET, TIMUR_SHEET } from './sheets';
 import { drawRig, type PoseName, type Rig } from './rig';
 
 /** Палитра курьера: тёмная куртка, оранжевый короб — фирменный силуэт. */
@@ -49,7 +51,8 @@ export function drawCourierSprite(
 ): void {
   if (flicker && Math.floor(step * 8) % 2 === 0) return;
   const phase = (step * 0.4) % 1;
-  drawRig(ctx, x, y, facing, COURIER_RIG, pose, phase, flash);
+  const drawn = drawSprite(ctx, { sheetId: COURIER_SHEET.id, anim: pose, x, y, time: step, facing, tint: flash });
+  if (!drawn) drawRig(ctx, x, y, facing, COURIER_RIG, pose, phase, flash);
 }
 
 /** Тимур-союзник. */
@@ -60,5 +63,6 @@ export function drawAllySprite(
   facing: number,
   step: number,
 ): void {
+  if (drawSprite(ctx, { sheetId: TIMUR_SHEET.id, anim: 'walk', x, y, time: step, facing })) return;
   drawRig(ctx, x, y, facing, TIMUR_RIG, 'walk', (step * 0.4) % 1);
 }

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "deepseek/deepseek-flash",
+  "small_model": "deepseek/deepseek-flash",
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 12000
+    }
+  },
+  "watcher": {
+    "ignore": [
+      "public/**",
+      "dist/**",
+      "node_modules/**",
+      "content/**",
+      "docs/archive/**",
+      "src/gfx/sprites/**",
+      "package-lock.json"
+    ]
+  },
+  "permissions": [
+    { "action": "read", "resource": "public/*", "effect": "deny" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "package-lock.json", "effect": "deny" },
+    { "action": "read", "resource": "dist/*", "effect": "deny" },
+    { "action": "read", "resource": "docs/archive/*", "effect": "deny" },
+    { "action": "read", "resource": "docs/MASTER.md", "effect": "ask" },
+    { "action": "read", "resource": "content/*", "effect": "ask" },
+    { "action": "read", "resource": "src/gfx/sprites/*", "effect": "ask" },
+    { "action": "read", "resource": "src/gfx/sprites/rig.ts", "effect": "allow" }
+  ],
+  "plugin": ["openrtk"],
+  "provider": {
+    "deepseek": {
+      "models": {
+        "deepseek-flash": {
+          "options": {
+            "thinking": { "type": "disabled" }
+          },
+          "limit": {
+            "context": 96000,
+            "input": 88000,
+            "output": 8192
+          }
+        },
+        "deepseek-v4-pro": {
+          "limit": {
+            "context": 128000,
+            "input": 112000,
+            "output": 16384
+          }
+        }
+      }
+    }
+  }
+}
+

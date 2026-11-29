@@ -55,6 +55,7 @@ import {
   type SettingsState,
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
+import { preloadCharacterSheets } from './gfx/sprites/sheets';
 import { isStreetAct, PARK_Y, ROAD_Y } from './gfx/palette';
 import { parkedCarAt } from './systems/parking';
 
@@ -270,6 +271,8 @@ class Game {
       this.menuBg = menuImg;
     };
     menuImg.src = `${import.meta.env.BASE_URL}assets/ui/menu_bg.png`;
+    // PNG-атласы персонажей (public/assets/sprites/*.png); нет файлов — остаётся Rig.
+    preloadCharacterSheets();
     for (let i = 0; i < 70; i++) {
       this.snow.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, vy: 8 + Math.random() * 18, wind: 2 + Math.random() * 6 });
     }

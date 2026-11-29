@@ -2,7 +2,9 @@
  * Мирные прохожие: 3 варианта в зимней одежде, приглушённые палитры —
  * фон, не отвлекающий от драки. Без снаряжения.
  */
+import { drawSprite } from '../atlas';
 import { drawRig, type PoseName, type Rig } from './rig';
+import { CIVILIAN_SHEETS } from './sheets';
 import type { CivilianKind } from '../../entities/CivilianAI';
 
 /** Три зимних рига прохожих: ушанка / кепка / капюшон. */
@@ -103,6 +105,8 @@ export function drawCivilianSprite(
   const rig = CIVILIAN_RIGS[variant % 3];
   const phase = (step * 0.4 + variant * 0.3) % 1;
   const poseName: PoseName = pose ?? (kind === 'chat' ? 'talk' : 'walk');
-  drawRig(ctx, x, y, facing, rig, poseName, phase, flash);
+  const sheet = CIVILIAN_SHEETS[variant % CIVILIAN_SHEETS.length];
+  const drawn = drawSprite(ctx, { sheetId: sheet.id, anim: poseName, x, y, time: step, facing, tint: flash });
+  if (!drawn) drawRig(ctx, x, y, facing, rig, poseName, phase, flash);
   if (kind === 'dog') drawDog(ctx, x + facing * 9, y, facing, phase, DOG_COLORS[variant % DOG_COLORS.length]);
 }

@@ -1,5 +1,7 @@
 /** Риги 7 архетипов врагов: уникальный силуэт/палитра каждого (docs/07 §4). */
+import { drawSprite } from '../atlas';
 import { drawRig, type PoseName, type Rig } from './rig';
+import { ENEMY_SHEETS } from './sheets';
 import type { EnemyType } from '../../entities/enemyDefs';
 
 /**
@@ -144,5 +146,6 @@ export function drawEnemySprite(
   else if (opts.telegraph) pose = 'telegraph';
   else if (opts.attacking) pose = 'attack';
   const phase = (step * 0.4) % 1;
-  drawRig(ctx, x, y, facing, rig, pose, phase, opts.flash);
+  const drawn = drawSprite(ctx, { sheetId: ENEMY_SHEETS[type].id, anim: pose, x, y, time: step, facing, tint: opts.flash });
+  if (!drawn) drawRig(ctx, x, y, facing, rig, pose, phase, opts.flash);
 }
