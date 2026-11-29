@@ -1057,21 +1057,22 @@ class Game {
       }
     }
 
-    // задел прохожего на бегу/транспорте — развилка «извиниться/сражаться»
+    // задел прохожего — при любом движении (не только спринт/транспорт)
     if (
       this.mode === 'play' &&
       this.bumpCooldown <= 0 &&
-      (this.courier.isSprinting() || !!this.save.vehicle) &&
-      Math.abs(this.courier.state.vx) > 10
+      Math.abs(this.courier.state.vx) + Math.abs(this.courier.state.vy) > 40
     ) {
       const civ = this.civilians.find(
         (c) =>
-          c.alive && Math.abs(c.state.x - this.courier.state.x) < 14 &&
-          Math.abs(c.state.y - this.courier.state.y) < 12,
+          c.alive && !c.hostile &&
+          Math.abs(c.state.x - this.courier.state.x) < 16 &&
+          Math.abs(c.state.y - this.courier.state.y) < 14,
       );
       if (civ) {
         this.mode = 'bump';
         this.bumpSelected = 0;
+        this.audio.playSfx('ui');
       }
     }
 
@@ -1127,7 +1128,9 @@ class Game {
         this.audio.playSfx('ui');
         return;
       }
-      const near = act.interactables.find((it) => Math.abs(it.x - this.courier.state.x) < 28);
+      const near = act.interactables.find(
+        (it) => Math.abs(it.x - this.courier.state.x) < 28 && Math.abs((it.y ?? 108) - this.courier.state.y) < 16,
+      );
       const mem = this.memory.tryTrigger(this.save, this.save.currentAct, {
         type: near ? 'interactable' : 'auto',
         id: near?.id,
@@ -1486,7 +1489,11 @@ class Game {
     if (this.mode === 'play') {
       const act = ACTS[this.save.currentAct];
       const near = act.interactables.find(
-        (it) => Math.abs(it.x - this.courier.state.x) < 28 && it.dialogId && !this.openedDialogs.has(it.dialogId),
+        (it) =>
+          Math.abs(it.x - this.courier.state.x) < 28 &&
+          Math.abs((it.y ?? 108) - this.courier.state.y) < 16 &&
+          it.dialogId &&
+          !this.openedDialogs.has(it.dialogId),
       );
       const nearThrowable = this.throwables.some((t) => Math.abs(t.x - this.courier.state.x) < 16);
       if (this.heldItem) renderHint(ctx, 'X — бросить предмет');
