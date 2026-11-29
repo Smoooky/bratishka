@@ -236,7 +236,7 @@ class Game {
   private prevRage = false;
   private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
   /** Всплывающие «+N ₽» над дропом. */
-  private moneyPopups: { x: number; y: number; text: string; life: number }[] = [];
+  private moneyPopups: { x: number; y: number; text: string; life: number; color: string }[] = [];
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
   private fade = 1;
   private actCardTimer = 0;
@@ -531,6 +531,15 @@ class Game {
       if (hook === 'dlg_collector_act1') this.spawnBoss('BOSS_COLLECTOR');
     } else if (hook === 'heat_ping') {
       this.karma.recordViolation();
+    } else if (hook === 'lottery_draw') {
+      // лотерея: крошечный шанс выиграть долг брата (docs/02 §5.4)
+      if (Math.random() < 0.005) {
+        this.save = { ...this.save, money: this.save.money + 5_000_000, flags: { ...this.save.flags, lottery_won: true } };
+        this.audio.playSfx('cash');
+        this.openDialog('dlg_lottery_win');
+      } else {
+        this.openDialog('dlg_lottery_lose');
+      }
     } else if (hook.startsWith('combat_wave(')) {
       this.spawnCombatWave(hook.match(/"([^"]+)"/)?.[1] ?? '');
     } else if (hook === 'spawn_police_patrol') {
@@ -1136,7 +1145,7 @@ class Game {
       }
       // агрессивный прохожий после конфликта: преследует и бьёт
       if (c.hostile && c.alive) {
-        if (c.updateHostile(dt, this.courier.state.x, this.courier.state.y)) this.damagePlayer(8);
+        if (c.updateHostile(dt, this.courier.state.x, this.courier.state.y)) this.damagePlayer(8, true);
         c.bounce(0, act.length - 16);
       } else {
         c.updateAI(dt, combatNear || this.save.policeHeat >= 2);
@@ -1455,10 +1464,11 @@ class Game {
     }
   }
 
-  /** Всплывающий «+N ₽» над местом дропа денег. */
+  /** Всплывающий «+N ₽» / «-N ₽» над местом дропа/потери денег. */
   private spawnMoneyPopup(x: number, y: number, amount: number): void {
-    if (amount <= 0) return;
-    this.moneyPopups.push({ x, y, text: `+${formatMoney(amount)} ₽`, life: 1.2 });
+    if (amount === 0) return;
+    const text = amount > 0 ? `+${formatMoney(amount)} ₽` : `-${formatMoney(-amount)} ₽`;
+    this.moneyPopups.push({ x, y, text, life: 1.2, color: amount > 0 ? '#ffd166' : '#ff4757' });
   }
 
   private targets(): Actor[] {
@@ -1540,7 +1550,7 @@ class Game {
     }
   }
 
-  private damagePlayer(dmg: number): void {
+  private damagePlayer(dmg: number, soft = false): void {
     if (this.combat.isInvulnerable('courier')) return;
     this.courier.takeDamage(dmg);
     this.combat.setInvulnerable('courier', 35);
@@ -1548,8 +1558,19 @@ class Game {
     this.spawnHit(this.courier.state.x, this.courier.state.y - 12, '#ff4757', 6);
     this.audio.playSfx('hit_heavy');
     if (!this.courier.alive) {
-      this.mode = 'death';
-      this.deathTimer = 0;
+      if (soft) {
+        // побои от прохожего: не смерть — теряешь деньги и встаёшь
+        const lost = Math.min(this.save.money, 400 + Math.floor(Math.random() * 600)); // 400..1000
+        this.save = { ...this.save, money: this.save.money - lost };
+        this.courier.state.hp = Math.floor(this.courier.state.maxHp * 0.35);
+        this.courier.alive = true;
+        this.spawnMoneyPopup(this.courier.state.x, this.courier.state.y - 16, -lost);
+        // прохожий получил своё — разбегаются
+        for (const c of this.civilians) if (c.hostile) c.flee();
+      } else {
+        this.mode = 'death';
+        this.deathTimer = 0;
+      }
     }
   }
 
@@ -1969,7 +1990,7 @@ class Game {
       ctx.textAlign = 'center';
       for (const m of this.moneyPopups) {
         ctx.globalAlpha = Math.min(1, m.life);
-        ctx.fillStyle = '#ffd166';
+        ctx.fillStyle = m.color;
         ctx.fillText(m.text, m.x, m.y);
       }
       ctx.globalAlpha = 1;

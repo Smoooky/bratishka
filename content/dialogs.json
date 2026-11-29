@@ -4,16 +4,29 @@
       "id": "dlg_act0_start",
       "act": 0,
       "location": "Южное Бутово",
-      "trigger": { "type": "auto" },
-      "effects": { "flags": ["act0_started"] },
+      "trigger": {
+        "type": "auto"
+      },
+      "effects": {
+        "flags": [
+          "act0_started"
+        ]
+      },
       "lines": [
         {
           "speaker": "Тимур (СМС)",
           "text": "Я на подработке в Сити, вернусь поздно. Не жди. И не замёрзни. Не как в прошлый раз.",
           "sfx": "phone_sms"
         },
-        { "speaker": "Саня", "text": "(себе) Ага. Не замёрзни." },
-        { "speaker": "Приложение", "text": "Смена открыта. Рядом 3 заказа.", "sfx": "app_ping" }
+        {
+          "speaker": "Саня",
+          "text": "(себе) Ага. Не замёрзни."
+        },
+        {
+          "speaker": "Приложение",
+          "text": "Смена открыта. Рядом 3 заказа.",
+          "sfx": "app_ping"
+        }
       ],
       "onEnd": "tutorial(\"move\")"
     },
@@ -21,12 +34,30 @@
       "id": "dlg_act0_order1",
       "act": 0,
       "location": "Первый подъезд",
-      "trigger": { "type": "interactable", "id": "ORDER1_DOOR" },
-      "effects": { "money": 300, "flags": ["act0_order1_done"] },
+      "trigger": {
+        "type": "interactable",
+        "id": "ORDER1_DOOR"
+      },
+      "effects": {
+        "money": 300,
+        "flags": [
+          "act0_order1_done"
+        ]
+      },
       "lines": [
-        { "speaker": "Житель", "text": "О, документы! Спасибо, брат. Заждался." },
-        { "speaker": "Саня", "text": "С наступающим. Осторожнее, скользко." },
-        { "speaker": "Житель", "text": "И тебе. Вот, держи, как договаривались.", "sfx": "cash" }
+        {
+          "speaker": "Житель",
+          "text": "О, документы! Спасибо, брат. Заждался."
+        },
+        {
+          "speaker": "Саня",
+          "text": "С наступающим. Осторожнее, скользко."
+        },
+        {
+          "speaker": "Житель",
+          "text": "И тебе. Вот, держи, как договаривались.",
+          "sfx": "cash"
+        }
       ],
       "onEnd": "tutorial(\"interact\")"
     },
@@ -34,11 +65,23 @@
       "id": "dlg_act0_drunk",
       "act": 0,
       "location": "Двор",
-      "trigger": { "type": "zone", "id": "COURTYARD" },
+      "trigger": {
+        "type": "zone",
+        "id": "COURTYARD"
+      },
       "lines": [
-        { "speaker": "Пьяный", "text": "Э, слышь! Ты чё тут ходишь? Курьер, да? Дай закурить!" },
-        { "speaker": "Саня", "text": "Не курю." },
-        { "speaker": "Пьяный", "text": "А я не спрашиваю!" }
+        {
+          "speaker": "Пьяный",
+          "text": "Э, слышь! Ты чё тут ходишь? Курьер, да? Дай закурить!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не курю."
+        },
+        {
+          "speaker": "Пьяный",
+          "text": "А я не спрашиваю!"
+        }
       ],
       "onEnd": "tutorial(\"combat\")"
     },
@@ -46,10 +89,20 @@
       "id": "dlg_act0_drunk_after",
       "act": 0,
       "location": "Двор",
-      "effects": { "flags": ["act0_drunk_beaten"] },
+      "effects": {
+        "flags": [
+          "act0_drunk_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Пьяный", "text": "(с земли) Ладно, ладно... мир. Мир!" },
-        { "speaker": "Саня", "text": "Иди домой, дядя. Проспись." }
+        {
+          "speaker": "Пьяный",
+          "text": "(с земли) Ладно, ладно... мир. Мир!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Иди домой, дядя. Проспись."
+        }
       ],
       "onEnd": null
     },
@@ -57,22 +110,40 @@
       "id": "dlg_act0_order2",
       "act": 0,
       "location": "Второй подъезд",
-      "trigger": { "type": "interactable", "id": "ORDER2_DOOR" },
+      "trigger": {
+        "type": "interactable",
+        "id": "ORDER2_DOOR"
+      },
       "lines": [
-        { "speaker": "Саня", "text": "Доставка. Горячее, осторожно." },
-        { "speaker": "Жителька", "text": "Спасибо! Ой, подожди... коляска в сугробе застряла. Поможешь?" }
+        {
+          "speaker": "Саня",
+          "text": "Доставка. Горячее, осторожно."
+        },
+        {
+          "speaker": "Жителька",
+          "text": "Спасибо! Ой, подожди... коляска в сугробе застряла. Поможешь?"
+        }
       ],
       "choices": [
         {
           "id": "help",
           "text": "Помочь вытащить коляску",
-          "effects": { "money": 500, "karma": 2, "timeDelta": -0.5, "flags": ["act0_stroller_helped"] },
+          "effects": {
+            "money": 500,
+            "karma": 2,
+            "timeDelta": -0.5,
+            "flags": [
+              "act0_stroller_helped"
+            ]
+          },
           "next": "dlg_act0_stroller_help"
         },
         {
           "id": "ignore",
           "text": "Сослаться на смену",
-          "effects": { "money": 500 },
+          "effects": {
+            "money": 500
+          },
           "next": "dlg_act0_stroller_ignore"
         }
       ],
@@ -83,8 +154,14 @@
       "act": 0,
       "location": "Второй подъезд",
       "lines": [
-        { "speaker": "Жителька", "text": "Вот спасибо! Держи мандарин, хоть согреешься." },
-        { "speaker": "Саня", "text": "Спасибо. С наступающим." }
+        {
+          "speaker": "Жителька",
+          "text": "Вот спасибо! Держи мандарин, хоть согреешься."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Спасибо. С наступающим."
+        }
       ],
       "onEnd": null
     },
@@ -93,8 +170,14 @@
       "act": 0,
       "location": "Второй подъезд",
       "lines": [
-        { "speaker": "Жителька", "text": "Да... ладно. Смена, понимаю. С наступающим." },
-        { "speaker": "Саня", "text": "(уходя) С наступающим." }
+        {
+          "speaker": "Жителька",
+          "text": "Да... ладно. Смена, понимаю. С наступающим."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(уходя) С наступающим."
+        }
       ],
       "onEnd": null
     },
@@ -102,18 +185,34 @@
       "id": "dlg_act0_food",
       "act": 0,
       "location": "Чайхана «У Али»",
-      "trigger": { "type": "interactable", "id": "CHAIKHANA" },
+      "trigger": {
+        "type": "interactable",
+        "id": "CHAIKHANA"
+      },
       "lines": [
-        { "speaker": "Али", "text": "Санёк! Смена ещё не кончилась? Возьми чай, а то синий уже." },
-        { "speaker": "Саня", "text": "Сколько?" },
-        { "speaker": "Али", "text": "Двести. И самсу бери, не спорь." }
+        {
+          "speaker": "Али",
+          "text": "Санёк! Смена ещё не кончилась? Возьми чай, а то синий уже."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Сколько?"
+        },
+        {
+          "speaker": "Али",
+          "text": "Двести. И самсу бери, не спорь."
+        }
       ],
       "choices": [
         {
           "id": "buy",
           "text": "Взять чай и самсу",
           "requires": "money >= 200",
-          "effects": { "money": -200, "hp": 45, "hunger": 55 },
+          "effects": {
+            "money": -200,
+            "hp": 45,
+            "hunger": 55
+          },
           "next": null
         },
         {
@@ -128,17 +227,33 @@
       "id": "dlg_act0_scooter",
       "act": 0,
       "location": "Улица",
-      "trigger": { "type": "interactable", "id": "SCOOTER" },
+      "trigger": {
+        "type": "interactable",
+        "id": "SCOOTER"
+      },
       "lines": [
-        { "speaker": "Приложение", "text": "Самокат рядом. Аренда — 100 ₽.", "sfx": "app_ping" },
-        { "speaker": "Саня", "text": "Дорого. Но пешком до дальнего двора я не дойду." }
+        {
+          "speaker": "Приложение",
+          "text": "Самокат рядом. Аренда — 100 ₽.",
+          "sfx": "app_ping"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Дорого. Но пешком до дальнего двора я не дойду."
+        }
       ],
       "choices": [
         {
           "id": "take",
           "text": "Взять самокат",
           "requires": "money >= 100",
-          "effects": { "money": -100, "vehicle": "scooter", "flags": ["act0_scooter_taken"] },
+          "effects": {
+            "money": -100,
+            "vehicle": "scooter",
+            "flags": [
+              "act0_scooter_taken"
+            ]
+          },
           "next": null
         },
         {
@@ -153,12 +268,30 @@
       "id": "dlg_act0_order3",
       "act": 0,
       "location": "Дальний двор",
-      "trigger": { "type": "interactable", "id": "ORDER3_DOOR" },
-      "effects": { "money": 700, "flags": ["act0_order3_done"] },
+      "trigger": {
+        "type": "interactable",
+        "id": "ORDER3_DOOR"
+      },
+      "effects": {
+        "money": 700,
+        "flags": [
+          "act0_order3_done"
+        ]
+      },
       "lines": [
-        { "speaker": "Житель", "text": "Наконец-то! Заждался. Вот, держи, семьсот.", "sfx": "cash" },
-        { "speaker": "Саня", "text": "С наступающим. Извините за задержку." },
-        { "speaker": "Житель", "text": "Да ладно. Беги, курьер." }
+        {
+          "speaker": "Житель",
+          "text": "Наконец-то! Заждался. Вот, держи, семьсот.",
+          "sfx": "cash"
+        },
+        {
+          "speaker": "Саня",
+          "text": "С наступающим. Извините за задержку."
+        },
+        {
+          "speaker": "Житель",
+          "text": "Да ладно. Беги, курьер."
+        }
       ],
       "onEnd": null
     },
@@ -166,12 +299,30 @@
       "id": "dlg_act0_finale",
       "act": 0,
       "location": "Чайхана «У Али»",
-      "effects": { "flags": ["act0_done"] },
+      "effects": {
+        "flags": [
+          "act0_done"
+        ]
+      },
       "lines": [
-        { "speaker": "Приложение", "text": "Смена закрыта. Заработано: 1 500 ₽.", "sfx": "app_ping" },
-        { "speaker": "Саня", "text": "Полторы тысячи. За пять часов." },
-        { "speaker": "Саня", "text": "(себе) Аренда, еда, зарядка... И того меньше." },
-        { "speaker": "—", "text": "(телефон звонит; на экране — «Тимур»)", "sfx": "phone_ring" }
+        {
+          "speaker": "Приложение",
+          "text": "Смена закрыта. Заработано: 1 500 ₽.",
+          "sfx": "app_ping"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Полторы тысячи. За пять часов."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(себе) Аренда, еда, зарядка... И того меньше."
+        },
+        {
+          "speaker": "—",
+          "text": "(телефон звонит; на экране — «Тимур»)",
+          "sfx": "phone_ring"
+        }
       ],
       "onEnd": "act_transition(1)"
     },
@@ -179,8 +330,14 @@
       "id": "dlg_intro_call",
       "act": 1,
       "location": "Южное Бутово",
-      "trigger": { "type": "auto" },
-      "effects": { "flags": ["intro_call_seen"] },
+      "trigger": {
+        "type": "auto"
+      },
+      "effects": {
+        "flags": [
+          "intro_call_seen"
+        ]
+      },
       "lines": [
         {
           "speaker": "Тимур (голос)",
@@ -199,8 +356,15 @@
           "speaker": "Саня",
           "text": "Тимур. Тимур, не паникуй. Я найду деньги. Слышишь? До полуночи я буду."
         },
-        { "speaker": "—", "text": "(короткие гудки)", "sfx": "phone_hangup" },
-        { "speaker": "Саня", "text": "Пять миллионов... за полтора часа." }
+        {
+          "speaker": "—",
+          "text": "(короткие гудки)",
+          "sfx": "phone_hangup"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Пять миллионов... за полтора часа."
+        }
       ],
       "onEnd": null
     },
@@ -208,13 +372,19 @@
       "id": "dlg_ali_start",
       "act": 1,
       "location": "Чайхана «У Али»",
-      "trigger": { "type": "interactable", "id": "CHAIKHANA" },
+      "trigger": {
+        "type": "interactable",
+        "id": "CHAIKHANA"
+      },
       "lines": [
         {
           "speaker": "Али",
           "text": "Санёк! Заждался. Заказ в соседний квартал, плов ещё горячий. Пятнадцать тысяч — если донесёшь горячим."
         },
-        { "speaker": "Саня", "text": "Али, у меня брат..." },
+        {
+          "speaker": "Саня",
+          "text": "Али, у меня брат..."
+        },
         {
           "speaker": "Али",
           "text": "Знаю. Весь двор уже знает. Поэтому и отдаю заказ тебе, а не Расулу."
@@ -228,13 +398,24 @@
         {
           "id": "deliver",
           "text": "Взять заказ",
-          "effects": { "give": ["PLOV"], "flags": ["act1_plov_taken"] },
+          "effects": {
+            "give": [
+              "PLOV"
+            ],
+            "flags": [
+              "act1_plov_taken"
+            ]
+          },
           "next": null
         },
         {
           "id": "steal",
           "text": "Взять из кассы",
-          "effects": { "money": 30000, "karma": -10, "heat": 1 },
+          "effects": {
+            "money": 30000,
+            "karma": -10,
+            "heat": 1
+          },
           "next": "dlg_ali_stolen"
         }
       ],
@@ -244,15 +425,33 @@
       "id": "dlg_plov_delivery",
       "act": 1,
       "location": "Соседний квартал",
-      "trigger": { "type": "interactable", "id": "PLOV_DELIVERY" },
+      "trigger": {
+        "type": "interactable",
+        "id": "PLOV_DELIVERY"
+      },
       "requires": "flag:act1_plov_taken",
-      "effects": { "money": 15000, "karma": 5, "take": ["PLOV"], "flags": ["act1_plov_delivered"], "give": ["HOT_TEA"] },
+      "effects": {
+        "money": 15000,
+        "karma": 5,
+        "take": [
+          "PLOV"
+        ],
+        "flags": [
+          "act1_plov_delivered"
+        ],
+        "give": [
+          "HOT_TEA"
+        ]
+      },
       "lines": [
         {
           "speaker": "Житель",
           "text": "О, плов! Горячий. Али как всегда — молодец. Вот, держи, он просил передать."
         },
-        { "speaker": "Саня", "text": "Спасибо. С наступающим." },
+        {
+          "speaker": "Саня",
+          "text": "Спасибо. С наступающим."
+        },
         {
           "speaker": "Житель",
           "text": "И тебе, курьер. Хоть чаю возьми, а то замёрзнешь насмерть."
@@ -265,8 +464,14 @@
       "act": 1,
       "location": "Чайхана «У Али»",
       "lines": [
-        { "speaker": "Али", "text": "(из кухни) Санёк, плов готов!.. Санёк?" },
-        { "speaker": "Саня", "text": "(уже в дверях) Прости, Али." }
+        {
+          "speaker": "Али",
+          "text": "(из кухни) Санёк, плов готов!.. Санёк?"
+        },
+        {
+          "speaker": "Саня",
+          "text": "(уже в дверях) Прости, Али."
+        }
       ],
       "onEnd": null
     },
@@ -274,18 +479,39 @@
       "id": "dlg_alley_dealer",
       "act": 1,
       "location": "Тёмная арка",
-      "trigger": { "type": "interactable", "id": "ALLEY_DEALER" },
+      "trigger": {
+        "type": "interactable",
+        "id": "ALLEY_DEALER"
+      },
       "lines": [
         {
           "speaker": "Решала",
           "text": "О, курьер. Вовремя. Отнеси пакет в ломбард за углом. Не открывай. Сорок тысяч."
         },
-        { "speaker": "Саня", "text": "Что внутри?" },
-        { "speaker": "Решала", "text": "Меньше знаешь — крепче спишь. Или не спишь вовсе." },
-        { "speaker": "Саня", "text": "Почему я?" },
-        { "speaker": "Решала", "text": "Потому что ты никому не нужен. Пока." },
-        { "speaker": "Саня", "text": "Мне нужно пять миллионов. До полуночи." },
-        { "speaker": "Решала", "text": "Пять лямов за полтора часа? Смеёшься." },
+        {
+          "speaker": "Саня",
+          "text": "Что внутри?"
+        },
+        {
+          "speaker": "Решала",
+          "text": "Меньше знаешь — крепче спишь. Или не спишь вовсе."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Почему я?"
+        },
+        {
+          "speaker": "Решала",
+          "text": "Потому что ты никому не нужен. Пока."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Мне нужно пять миллионов. До полуночи."
+        },
+        {
+          "speaker": "Решала",
+          "text": "Пять лямов за полтора часа? Смеёшься."
+        },
         {
           "speaker": "Решала",
           "text": "Тут либо подстава, либо ты уже покойник. Бери пакет — хоть что-то заработаешь по-настоящему."
@@ -299,13 +525,26 @@
         {
           "id": "take",
           "text": "Взять пакет",
-          "effects": { "money": 40000, "karma": -15, "heat": 2, "flags": ["act1_alley_deal", "act1_met_dealer"] },
+          "effects": {
+            "money": 40000,
+            "karma": -15,
+            "heat": 2,
+            "flags": [
+              "act1_alley_deal",
+              "act1_met_dealer"
+            ]
+          },
           "next": "dlg_alley_taken"
         },
         {
           "id": "refuse",
           "text": "Отказаться",
-          "effects": { "karma": 8, "flags": ["act1_met_dealer"] },
+          "effects": {
+            "karma": 8,
+            "flags": [
+              "act1_met_dealer"
+            ]
+          },
           "next": "dlg_alley_refused"
         }
       ],
@@ -315,13 +554,20 @@
       "id": "dlg_alley_taken",
       "act": 1,
       "location": "Тёмная арка",
-      "effects": { "give": ["SEALED_PACKAGE"] },
+      "effects": {
+        "give": [
+          "SEALED_PACKAGE"
+        ]
+      },
       "lines": [
         {
           "speaker": "Решала",
           "text": "Умный мальчик. Ломбард знаешь. И запомни: если менты — ты меня не видел."
         },
-        { "speaker": "Саня", "text": "(берёт пакет) Я тебя не видел." }
+        {
+          "speaker": "Саня",
+          "text": "(берёт пакет) Я тебя не видел."
+        }
       ],
       "onEnd": "spawn_police_patrol"
     },
@@ -334,7 +580,10 @@
           "speaker": "Решала",
           "text": "Твоё дело. Только не стой тут столбом. И запомни: без денег ты никто."
         },
-        { "speaker": "Саня", "text": "Я уже слышал это сегодня." }
+        {
+          "speaker": "Саня",
+          "text": "Я уже слышал это сегодня."
+        }
       ],
       "onEnd": null
     },
@@ -342,23 +591,45 @@
       "id": "dlg_stuck_taxi",
       "act": 1,
       "location": "Обочина",
-      "trigger": { "type": "interactable", "id": "TAXI" },
+      "trigger": {
+        "type": "interactable",
+        "id": "TAXI"
+      },
       "lines": [
-        { "speaker": "Таксист", "text": "Эй, брат! Толкни, а? Застрял, смена горит, а я ещё тёщу везу!" },
-        { "speaker": "Саня", "text": "Десять тысяч — и толкаю." },
-        { "speaker": "Таксист", "text": "Да ты... Ладно. Сговорились. Только не поцарапай!" }
+        {
+          "speaker": "Таксист",
+          "text": "Эй, брат! Толкни, а? Застрял, смена горит, а я ещё тёщу везу!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Десять тысяч — и толкаю."
+        },
+        {
+          "speaker": "Таксист",
+          "text": "Да ты... Ладно. Сговорились. Только не поцарапай!"
+        }
       ],
       "choices": [
         {
           "id": "push",
           "text": "Помочь вытолкнуть",
-          "effects": { "money": 10000, "karma": 6, "flags": ["act1_taxi_helped"] },
+          "effects": {
+            "money": 10000,
+            "karma": 6,
+            "flags": [
+              "act1_taxi_helped"
+            ]
+          },
           "next": "dlg_taxi_pushed"
         },
         {
           "id": "rob",
           "text": "Вытащить выручку из салона",
-          "effects": { "money": 20000, "karma": -8, "heat": 1 },
+          "effects": {
+            "money": 20000,
+            "karma": -8,
+            "heat": 1
+          },
           "next": "dlg_taxi_robbed"
         }
       ],
@@ -373,7 +644,10 @@
           "speaker": "Таксист",
           "text": "(жмёт руку) Держи. Слушай... я своим по рации скажу: курьеру в худи — помочь. В метро тебя не тронут."
         },
-        { "speaker": "Саня", "text": "Спасибо, командир." }
+        {
+          "speaker": "Саня",
+          "text": "Спасибо, командир."
+        }
       ],
       "onEnd": null
     },
@@ -382,8 +656,14 @@
       "act": 1,
       "location": "Обочина",
       "lines": [
-        { "speaker": "Таксист", "text": "(из-за машины) Эй! Куда полез?! Там выручка!" },
-        { "speaker": "Саня", "text": "(уже бежит) Извини, брат. Мне очень надо." }
+        {
+          "speaker": "Таксист",
+          "text": "(из-за машины) Эй! Куда полез?! Там выручка!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "(уже бежит) Извини, брат. Мне очень надо."
+        }
       ],
       "onEnd": "heat_ping"
     },
@@ -391,7 +671,10 @@
       "id": "dlg_pawnshop",
       "act": 1,
       "location": "Ломбард 24",
-      "trigger": { "type": "interactable", "id": "PAWNSHOP" },
+      "trigger": {
+        "type": "interactable",
+        "id": "PAWNSHOP"
+      },
       "lines": [
         {
           "speaker": "Ломбардщик",
@@ -416,13 +699,27 @@
           "id": "pawn",
           "text": "Заложить часы",
           "requires": "has:FATHER_WATCH",
-          "effects": { "money": 12000, "karma": -5, "take": ["FATHER_WATCH"], "flags": ["act1_watch_pawned"] },
+          "effects": {
+            "money": 12000,
+            "karma": -5,
+            "take": [
+              "FATHER_WATCH"
+            ],
+            "flags": [
+              "act1_watch_pawned"
+            ]
+          },
           "next": "dlg_watch_pawned"
         },
         {
           "id": "keep",
           "text": "Сохранить часы",
-          "effects": { "karma": 4, "flags": ["act1_watch_kept"] },
+          "effects": {
+            "karma": 4,
+            "flags": [
+              "act1_watch_kept"
+            ]
+          },
           "next": "dlg_watch_kept"
         }
       ],
@@ -433,8 +730,14 @@
       "act": 1,
       "location": "Ломбард 24",
       "lines": [
-        { "speaker": "Ломбардщик", "text": "Жалко. Но ты вернёшься. Все возвращаются." },
-        { "speaker": "Саня", "text": "(не оборачиваясь) Я вернусь." }
+        {
+          "speaker": "Ломбардщик",
+          "text": "Жалко. Но ты вернёшься. Все возвращаются."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(не оборачиваясь) Я вернусь."
+        }
       ],
       "onEnd": null
     },
@@ -443,8 +746,14 @@
       "act": 1,
       "location": "Ломбард 24",
       "lines": [
-        { "speaker": "Ломбардщик", "text": "Как знаешь. Двенадцать тысяч — это двенадцать тысяч." },
-        { "speaker": "Саня", "text": "Не сегодня." }
+        {
+          "speaker": "Ломбардщик",
+          "text": "Как знаешь. Двенадцать тысяч — это двенадцать тысяч."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не сегодня."
+        }
       ],
       "onEnd": null
     },
@@ -452,14 +761,33 @@
       "id": "dlg_metro_duty_pass",
       "act": 1,
       "location": "Вход в метро",
-      "trigger": { "type": "interactable", "id": "METRO_ENTRANCE" },
+      "trigger": {
+        "type": "interactable",
+        "id": "METRO_ENTRANCE"
+      },
       "requires": "karma >= 20",
-      "effects": { "flags": ["act1_metro_let_in"] },
+      "effects": {
+        "flags": [
+          "act1_metro_let_in"
+        ]
+      },
       "lines": [
-        { "speaker": "Дежурная", "text": "Санёк? Так это твой брат... Иди, сынок. Через служебную дверь." },
-        { "speaker": "Дежурная", "text": "И капюшон опусти — не люблю, когда лица не видно." },
-        { "speaker": "Саня", "text": "Спасибо. Я не забуду." },
-        { "speaker": "Дежурная", "text": "Не забудь. Иди, а то турникет закрою." }
+        {
+          "speaker": "Дежурная",
+          "text": "Санёк? Так это твой брат... Иди, сынок. Через служебную дверь."
+        },
+        {
+          "speaker": "Дежурная",
+          "text": "И капюшон опусти — не люблю, когда лица не видно."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Спасибо. Я не забуду."
+        },
+        {
+          "speaker": "Дежурная",
+          "text": "Не забудь. Иди, а то турникет закрою."
+        }
       ],
       "onEnd": "act_transition(2)"
     },
@@ -467,14 +795,33 @@
       "id": "dlg_metro_duty_fight",
       "act": 1,
       "location": "Вход в метро",
-      "trigger": { "type": "interactable", "id": "METRO_ENTRANCE" },
+      "trigger": {
+        "type": "interactable",
+        "id": "METRO_ENTRANCE"
+      },
       "requires": "karma < 20",
-      "effects": { "flags": ["act1_metro_denied"] },
+      "effects": {
+        "flags": [
+          "act1_metro_denied"
+        ]
+      },
       "lines": [
-        { "speaker": "Дежурная", "text": "Куда без очереди? По билетам, как все." },
-        { "speaker": "Саня", "text": "Мне очень надо. Брат..." },
-        { "speaker": "Дежурная", "text": "Всем надо, милый. Всем." },
-        { "speaker": "—", "text": "(из тени у колонны отделяется коллектор)" }
+        {
+          "speaker": "Дежурная",
+          "text": "Куда без очереди? По билетам, как все."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Мне очень надо. Брат..."
+        },
+        {
+          "speaker": "Дежурная",
+          "text": "Всем надо, милый. Всем."
+        },
+        {
+          "speaker": "—",
+          "text": "(из тени у колонны отделяется коллектор)"
+        }
       ],
       "onEnd": "dlg_collector_act1"
     },
@@ -482,11 +829,23 @@
       "id": "dlg_collector_act1",
       "act": 1,
       "location": "У метро",
-      "trigger": { "type": "boss" },
+      "trigger": {
+        "type": "boss"
+      },
       "lines": [
-        { "speaker": "Коллектор", "text": "Стоять. Долг брата — твой долг. Отдай всё, что собрал, и живи." },
-        { "speaker": "Саня", "text": "Не сегодня." },
-        { "speaker": "Коллектор", "text": "Тогда — как хочешь.", "sfx": "knuckles_crack" }
+        {
+          "speaker": "Коллектор",
+          "text": "Стоять. Долг брата — твой долг. Отдай всё, что собрал, и живи."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не сегодня."
+        },
+        {
+          "speaker": "Коллектор",
+          "text": "Тогда — как хочешь.",
+          "sfx": "knuckles_crack"
+        }
       ],
       "onEnd": null
     },
@@ -494,10 +853,20 @@
       "id": "dlg_collector_act1_after",
       "act": 1,
       "location": "У метро",
-      "effects": { "flags": ["act1_collector_beaten"] },
+      "effects": {
+        "flags": [
+          "act1_collector_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Коллектор", "text": "(стоя на коленях) Дурак... Тебе всё равно не успеть." },
-        { "speaker": "Саня", "text": "Посмотрим." }
+        {
+          "speaker": "Коллектор",
+          "text": "(стоя на коленях) Дурак... Тебе всё равно не успеть."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Посмотрим."
+        }
       ],
       "onEnd": "act_transition(2)"
     },
@@ -505,15 +874,24 @@
       "id": "dlg_act2_arrival",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "auto" },
-      "effects": { "flags": ["act2_started"] },
+      "trigger": {
+        "type": "auto"
+      },
+      "effects": {
+        "flags": [
+          "act2_started"
+        ]
+      },
       "lines": [
         {
           "speaker": "Громкая связь",
           "text": "Уважаемые пассажиры! Поезд до станции «Арбатская» — через две минуты.",
           "sfx": "metro_announce"
         },
-        { "speaker": "Саня", "text": "(себе) Арбатская. Посредник. Только бы успеть." },
+        {
+          "speaker": "Саня",
+          "text": "(себе) Арбатская. Посредник. Только бы успеть."
+        },
         {
           "speaker": "Дежурная",
           "text": "Курьер? Иди через служебный, там «торпед» нет.",
@@ -532,33 +910,60 @@
       "id": "dlg_torpeda_extortion",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "zone", "id": "ESCALATOR" },
+      "trigger": {
+        "type": "zone",
+        "id": "ESCALATOR"
+      },
       "lines": [
-        { "speaker": "Торпеда", "text": "Стоять. Дальше не надо. Отдай сумку — и иди куда шёл." },
-        { "speaker": "Саня", "text": "Не могу. Там брат." },
-        { "speaker": "Торпеда", "text": "У всех там кто-то. Давай сюда." }
+        {
+          "speaker": "Торпеда",
+          "text": "Стоять. Дальше не надо. Отдай сумку — и иди куда шёл."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не могу. Там брат."
+        },
+        {
+          "speaker": "Торпеда",
+          "text": "У всех там кто-то. Давай сюда."
+        }
       ],
       "choices": [
-        { "id": "fight", "text": "Отбиться", "next": "dlg_torpeda_fight" },
+        {
+          "id": "fight",
+          "text": "Отбиться",
+          "next": "dlg_torpeda_fight"
+        },
         {
           "id": "pay",
           "text": "Откупиться",
           "requires": "money >= 10000",
-          "effects": { "money": -10000, "karma": -2 },
+          "effects": {
+            "money": -10000,
+            "karma": -2
+          },
           "next": "dlg_torpeda_paid"
         },
         {
           "id": "service",
           "text": "Служебный проход",
           "requires": "karma >= 20",
-          "effects": { "flags": ["act2_service_pass"] },
+          "effects": {
+            "flags": [
+              "act2_service_pass"
+            ]
+          },
           "next": "dlg_torpeda_bypass"
         },
         {
           "id": "taxi",
           "text": "Позвонить таксисту",
           "requires": "flag:act1_taxi_helped",
-          "effects": { "flags": ["act2_taxi_shortcut"] },
+          "effects": {
+            "flags": [
+              "act2_taxi_shortcut"
+            ]
+          },
           "next": "dlg_torpeda_taxi"
         }
       ],
@@ -569,8 +974,14 @@
       "act": 2,
       "location": "Метро",
       "lines": [
-        { "speaker": "Торпеда", "text": "Зря ты так, курьер. Ну давай. Один на один — как мужики." },
-        { "speaker": "Саня", "text": "Давай." }
+        {
+          "speaker": "Торпеда",
+          "text": "Зря ты так, курьер. Ну давай. Один на один — как мужики."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Давай."
+        }
       ],
       "onEnd": null
     },
@@ -578,10 +989,20 @@
       "id": "dlg_torpeda_fight_win",
       "act": 2,
       "location": "Метро",
-      "effects": { "flags": ["act2_torpeda_beaten"] },
+      "effects": {
+        "flags": [
+          "act2_torpeda_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Торпеда", "text": "(отползая) Всё равно... на выходе... встретят..." },
-        { "speaker": "Саня", "text": "Пусть встречают." }
+        {
+          "speaker": "Торпеда",
+          "text": "(отползая) Всё равно... на выходе... встретят..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Пусть встречают."
+        }
       ],
       "onEnd": "dlg_torpeda_boss_after"
     },
@@ -589,11 +1010,23 @@
       "id": "dlg_torpeda_paid",
       "act": 2,
       "location": "Метро",
-      "effects": { "flags": ["act2_torpeda_paid"] },
-      "sfx": ["cash"],
+      "effects": {
+        "flags": [
+          "act2_torpeda_paid"
+        ]
+      },
+      "sfx": [
+        "cash"
+      ],
       "lines": [
-        { "speaker": "Торпеда", "text": "(пересчитывает) Умный. Иди. Но на выходе тебя всё равно встретят." },
-        { "speaker": "Саня", "text": "Не сомневаюсь." }
+        {
+          "speaker": "Торпеда",
+          "text": "(пересчитывает) Умный. Иди. Но на выходе тебя всё равно встретят."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не сомневаюсь."
+        }
       ],
       "onEnd": null
     },
@@ -601,10 +1034,18 @@
       "id": "dlg_torpeda_bypass",
       "act": 2,
       "location": "Метро",
-      "sfx": ["door_metal"],
+      "sfx": [
+        "door_metal"
+      ],
       "lines": [
-        { "speaker": "Дежурная", "text": "За мной. Быстро, не оглядывайся." },
-        { "speaker": "Саня", "text": "Спасибо. Я запомню." }
+        {
+          "speaker": "Дежурная",
+          "text": "За мной. Быстро, не оглядывайся."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Спасибо. Я запомню."
+        }
       ],
       "onEnd": null
     },
@@ -612,10 +1053,18 @@
       "id": "dlg_torpeda_taxi",
       "act": 2,
       "location": "Метро",
-      "sfx": ["door_metal"],
+      "sfx": [
+        "door_metal"
+      ],
       "lines": [
-        { "speaker": "Таксист", "text": "Курьер? Это я, с обочины. Иди за мной, я тут все ходы знаю." },
-        { "speaker": "Саня", "text": "Спасибо, командир. Не забуду." }
+        {
+          "speaker": "Таксист",
+          "text": "Курьер? Это я, с обочины. Иди за мной, я тут все ходы знаю."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Спасибо, командир. Не забуду."
+        }
       ],
       "onEnd": null
     },
@@ -623,23 +1072,46 @@
       "id": "dlg_passenger_wagon",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "zone", "id": "WAGON" },
+      "trigger": {
+        "type": "zone",
+        "id": "WAGON"
+      },
       "lines": [
-        { "speaker": "Пассажир", "text": "Молодой человек... плохо... сердце..." },
-        { "speaker": "Саня", "text": "Держитесь. Сейчас помогу." }
+        {
+          "speaker": "Пассажир",
+          "text": "Молодой человек... плохо... сердце..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Держитесь. Сейчас помогу."
+        }
       ],
       "choices": [
         {
           "id": "help",
           "text": "Помочь пассажиру",
-          "effects": { "karma": 5, "timeDelta": -1, "flags": ["act2_passenger_helped"] },
+          "effects": {
+            "karma": 5,
+            "timeDelta": -1,
+            "flags": [
+              "act2_passenger_helped"
+            ]
+          },
           "next": "dlg_passenger_help"
         },
-        { "id": "ignore", "text": "Пройти мимо", "next": "dlg_passenger_ignore" },
+        {
+          "id": "ignore",
+          "text": "Пройти мимо",
+          "next": "dlg_passenger_ignore"
+        },
         {
           "id": "steal",
           "text": "Вытащить кошелёк",
-          "effects": { "money": 8000, "karma": -10, "heat": 1 },
+          "effects": {
+            "money": 8000,
+            "karma": -10,
+            "heat": 1
+          },
           "next": "dlg_passenger_steal"
         }
       ],
@@ -649,11 +1121,22 @@
       "id": "dlg_passenger_help",
       "act": 2,
       "location": "Метро",
-      "sfx": ["heartbeat_slow"],
+      "sfx": [
+        "heartbeat_slow"
+      ],
       "lines": [
-        { "speaker": "Пассажир", "text": "Спасибо, сынок... Вот, возьми хоть." },
-        { "speaker": "Саня", "text": "Не надо. Просто дышите." },
-        { "speaker": "Пассажирка", "text": "Мы прикроем, если что. Не бойся." }
+        {
+          "speaker": "Пассажир",
+          "text": "Спасибо, сынок... Вот, возьми хоть."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не надо. Просто дышите."
+        },
+        {
+          "speaker": "Пассажирка",
+          "text": "Мы прикроем, если что. Не бойся."
+        }
       ],
       "onEnd": null
     },
@@ -662,8 +1145,14 @@
       "act": 2,
       "location": "Метро",
       "lines": [
-        { "speaker": "Пассажирка", "text": "Эх, молодёжь..." },
-        { "speaker": "Саня", "text": "(себе) Прости. Мне очень надо успеть." }
+        {
+          "speaker": "Пассажирка",
+          "text": "Эх, молодёжь..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(себе) Прости. Мне очень надо успеть."
+        }
       ],
       "onEnd": null
     },
@@ -671,12 +1160,27 @@
       "id": "dlg_passenger_steal",
       "act": 2,
       "location": "Метро",
-      "effects": { "flags": ["act2_wallet_stolen"] },
-      "sfx": ["crowd_gasp"],
+      "effects": {
+        "flags": [
+          "act2_wallet_stolen"
+        ]
+      },
+      "sfx": [
+        "crowd_gasp"
+      ],
       "lines": [
-        { "speaker": "Пассажир", "text": "Ты что... это же..." },
-        { "speaker": "Пассажирка", "text": "Держи вора!" },
-        { "speaker": "Саня", "text": "(выскакивает на платформу) Извините." }
+        {
+          "speaker": "Пассажир",
+          "text": "Ты что... это же..."
+        },
+        {
+          "speaker": "Пассажирка",
+          "text": "Держи вора!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "(выскакивает на платформу) Извините."
+        }
       ],
       "onEnd": null
     },
@@ -684,11 +1188,22 @@
       "id": "dlg_torpeda_boss",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "boss" },
+      "trigger": {
+        "type": "boss"
+      },
       "lines": [
-        { "speaker": "Перехватчик", "text": "Ну что, курьер. Добегался? Дальше — только через меня." },
-        { "speaker": "Саня", "text": "Значит, через тебя." },
-        { "speaker": "Перехватчик", "text": "Ты не дойдёшь до полуночи. Никто не доходит." }
+        {
+          "speaker": "Перехватчик",
+          "text": "Ну что, курьер. Добегался? Дальше — только через меня."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Значит, через тебя."
+        },
+        {
+          "speaker": "Перехватчик",
+          "text": "Ты не дойдёшь до полуночи. Никто не доходит."
+        }
       ],
       "onEnd": null
     },
@@ -696,10 +1211,20 @@
       "id": "dlg_torpeda_boss_after",
       "act": 2,
       "location": "Метро",
-      "effects": { "flags": ["act2_torpeda_boss_beaten"] },
+      "effects": {
+        "flags": [
+          "act2_torpeda_boss_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Перехватчик", "text": "(падая) Как... ты..." },
-        { "speaker": "Саня", "text": "Пешком. Как все." }
+        {
+          "speaker": "Перехватчик",
+          "text": "(падая) Как... ты..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Пешком. Как все."
+        }
       ],
       "onEnd": null
     },
@@ -707,32 +1232,52 @@
       "id": "dlg_act2_cordon",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "zone", "id": "PLATFORM_EXIT" },
+      "trigger": {
+        "type": "zone",
+        "id": "PLATFORM_EXIT"
+      },
       "requires": "heat >= 2",
       "lines": [
-        { "speaker": "Полицейский", "text": "Гражданин. Пройдёмте. На вас ориентировка." },
-        { "speaker": "Саня", "text": "За что?" },
-        { "speaker": "Полицейский", "text": "Разберёмся. Руки из карманов." }
+        {
+          "speaker": "Полицейский",
+          "text": "Гражданин. Пройдёмте. На вас ориентировка."
+        },
+        {
+          "speaker": "Саня",
+          "text": "За что?"
+        },
+        {
+          "speaker": "Полицейский",
+          "text": "Разберёмся. Руки из карманов."
+        }
       ],
       "choices": [
         {
           "id": "bribe_2",
           "text": "Дать взятку",
           "requires": "heat == 2",
-          "effects": { "money": -12000, "heat": -1 },
+          "effects": {
+            "money": -12000,
+            "heat": -1
+          },
           "next": "dlg_cordon_bribe"
         },
         {
           "id": "bribe_3",
           "text": "Дать взятку",
           "requires": "heat == 3",
-          "effects": { "money": -25000, "heat": -2 },
+          "effects": {
+            "money": -25000,
+            "heat": -2
+          },
           "next": "dlg_cordon_bribe"
         },
         {
           "id": "resist",
           "text": "Уйти силой",
-          "effects": { "heat": 1 },
+          "effects": {
+            "heat": 1
+          },
           "next": "dlg_cordon_resist"
         }
       ],
@@ -742,10 +1287,18 @@
       "id": "dlg_cordon_bribe",
       "act": 2,
       "location": "Метро",
-      "sfx": ["cash"],
+      "sfx": [
+        "cash"
+      ],
       "lines": [
-        { "speaker": "Полицейский", "text": "(прячет купюры) Иди. И не попадайся больше." },
-        { "speaker": "Саня", "text": "Не попадусь." }
+        {
+          "speaker": "Полицейский",
+          "text": "(прячет купюры) Иди. И не попадайся больше."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не попадусь."
+        }
       ],
       "onEnd": null
     },
@@ -754,8 +1307,14 @@
       "act": 2,
       "location": "Метро",
       "lines": [
-        { "speaker": "Полицейский", "text": "Стоять! Задержание!" },
-        { "speaker": "Саня", "text": "Извините, не могу." }
+        {
+          "speaker": "Полицейский",
+          "text": "Стоять! Задержание!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Извините, не могу."
+        }
       ],
       "onEnd": "combat_wave(\"police_squad\")"
     },
@@ -763,17 +1322,30 @@
       "id": "dlg_act2_exit",
       "act": 2,
       "location": "Метро",
-      "trigger": { "type": "zone", "id": "PLATFORM_EXIT" },
+      "trigger": {
+        "type": "zone",
+        "id": "PLATFORM_EXIT"
+      },
       "requires": "flag:act2_torpeda_boss_beaten",
-      "effects": { "flags": ["act2_done"] },
+      "effects": {
+        "flags": [
+          "act2_done"
+        ]
+      },
       "lines": [
         {
           "speaker": "Громкая связь",
           "text": "Станция «Арбатская». Осторожно, двери закрываются.",
           "sfx": "metro_announce"
         },
-        { "speaker": "Саня", "text": "Арбатская. Где этот посредник..." },
-        { "speaker": "Саня", "text": "(смотрит на часы) Двадцать три двадцать. Успеваю." }
+        {
+          "speaker": "Саня",
+          "text": "Арбатская. Где этот посредник..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(смотрит на часы) Двадцать три двадцать. Успеваю."
+        }
       ],
       "onEnd": "act_transition(3)"
     },
@@ -781,13 +1353,33 @@
       "id": "dlg_act3_arrival",
       "act": 3,
       "location": "Старый Арбат",
-      "trigger": { "type": "auto" },
-      "effects": { "flags": ["act3_started"] },
+      "trigger": {
+        "type": "auto"
+      },
+      "effects": {
+        "flags": [
+          "act3_started"
+        ]
+      },
       "lines": [
-        { "speaker": "Уличный музыкант", "text": "(поёт что-то неразборчивое про снег)", "sfx": "street_music" },
-        { "speaker": "Саня", "text": "(себе) Старый Арбат. Арка у Вахтангова. Посредник ждёт." },
-        { "speaker": "Телефон (СМС)", "text": "Арка у Вахтангова. Приходи один. И не опаздывай.", "sfx": "phone_sms" },
-        { "speaker": "Саня", "text": "Один. Как будто у меня есть выбор." }
+        {
+          "speaker": "Уличный музыкант",
+          "text": "(поёт что-то неразборчивое про снег)",
+          "sfx": "street_music"
+        },
+        {
+          "speaker": "Саня",
+          "text": "(себе) Старый Арбат. Арка у Вахтангова. Посредник ждёт."
+        },
+        {
+          "speaker": "Телефон (СМС)",
+          "text": "Арка у Вахтангова. Приходи один. И не опаздывай.",
+          "sfx": "phone_sms"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Один. Как будто у меня есть выбор."
+        }
       ],
       "onEnd": null
     },
@@ -795,23 +1387,43 @@
       "id": "dlg_child",
       "act": 3,
       "location": "Старый Арбат",
-      "trigger": { "type": "zone", "id": "CROWD" },
+      "trigger": {
+        "type": "zone",
+        "id": "CROWD"
+      },
       "lines": [
-        { "speaker": "Ребёнок", "text": "Дядя... а вы маму не видели? Она в красной шапке." },
-        { "speaker": "Саня", "text": "Не видел. Ты где её потерял?" },
-        { "speaker": "Ребёнок", "text": "У ёлки. Я за огоньками пошёл, а потом толпа..." }
+        {
+          "speaker": "Ребёнок",
+          "text": "Дядя... а вы маму не видели? Она в красной шапке."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не видел. Ты где её потерял?"
+        },
+        {
+          "speaker": "Ребёнок",
+          "text": "У ёлки. Я за огоньками пошёл, а потом толпа..."
+        }
       ],
       "choices": [
         {
           "id": "help",
           "text": "Помочь найти маму",
-          "effects": { "karma": 5, "timeDelta": -1, "flags": ["act3_child_helped"] },
+          "effects": {
+            "karma": 5,
+            "timeDelta": -1,
+            "flags": [
+              "act3_child_helped"
+            ]
+          },
           "next": "dlg_child_help"
         },
         {
           "id": "pass",
           "text": "Пройти мимо",
-          "effects": { "karma": -2 },
+          "effects": {
+            "karma": -2
+          },
           "next": "dlg_child_pass"
         }
       ],
@@ -821,11 +1433,22 @@
       "id": "dlg_child_help",
       "act": 3,
       "location": "Старый Арбат",
-      "sfx": ["crowd_relief"],
+      "sfx": [
+        "crowd_relief"
+      ],
       "lines": [
-        { "speaker": "Саня", "text": "Пошли. Руку не отпускай." },
-        { "speaker": "Мама", "text": "Спасибо вам! Я уже обыскалась!" },
-        { "speaker": "Саня", "text": "С наступающим. Смотрите за ним." }
+        {
+          "speaker": "Саня",
+          "text": "Пошли. Руку не отпускай."
+        },
+        {
+          "speaker": "Мама",
+          "text": "Спасибо вам! Я уже обыскалась!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "С наступающим. Смотрите за ним."
+        }
       ],
       "onEnd": null
     },
@@ -834,8 +1457,14 @@
       "act": 3,
       "location": "Старый Арбат",
       "lines": [
-        { "speaker": "Ребёнок", "text": "Дядя?.." },
-        { "speaker": "Саня", "text": "(себе) Прости. Мне очень надо успеть." }
+        {
+          "speaker": "Ребёнок",
+          "text": "Дядя?.."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(себе) Прости. Мне очень надо успеть."
+        }
       ],
       "onEnd": null
     },
@@ -843,11 +1472,22 @@
       "id": "dlg_bodyguard",
       "act": 3,
       "location": "Старый Арбат",
-      "trigger": { "type": "boss" },
+      "trigger": {
+        "type": "boss"
+      },
       "lines": [
-        { "speaker": "Телохранитель", "text": "Стоять. Дальше — только по приглашению." },
-        { "speaker": "Саня", "text": "Меня ждут." },
-        { "speaker": "Телохранитель", "text": "Ждут многих. Проходят не все." }
+        {
+          "speaker": "Телохранитель",
+          "text": "Стоять. Дальше — только по приглашению."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Меня ждут."
+        },
+        {
+          "speaker": "Телохранитель",
+          "text": "Ждут многих. Проходят не все."
+        }
       ],
       "onEnd": null
     },
@@ -855,10 +1495,20 @@
       "id": "dlg_bodyguard_after",
       "act": 3,
       "location": "Старый Арбат",
-      "effects": { "flags": ["act3_bodyguard_beaten"] },
+      "effects": {
+        "flags": [
+          "act3_bodyguard_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Телохранитель", "text": "(отходя) Проходи. Но ты пожалеешь." },
-        { "speaker": "Саня", "text": "Я уже." }
+        {
+          "speaker": "Телохранитель",
+          "text": "(отходя) Проходи. Но ты пожалеешь."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Я уже."
+        }
       ],
       "onEnd": "dlg_act3_aftermath"
     },
@@ -866,23 +1516,60 @@
       "id": "dlg_break",
       "act": 3,
       "location": "Старый Арбат",
-      "trigger": { "type": "cutscene" },
+      "trigger": {
+        "type": "cutscene"
+      },
       "lines": [
-        { "speaker": "Решала", "text": "А, это ты. Мир тесен." },
-        { "speaker": "Саня", "text": "Ты... Ты же из Бутово." },
-        { "speaker": "Решала", "text": "Был. Люди растут. Кто-то за ночь, кто-то за десять лет." },
-        { "speaker": "Решала", "text": "Ты тогда пакет взял. Умный был мальчик.", "requires": "flag:act1_alley_deal" },
-        { "speaker": "Решала", "text": "А тогда отказался, помнишь? Гордый. А теперь стоишь тут.", "requires": "not flag:act1_alley_deal" },
-        { "speaker": "Решала", "text": "Пакет тогда — тоже была проверка. Ты думал, это работа?" },
-        { "speaker": "Саня", "text": "А это была не работа?" },
-        { "speaker": "Решала", "text": "Работа — это когда платят. А это был тест." },
-        { "speaker": "Решала", "text": "Ну? Деньги. Все сюда." }
+        {
+          "speaker": "Решала",
+          "text": "А, это ты. Мир тесен."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Ты... Ты же из Бутово."
+        },
+        {
+          "speaker": "Решала",
+          "text": "Был. Люди растут. Кто-то за ночь, кто-то за десять лет."
+        },
+        {
+          "speaker": "Решала",
+          "text": "Ты тогда пакет взял. Умный был мальчик.",
+          "requires": "flag:act1_alley_deal"
+        },
+        {
+          "speaker": "Решала",
+          "text": "А тогда отказался, помнишь? Гордый. А теперь стоишь тут.",
+          "requires": "not flag:act1_alley_deal"
+        },
+        {
+          "speaker": "Решала",
+          "text": "Пакет тогда — тоже была проверка. Ты думал, это работа?"
+        },
+        {
+          "speaker": "Саня",
+          "text": "А это была не работа?"
+        },
+        {
+          "speaker": "Решала",
+          "text": "Работа — это когда платят. А это был тест."
+        },
+        {
+          "speaker": "Решала",
+          "text": "Ну? Деньги. Все сюда."
+        }
       ],
       "choices": [
         {
           "id": "give_money",
           "text": "Отдать деньги",
-          "effects": { "moneySet": 0, "moneyCounterBroken": true, "flags": ["act3_break"] },
+          "effects": {
+            "moneySet": 0,
+            "moneyCounterBroken": true,
+            "flags": [
+              "act3_break"
+            ]
+          },
           "next": "dlg_break_scene"
         }
       ],
@@ -893,17 +1580,54 @@
       "act": 3,
       "location": "Старый Арбат",
       "lines": [
-        { "speaker": "Решала", "text": "(пересчитывает) Сколько тут? Неважно. Всё равно мало." },
-        { "speaker": "Саня", "text": "Отпусти брата." },
-        { "speaker": "Решала", "text": "Я? Я никто. Такой же курьер, как ты. Только повыше." },
-        { "speaker": "Решала", "text": "Они там ставки делают: дойдёшь или сдохнешь. Ты не первый." },
-        { "speaker": "—", "text": "(бросает купюры в горящую урну)", "sfx": "fire_whoosh" },
-        { "speaker": "—", "text": "(кладёт под ноги разбитый телефон)", "sfx": "phone_crack" },
-        { "speaker": "—", "text": "(Саня поднимает телефон. Экран треснут, но голосовое ещё играет.)" },
-        { "speaker": "Саня", "text": "Тимур..." },
-        { "speaker": "Тимур (голос)", "text": "Не вези деньги, брат... Они тут ставки делают, дойдёшь ты или сдохнешь по дороге.", "voice": "break_message" },
-        { "speaker": "Тимур (голос)", "text": "Меня в полночь всё равно спишут.", "voice": "break_message" },
-        { "speaker": "Решала", "text": "(уходя) Удачи, курьер. Она тебе понадобится." }
+        {
+          "speaker": "Решала",
+          "text": "(пересчитывает) Сколько тут? Неважно. Всё равно мало."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Отпусти брата."
+        },
+        {
+          "speaker": "Решала",
+          "text": "Я? Я никто. Такой же курьер, как ты. Только повыше."
+        },
+        {
+          "speaker": "Решала",
+          "text": "Они там ставки делают: дойдёшь или сдохнешь. Ты не первый."
+        },
+        {
+          "speaker": "—",
+          "text": "(бросает купюры в горящую урну)",
+          "sfx": "fire_whoosh"
+        },
+        {
+          "speaker": "—",
+          "text": "(кладёт под ноги разбитый телефон)",
+          "sfx": "phone_crack"
+        },
+        {
+          "speaker": "—",
+          "text": "(Саня поднимает телефон. Экран треснут, но голосовое ещё играет.)"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Тимур..."
+        },
+        {
+          "speaker": "Тимур (голос)",
+          "text": "Не вези деньги, брат... Они тут ставки делают, дойдёшь ты или сдохнешь по дороге.",
+          "voice": "break_message"
+        },
+        {
+          "speaker": "Тимур (голос)",
+          "text": "Меня в полночь всё равно спишут.",
+          "voice": "break_message"
+        },
+        {
+          "speaker": "Решала",
+          "text": "(уходя) Удачи, курьер. Она тебе понадобится."
+        }
       ],
       "onEnd": null
     },
@@ -911,12 +1635,30 @@
       "id": "dlg_act3_aftermath",
       "act": 3,
       "location": "Старый Арбат",
-      "effects": { "flags": ["act3_done"], "unlock": "rage" },
+      "effects": {
+        "flags": [
+          "act3_done"
+        ],
+        "unlock": "rage"
+      },
       "lines": [
-        { "speaker": "—", "text": "(счётчик денег в HUD трескается и исчезает)" },
-        { "speaker": "Саня", "text": "(себе) Денег нет. Брата нет. Есть только время." },
-        { "speaker": "Саня", "text": "(сжимает кулаки) Значит, силой.", "sfx": "rage_heartbeat" },
-        { "speaker": "—", "text": "(на экране: режим «Ярость» — урон +25%)" }
+        {
+          "speaker": "—",
+          "text": "(счётчик денег в HUD трескается и исчезает)"
+        },
+        {
+          "speaker": "Саня",
+          "text": "(себе) Денег нет. Брата нет. Есть только время."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(сжимает кулаки) Значит, силой.",
+          "sfx": "rage_heartbeat"
+        },
+        {
+          "speaker": "—",
+          "text": "(на экране: режим «Ярость» — урон +25%)"
+        }
       ],
       "onEnd": "act_transition(4)"
     },
@@ -924,13 +1666,32 @@
       "id": "dlg_act4_arrival",
       "act": 4,
       "location": "Новый Арбат",
-      "trigger": { "type": "auto" },
-      "effects": { "flags": ["act4_started"] },
+      "trigger": {
+        "type": "auto"
+      },
+      "effects": {
+        "flags": [
+          "act4_started"
+        ]
+      },
       "lines": [
-        { "speaker": "Саня", "text": "(себе) Новый Арбат. До реки — рукой подать." },
-        { "speaker": "—", "text": "(мимо проносится чёрный внедорожник, обдаёт снегом)", "sfx": "suv_pass" },
-        { "speaker": "Саня", "text": "Только не под колёса." },
-        { "speaker": "Охранник", "text": "(издалека) Вон он! Уходит к реке!" }
+        {
+          "speaker": "Саня",
+          "text": "(себе) Новый Арбат. До реки — рукой подать."
+        },
+        {
+          "speaker": "—",
+          "text": "(мимо проносится чёрный внедорожник, обдаёт снегом)",
+          "sfx": "suv_pass"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Только не под колёса."
+        },
+        {
+          "speaker": "Охранник",
+          "text": "(издалека) Вон он! Уходит к реке!"
+        }
       ],
       "onEnd": "tutorial(\"route_switch\")"
     },
@@ -938,10 +1699,19 @@
       "id": "dlg_act4_guards",
       "act": 4,
       "location": "Новый Арбат",
-      "trigger": { "type": "zone", "id": "FIRST_WAVE" },
+      "trigger": {
+        "type": "zone",
+        "id": "FIRST_WAVE"
+      },
       "lines": [
-        { "speaker": "Охранник", "text": "Стоять! Дальше закрыто!" },
-        { "speaker": "Саня", "text": "Для кого закрыто, а для кого — нет." }
+        {
+          "speaker": "Охранник",
+          "text": "Стоять! Дальше закрыто!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Для кого закрыто, а для кого — нет."
+        }
       ],
       "onEnd": "combat_wave(\"club_guards_1\")"
     },
@@ -949,10 +1719,19 @@
       "id": "dlg_act4_route",
       "act": 4,
       "location": "Новый Арбат",
-      "trigger": { "type": "zone", "id": "ROUTE_SWITCH_1" },
+      "trigger": {
+        "type": "zone",
+        "id": "ROUTE_SWITCH_1"
+      },
       "lines": [
-        { "speaker": "Саня", "text": "(себе) Тротуар — тише, но тесно. Дорога — быстрее, но под колёса." },
-        { "speaker": "—", "text": "(на экране: разрыв в ограждении — можно перейти на проезжую часть)" }
+        {
+          "speaker": "Саня",
+          "text": "(себе) Тротуар — тише, но тесно. Дорога — быстрее, но под колёса."
+        },
+        {
+          "speaker": "—",
+          "text": "(на экране: разрыв в ограждении — можно перейти на проезжую часть)"
+        }
       ],
       "onEnd": "tutorial(\"route_switch\")"
     },
@@ -960,12 +1739,27 @@
       "id": "dlg_act4_boss",
       "act": 4,
       "location": "Новый Арбат",
-      "trigger": { "type": "boss" },
-      "effects": { "flags": ["act4_guards_beaten"] },
+      "trigger": {
+        "type": "boss"
+      },
+      "effects": {
+        "flags": [
+          "act4_guards_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Командир", "text": "(в мегафон из внедорожника) Дальше не пройдёшь, курьер. Река — не твоя остановка." },
-        { "speaker": "Саня", "text": "Мне не нужна река. Мне нужен Сити." },
-        { "speaker": "Командир", "text": "Ребята. Сломайте его." }
+        {
+          "speaker": "Командир",
+          "text": "(в мегафон из внедорожника) Дальше не пройдёшь, курьер. Река — не твоя остановка."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Мне не нужна река. Мне нужен Сити."
+        },
+        {
+          "speaker": "Командир",
+          "text": "Ребята. Сломайте его."
+        }
       ],
       "onEnd": null
     },
@@ -973,10 +1767,21 @@
       "id": "dlg_act4_suv",
       "act": 4,
       "location": "Новый Арбат",
-      "effects": { "flags": ["act4_suv_beaten"] },
+      "effects": {
+        "flags": [
+          "act4_suv_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Командир", "text": "(заводит двигатель) Ладно. По-другому.", "sfx": "engine_roar" },
-        { "speaker": "Саня", "text": "Давай. Я спешу." }
+        {
+          "speaker": "Командир",
+          "text": "(заводит двигатель) Ладно. По-другому.",
+          "sfx": "engine_roar"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Давай. Я спешу."
+        }
       ],
       "onEnd": "boss_phase_suv"
     },
@@ -984,13 +1789,34 @@
       "id": "dlg_act4_escape",
       "act": 4,
       "location": "Новый Арбат",
-      "effects": { "flags": ["act4_boss_escaped", "act4_done"] },
+      "effects": {
+        "flags": [
+          "act4_boss_escaped",
+          "act4_done"
+        ]
+      },
       "lines": [
-        { "speaker": "—", "text": "(внедорожник глохнет; командир выбирается и бежит к переулку)", "sfx": "car_stall" },
-        { "speaker": "Командир", "text": "(на бегу) Хозяин... Он тебя всё равно достанет!" },
-        { "speaker": "Саня", "text": "Пусть попробует." },
-        { "speaker": "—", "text": "(путь к реке открыт)" },
-        { "speaker": "Саня", "text": "Река. Сити видно. Осталось дойти." }
+        {
+          "speaker": "—",
+          "text": "(внедорожник глохнет; командир выбирается и бежит к переулку)",
+          "sfx": "car_stall"
+        },
+        {
+          "speaker": "Командир",
+          "text": "(на бегу) Хозяин... Он тебя всё равно достанет!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Пусть попробует."
+        },
+        {
+          "speaker": "—",
+          "text": "(путь к реке открыт)"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Река. Сити видно. Осталось дойти."
+        }
       ],
       "onEnd": "act_transition(5)"
     },
@@ -998,13 +1824,36 @@
       "id": "dlg_act5_arrival",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "auto" },
-      "effects": { "flags": ["act5_started"], "give": ["BANDAGE"] },
+      "trigger": {
+        "type": "auto"
+      },
+      "effects": {
+        "flags": [
+          "act5_started"
+        ],
+        "give": [
+          "BANDAGE"
+        ]
+      },
       "lines": [
-        { "speaker": "Саня", "text": "(себе) Набережная. Ветер с реки — как нож.", "sfx": "river_wind" },
-        { "speaker": "Саня", "text": "Сити видно. Всего-то перейти мост." },
-        { "speaker": "—", "text": "(вдали перекликаются рации охраны)", "sfx": "radio_chatter" },
-        { "speaker": "Саня", "text": "(себе) В сумке один бинт. На всякий случай." }
+        {
+          "speaker": "Саня",
+          "text": "(себе) Набережная. Ветер с реки — как нож.",
+          "sfx": "river_wind"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Сити видно. Всего-то перейти мост."
+        },
+        {
+          "speaker": "—",
+          "text": "(вдали перекликаются рации охраны)",
+          "sfx": "radio_chatter"
+        },
+        {
+          "speaker": "Саня",
+          "text": "(себе) В сумке один бинт. На всякий случай."
+        }
       ],
       "onEnd": null
     },
@@ -1012,11 +1861,23 @@
       "id": "dlg_act5_wave1",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "zone", "id": "EMBANKMENT_1" },
+      "trigger": {
+        "type": "zone",
+        "id": "EMBANKMENT_1"
+      },
       "lines": [
-        { "speaker": "Охранник", "text": "Стой! Набережная закрыта!" },
-        { "speaker": "Саня", "text": "Мне туда." },
-        { "speaker": "Охранник", "text": "Взять его!" }
+        {
+          "speaker": "Охранник",
+          "text": "Стой! Набережная закрыта!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Мне туда."
+        },
+        {
+          "speaker": "Охранник",
+          "text": "Взять его!"
+        }
       ],
       "onEnd": "combat_wave(\"embankment_guards_1\")"
     },
@@ -1024,26 +1885,58 @@
       "id": "dlg_act5_injured",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "zone", "id": "INJURED_MAN" },
+      "trigger": {
+        "type": "zone",
+        "id": "INJURED_MAN"
+      },
       "lines": [
-        { "speaker": "Раненый", "text": "Эй... курьер... помоги... рука..." },
-        { "speaker": "Саня", "text": "Ты как на льду оказался?" },
-        { "speaker": "Раненый", "text": "Поскользнулся. До моста... не дойду." },
-        { "speaker": "Саня", "text": "(себе) Один бинт. Себе — или ему." }
+        {
+          "speaker": "Раненый",
+          "text": "Эй... курьер... помоги... рука..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Ты как на льду оказался?"
+        },
+        {
+          "speaker": "Раненый",
+          "text": "Поскользнулся. До моста... не дойду."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(себе) Один бинт. Себе — или ему."
+        }
       ],
       "choices": [
         {
           "id": "self",
           "text": "Перевязать себя",
           "requires": "has:BANDAGE",
-          "effects": { "take": ["BANDAGE"], "hp": 20, "flags": ["act5_bandage_self"] },
+          "effects": {
+            "take": [
+              "BANDAGE"
+            ],
+            "hp": 20,
+            "flags": [
+              "act5_bandage_self"
+            ]
+          },
           "next": "dlg_act5_self"
         },
         {
           "id": "help",
           "text": "Перевязать раненого",
           "requires": "has:BANDAGE",
-          "effects": { "take": ["BANDAGE"], "karma": 5, "timeDelta": -1, "flags": ["act5_injured_helped"] },
+          "effects": {
+            "take": [
+              "BANDAGE"
+            ],
+            "karma": 5,
+            "timeDelta": -1,
+            "flags": [
+              "act5_injured_helped"
+            ]
+          },
           "next": "dlg_act5_help"
         }
       ],
@@ -1054,8 +1947,14 @@
       "act": 5,
       "location": "Набережная",
       "lines": [
-        { "speaker": "Саня", "text": "(перевязывает костяшки) Держись, дядя. Я вызову помощь, как смогу." },
-        { "speaker": "Раненый", "text": "Эх... иди уже." }
+        {
+          "speaker": "Саня",
+          "text": "(перевязывает костяшки) Держись, дядя. Я вызову помощь, как смогу."
+        },
+        {
+          "speaker": "Раненый",
+          "text": "Эх... иди уже."
+        }
       ],
       "onEnd": null
     },
@@ -1063,11 +1962,24 @@
       "id": "dlg_act5_help",
       "act": 5,
       "location": "Набережная",
-      "effects": { "give": ["act5_gate_key"] },
+      "effects": {
+        "give": [
+          "act5_gate_key"
+        ]
+      },
       "lines": [
-        { "speaker": "Раненый", "text": "Спасибо... Я в сервисной службе Сити работаю. Вот ключ от ворот у моста." },
-        { "speaker": "Саня", "text": "Там охраны меньше?" },
-        { "speaker": "Раненый", "text": "Там её нет. Иди, курьер." }
+        {
+          "speaker": "Раненый",
+          "text": "Спасибо... Я в сервисной службе Сити работаю. Вот ключ от ворот у моста."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Там охраны меньше?"
+        },
+        {
+          "speaker": "Раненый",
+          "text": "Там её нет. Иди, курьер."
+        }
       ],
       "onEnd": null
     },
@@ -1075,13 +1987,30 @@
       "id": "dlg_act5_wave2_gate",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "zone", "id": "EMBANKMENT_2" },
+      "trigger": {
+        "type": "zone",
+        "id": "EMBANKMENT_2"
+      },
       "requires": "has:act5_gate_key",
-      "effects": { "flags": ["act5_gate_used"] },
+      "effects": {
+        "flags": [
+          "act5_gate_used"
+        ]
+      },
       "lines": [
-        { "speaker": "Саня", "text": "Сервисные ворота. Ключ от мужика с льда." },
-        { "speaker": "—", "text": "(замок щёлкает, ворота открываются)", "sfx": "gate_open" },
-        { "speaker": "Саня", "text": "Работает. Спасибо, мужик." }
+        {
+          "speaker": "Саня",
+          "text": "Сервисные ворота. Ключ от мужика с льда."
+        },
+        {
+          "speaker": "—",
+          "text": "(замок щёлкает, ворота открываются)",
+          "sfx": "gate_open"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Работает. Спасибо, мужик."
+        }
       ],
       "onEnd": null
     },
@@ -1089,11 +2018,20 @@
       "id": "dlg_act5_wave2_fight",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "zone", "id": "EMBANKMENT_2" },
+      "trigger": {
+        "type": "zone",
+        "id": "EMBANKMENT_2"
+      },
       "requires": "not has:act5_gate_key",
       "lines": [
-        { "speaker": "Охранник", "text": "Стоять! Опять ты?" },
-        { "speaker": "Саня", "text": "Опять я." }
+        {
+          "speaker": "Охранник",
+          "text": "Стоять! Опять ты?"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Опять я."
+        }
       ],
       "onEnd": "combat_wave(\"embankment_guards_2\")"
     },
@@ -1101,10 +2039,19 @@
       "id": "dlg_act5_wave3",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "zone", "id": "EMBANKMENT_3" },
+      "trigger": {
+        "type": "zone",
+        "id": "EMBANKMENT_3"
+      },
       "lines": [
-        { "speaker": "Охранник", "text": "Последний рубеж, курьер. Дальше — только по пропуску." },
-        { "speaker": "Саня", "text": "Пропуск у меня в кулаке." }
+        {
+          "speaker": "Охранник",
+          "text": "Последний рубеж, курьер. Дальше — только по пропуску."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Пропуск у меня в кулаке."
+        }
       ],
       "onEnd": "combat_wave(\"embankment_guards_3\")"
     },
@@ -1112,11 +2059,22 @@
       "id": "dlg_act5_boss",
       "act": 5,
       "location": "Набережная",
-      "trigger": { "type": "boss" },
+      "trigger": {
+        "type": "boss"
+      },
       "lines": [
-        { "speaker": "Глава охраны", "text": "Дальше — частная территория. Положи короб и уходи." },
-        { "speaker": "Саня", "text": "Не могу." },
-        { "speaker": "Глава охраны", "text": "Тогда я тебя остановлю. Это моя работа." }
+        {
+          "speaker": "Глава охраны",
+          "text": "Дальше — частная территория. Положи короб и уходи."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Не могу."
+        },
+        {
+          "speaker": "Глава охраны",
+          "text": "Тогда я тебя остановлю. Это моя работа."
+        }
       ],
       "onEnd": null
     },
@@ -1124,10 +2082,20 @@
       "id": "dlg_act5_boss_after",
       "act": 5,
       "location": "Набережная",
-      "effects": { "flags": ["act5_boss_beaten"] },
+      "effects": {
+        "flags": [
+          "act5_boss_beaten"
+        ]
+      },
       "lines": [
-        { "speaker": "Глава охраны", "text": "(опускаясь на колено) Иди... Но наверху тебя уже ждут." },
-        { "speaker": "Саня", "text": "Я знаю." }
+        {
+          "speaker": "Глава охраны",
+          "text": "(опускаясь на колено) Иди... Но наверху тебя уже ждут."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Я знаю."
+        }
       ],
       "onEnd": "dlg_act5_after"
     },
@@ -1135,11 +2103,25 @@
       "id": "dlg_act5_after",
       "act": 5,
       "location": "Набережная",
-      "effects": { "flags": ["act5_done"] },
+      "effects": {
+        "flags": [
+          "act5_done"
+        ]
+      },
       "lines": [
-        { "speaker": "Саня", "text": "Мост. Сити. Лифт на 85-й." },
-        { "speaker": "Саня", "text": "(смотрит на часы) Двадцать три пятьдесят пять. Пять минут." },
-        { "speaker": "—", "text": "(впереди вспыхивают прожекторы у башен)", "sfx": "alarm_far" }
+        {
+          "speaker": "Саня",
+          "text": "Мост. Сити. Лифт на 85-й."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(смотрит на часы) Двадцать три пятьдесят пять. Пять минут."
+        },
+        {
+          "speaker": "—",
+          "text": "(впереди вспыхивают прожекторы у башен)",
+          "sfx": "alarm_far"
+        }
       ],
       "onEnd": "act_transition(6)"
     },
@@ -1147,14 +2129,37 @@
       "id": "dlg_act6_arrival",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "auto" },
-      "effects": { "flags": ["act6_started"] },
+      "trigger": {
+        "type": "auto"
+      },
+      "effects": {
+        "flags": [
+          "act6_started"
+        ]
+      },
       "lines": [
-        { "speaker": "Саня", "text": "(себе) 85-й. Пентхаус. Тимур где-то здесь.", "sfx": "elevator_ding" },
-        { "speaker": "—", "text": "(в зале паника, звон разбитого стекла)", "sfx": "glass_break" },
-        { "speaker": "Гость", "text": "Там... там этот псих... он смеётся!" },
-        { "speaker": "Саня", "text": "Где мой брат?" },
-        { "speaker": "Гость", "text": "Не знаю! Он сказал... всё по правилам!" }
+        {
+          "speaker": "Саня",
+          "text": "(себе) 85-й. Пентхаус. Тимур где-то здесь.",
+          "sfx": "elevator_ding"
+        },
+        {
+          "speaker": "—",
+          "text": "(в зале паника, звон разбитого стекла)",
+          "sfx": "glass_break"
+        },
+        {
+          "speaker": "Гость",
+          "text": "Там... там этот псих... он смеётся!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Где мой брат?"
+        },
+        {
+          "speaker": "Гость",
+          "text": "Не знаю! Он сказал... всё по правилам!"
+        }
       ],
       "onEnd": null
     },
@@ -1162,19 +2167,38 @@
       "id": "dlg_act6_guest",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "zone", "id": "ELEVATOR_DOORS" },
+      "trigger": {
+        "type": "zone",
+        "id": "ELEVATOR_DOORS"
+      },
       "lines": [
-        { "speaker": "Гость", "text": "Дверь... заклинило... помоги!" },
-        { "speaker": "Саня", "text": "Держись." }
+        {
+          "speaker": "Гость",
+          "text": "Дверь... заклинило... помоги!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Держись."
+        }
       ],
       "choices": [
         {
           "id": "help",
           "text": "Помочь выбраться",
-          "effects": { "karma": 5, "timeDelta": -1, "flags": ["act6_guest_helped"] },
+          "effects": {
+            "karma": 5,
+            "timeDelta": -1,
+            "flags": [
+              "act6_guest_helped"
+            ]
+          },
           "next": "dlg_act6_guest_help"
         },
-        { "id": "push", "text": "Оттолкнуть и бежать", "next": "dlg_act6_guest_push" }
+        {
+          "id": "push",
+          "text": "Оттолкнуть и бежать",
+          "next": "dlg_act6_guest_push"
+        }
       ],
       "onEnd": null
     },
@@ -1183,8 +2207,14 @@
       "act": 6,
       "location": "Москва-Сити",
       "lines": [
-        { "speaker": "Гость", "text": "Спасибо! За баром служебная дверь — там быстрее!" },
-        { "speaker": "Саня", "text": "Спасибо. Беги отсюда." }
+        {
+          "speaker": "Гость",
+          "text": "Спасибо! За баром служебная дверь — там быстрее!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Спасибо. Беги отсюда."
+        }
       ],
       "onEnd": null
     },
@@ -1193,8 +2223,14 @@
       "act": 6,
       "location": "Москва-Сити",
       "lines": [
-        { "speaker": "Гость", "text": "Эй!.." },
-        { "speaker": "Саня", "text": "(уже в зале) Извини." }
+        {
+          "speaker": "Гость",
+          "text": "Эй!.."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(уже в зале) Извини."
+        }
       ],
       "onEnd": null
     },
@@ -1202,12 +2238,26 @@
       "id": "dlg_act6_boss",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "boss" },
+      "trigger": {
+        "type": "boss"
+      },
       "lines": [
-        { "speaker": "Бергман", "text": "Наконец-то. Я думал, ты не придёшь." },
-        { "speaker": "Саня", "text": "Где Тимур?" },
-        { "speaker": "Бергман", "text": "Здесь. Целый и невредимый. Пока." },
-        { "speaker": "Бергман", "text": "(кивает охране) Мальчики, развлеките гостя." }
+        {
+          "speaker": "Бергман",
+          "text": "Наконец-то. Я думал, ты не придёшь."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Где Тимур?"
+        },
+        {
+          "speaker": "Бергман",
+          "text": "Здесь. Целый и невредимый. Пока."
+        },
+        {
+          "speaker": "Бергман",
+          "text": "(кивает охране) Мальчики, развлеките гостя."
+        }
       ],
       "onEnd": null
     },
@@ -1215,15 +2265,41 @@
       "id": "dlg_act6_timur",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "cutscene" },
-      "effects": { "flags": ["act6_timur_free", "act6_timur_helps"] },
+      "trigger": {
+        "type": "cutscene"
+      },
+      "effects": {
+        "flags": [
+          "act6_timur_free",
+          "act6_timur_helps"
+        ]
+      },
       "lines": [
-        { "speaker": "—", "text": "(Тимур срывается с места и бьёт охранника подносом)", "sfx": "tray_clang" },
-        { "speaker": "Тимур", "text": "Саня!" },
-        { "speaker": "Саня", "text": "Тимур!" },
-        { "speaker": "Тимур", "text": "Я в порядке! Я его задержу!" },
-        { "speaker": "Бергман", "text": "Мальчик... ты испортил мне вечер." },
-        { "speaker": "Тимур", "text": "Это ты испортил нам жизнь!" }
+        {
+          "speaker": "—",
+          "text": "(Тимур срывается с места и бьёт охранника подносом)",
+          "sfx": "tray_clang"
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Саня!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Тимур!"
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Я в порядке! Я его задержу!"
+        },
+        {
+          "speaker": "Бергман",
+          "text": "Мальчик... ты испортил мне вечер."
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Это ты испортил нам жизнь!"
+        }
       ],
       "onEnd": null
     },
@@ -1231,10 +2307,20 @@
       "id": "dlg_act6_phase2",
       "act": 6,
       "location": "Москва-Сити",
-      "effects": { "flags": ["act6_phase2"] },
+      "effects": {
+        "flags": [
+          "act6_phase2"
+        ]
+      },
       "lines": [
-        { "speaker": "Бергман", "text": "(снимает пиджак) Хорошо. По-взрослому." },
-        { "speaker": "Саня", "text": "Давно пора." }
+        {
+          "speaker": "Бергман",
+          "text": "(снимает пиджак) Хорошо. По-взрослому."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Давно пора."
+        }
       ],
       "onEnd": null
     },
@@ -1242,23 +2328,74 @@
       "id": "dlg_act6_escape",
       "act": 6,
       "location": "Москва-Сити",
-      "effects": { "flags": ["act6_boss_escaped", "act6_done"] },
+      "effects": {
+        "flags": [
+          "act6_boss_escaped",
+          "act6_done"
+        ]
+      },
       "lines": [
-        { "speaker": "Бергман", "text": "(на краю террасы) Поздравляю, курьер. Ты дошёл." },
-        { "speaker": "Саня", "text": "Отпусти брата." },
-        { "speaker": "Бергман", "text": "Он свободен. Он был свободен с самого начала. Мне нужен был не он." },
-        { "speaker": "Саня", "text": "Тогда кто?" },
-        { "speaker": "Бергман", "text": "Ты. И ты пришёл. Спасибо за вечер." },
-        { "speaker": "Саня", "text": "Это была ставка?" },
-        { "speaker": "Бергман", "text": "Конечно. Мои гости ставили: дойдёшь или сломаешься. Кто-то выиграл." },
-        { "speaker": "Саня", "text": "А если бы я не дошёл?" },
-        { "speaker": "Бергман", "text": "Выиграли бы другие. Город большой." },
-        { "speaker": "—", "text": "(шум вертолёта, Бергман поднимается в воздух)", "sfx": "helicopter" },
-        { "speaker": "Саня", "text": "Стой!" },
-        { "speaker": "Бергман", "text": "(из кабины) С Новым годом, курьер." },
-        { "speaker": "—", "text": "(вертолёт уходит в небо)" },
-        { "speaker": "Тимур", "text": "Саня..." },
-        { "speaker": "Саня", "text": "Я здесь, братишка." }
+        {
+          "speaker": "Бергман",
+          "text": "(на краю террасы) Поздравляю, курьер. Ты дошёл."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Отпусти брата."
+        },
+        {
+          "speaker": "Бергман",
+          "text": "Он свободен. Он был свободен с самого начала. Мне нужен был не он."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Тогда кто?"
+        },
+        {
+          "speaker": "Бергман",
+          "text": "Ты. И ты пришёл. Спасибо за вечер."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Это была ставка?"
+        },
+        {
+          "speaker": "Бергман",
+          "text": "Конечно. Мои гости ставили: дойдёшь или сломаешься. Кто-то выиграл."
+        },
+        {
+          "speaker": "Саня",
+          "text": "А если бы я не дошёл?"
+        },
+        {
+          "speaker": "Бергман",
+          "text": "Выиграли бы другие. Город большой."
+        },
+        {
+          "speaker": "—",
+          "text": "(шум вертолёта, Бергман поднимается в воздух)",
+          "sfx": "helicopter"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Стой!"
+        },
+        {
+          "speaker": "Бергман",
+          "text": "(из кабины) С Новым годом, курьер."
+        },
+        {
+          "speaker": "—",
+          "text": "(вертолёт уходит в небо)"
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Саня..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Я здесь, братишка."
+        }
       ],
       "onEnd": "ending_branch"
     },
@@ -1266,20 +2403,61 @@
       "id": "dlg_ending_light",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "cutscene" },
+      "trigger": {
+        "type": "cutscene"
+      },
       "requires": "karma >= 20",
-      "effects": { "flags": ["light_ending"] },
+      "effects": {
+        "flags": [
+          "light_ending"
+        ]
+      },
       "lines": [
-        { "speaker": "—", "text": "(за окнами гремят залпы салюта)", "sfx": "fireworks" },
-        { "speaker": "Тимур", "text": "Ты правда пришёл." },
-        { "speaker": "Саня", "text": "Я же сказал. До полуночи." },
-        { "speaker": "Саня", "text": "(достаёт командирские часы отца) Держи. Это тебе.", "requires": "flag:act1_watch_kept" },
-        { "speaker": "Тимур", "text": "Это же... папины.", "requires": "flag:act1_watch_kept" },
-        { "speaker": "Саня", "text": "Теперь твои.", "requires": "flag:act1_watch_kept" },
-        { "speaker": "Саня", "text": "(кладёт руку на плечо брату) Часы я не сохранил. Но тебя сохранил.", "requires": "not flag:act1_watch_kept" },
-        { "speaker": "Саня", "text": "С Новым годом, братишка." },
-        { "speaker": "Тимур", "text": "С Новым годом, Сань." },
-        { "speaker": "—", "text": "(город внизу празднует; впереди — новая жизнь)" }
+        {
+          "speaker": "—",
+          "text": "(за окнами гремят залпы салюта)",
+          "sfx": "fireworks"
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Ты правда пришёл."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Я же сказал. До полуночи."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(достаёт командирские часы отца) Держи. Это тебе.",
+          "requires": "flag:act1_watch_kept"
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Это же... папины.",
+          "requires": "flag:act1_watch_kept"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Теперь твои.",
+          "requires": "flag:act1_watch_kept"
+        },
+        {
+          "speaker": "Саня",
+          "text": "(кладёт руку на плечо брату) Часы я не сохранил. Но тебя сохранил.",
+          "requires": "not flag:act1_watch_kept"
+        },
+        {
+          "speaker": "Саня",
+          "text": "С Новым годом, братишка."
+        },
+        {
+          "speaker": "Тимур",
+          "text": "С Новым годом, Сань."
+        },
+        {
+          "speaker": "—",
+          "text": "(город внизу празднует; впереди — новая жизнь)"
+        }
       ],
       "onEnd": "ending_screen"
     },
@@ -1287,13 +2465,32 @@
       "id": "dlg_ending_neutral",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "cutscene" },
-      "effects": { "flags": ["neutral_ending"] },
+      "trigger": {
+        "type": "cutscene"
+      },
+      "effects": {
+        "flags": [
+          "neutral_ending"
+        ]
+      },
       "lines": [
-        { "speaker": "Тимур", "text": "Саня..." },
-        { "speaker": "Саня", "text": "Молчи. Просто молчи." },
-        { "speaker": "—", "text": "(тяжёлое молчаливое объятие на ветру)", "sfx": "fireworks_far" },
-        { "speaker": "—", "text": "(Они выжили. Завтра им придётся уехать из города.)" }
+        {
+          "speaker": "Тимур",
+          "text": "Саня..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Молчи. Просто молчи."
+        },
+        {
+          "speaker": "—",
+          "text": "(тяжёлое молчаливое объятие на ветру)",
+          "sfx": "fireworks_far"
+        },
+        {
+          "speaker": "—",
+          "text": "(Они выжили. Завтра им придётся уехать из города.)"
+        }
       ],
       "onEnd": "ending_screen"
     },
@@ -1301,20 +2498,127 @@
       "id": "dlg_ending_dark",
       "act": 6,
       "location": "Москва-Сити",
-      "trigger": { "type": "cutscene" },
+      "trigger": {
+        "type": "cutscene"
+      },
       "requires": "karma <= -20",
-      "effects": { "flags": ["dark_ending"] },
+      "effects": {
+        "flags": [
+          "dark_ending"
+        ]
+      },
       "lines": [
-        { "speaker": "—", "text": "(внизу, у подножия башни, вспыхивают красно-синие огни)", "sfx": "police_sirens" },
-        { "speaker": "Тимур", "text": "Саня, там... внизу..." },
-        { "speaker": "Саня", "text": "Я знаю." },
-        { "speaker": "Саня", "text": "Беги. Дальше я сам." },
-        { "speaker": "Тимур", "text": "Нет!" },
-        { "speaker": "Саня", "text": "Беги, я сказал." },
-        { "speaker": "—", "text": "(Тимур уходит через чёрный ход; Саня остаётся)" },
-        { "speaker": "—", "text": "(Салют. Красно-синие огни. Новый год.)" }
+        {
+          "speaker": "—",
+          "text": "(внизу, у подножия башни, вспыхивают красно-синие огни)",
+          "sfx": "police_sirens"
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Саня, там... внизу..."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Я знаю."
+        },
+        {
+          "speaker": "Саня",
+          "text": "Беги. Дальше я сам."
+        },
+        {
+          "speaker": "Тимур",
+          "text": "Нет!"
+        },
+        {
+          "speaker": "Саня",
+          "text": "Беги, я сказал."
+        },
+        {
+          "speaker": "—",
+          "text": "(Тимур уходит через чёрный ход; Саня остаётся)"
+        },
+        {
+          "speaker": "—",
+          "text": "(Салют. Красно-синие огни. Новый год.)"
+        }
       ],
       "onEnd": "ending_screen"
+    },
+    {
+      "id": "dlg_food_kiosk",
+      "act": 0,
+      "location": "Ларёк",
+      "lines": [
+        {
+          "speaker": "Продавец",
+          "text": "Чай, самса, кофе. Согрейся, брат. И билетик счастливый бери."
+        }
+      ],
+      "choices": [
+        {
+          "id": "tea",
+          "text": "Чай + самса — 200 ₽",
+          "effects": {
+            "money": -200,
+            "hp": 45,
+            "hunger": 55
+          }
+        },
+        {
+          "id": "lottery",
+          "text": "Лотерейный билет — 500 ₽",
+          "effects": {
+            "money": -500
+          },
+          "next": "dlg_lottery"
+        },
+        {
+          "id": "decline",
+          "text": "Ничего не надо"
+        }
+      ],
+      "onEnd": null
+    },
+    {
+      "id": "dlg_lottery",
+      "act": 0,
+      "location": "Ларёк",
+      "lines": [
+        {
+          "speaker": "Продавец",
+          "text": "Сотри покрытие... Ну, с богом."
+        }
+      ],
+      "choices": [],
+      "onEnd": "lottery_draw"
+    },
+    {
+      "id": "dlg_lottery_win",
+      "act": 0,
+      "location": "Ларёк",
+      "lines": [
+        {
+          "speaker": "Продавец",
+          "text": "Ты... ты выиграл. ПЯТЬ МИЛЛИОНОВ."
+        },
+        {
+          "speaker": "Саня",
+          "text": "(сердце ёкает) Долг брата..."
+        }
+      ],
+      "onEnd": null
+    },
+    {
+      "id": "dlg_lottery_lose",
+      "act": 0,
+      "location": "Ларёк",
+      "lines": [
+        {
+          "speaker": "Продавец",
+          "text": "Пусто. Повезёт в другой раз."
+        }
+      ],
+      "onEnd": null
     }
   ]
 }

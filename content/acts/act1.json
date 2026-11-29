@@ -75,6 +75,12 @@
       "id": "METRO_ENTRANCE",
       "x": 5625,
       "y": 108
+    },
+    {
+      "id": "FOOD_KIOSK_0",
+      "x": 2900,
+      "dialogId": "dlg_food_kiosk",
+      "y": 108
     }
   ],
   "waves": [

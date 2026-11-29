@@ -167,7 +167,7 @@ describe('Прогрессия: каждый акт проходим от ста
   });
 
   it('все onEnd-хуки обрабатываются рантаймом (whitelist main.runOnEnd)', () => {
-    const SIMPLE = new Set(['heat_ping', 'ending_branch', 'ending_screen', 'spawn_police_patrol', 'boss_phase_suv']);
+    const SIMPLE = new Set(['heat_ping', 'ending_branch', 'ending_screen', 'spawn_police_patrol', 'boss_phase_suv', 'lottery_draw']);
     const WAVES = new Set(['police_squad', 'club_guards_1', 'embankment_guards_1', 'embankment_guards_2', 'embankment_guards_3']);
     const TUTORIALS = new Set(['move', 'interact', 'combat', 'hunger', 'transport', 'route_switch']);
     const ids = new Set(DIALOGS.dialogs.map((d) => d.id));

@@ -60,6 +60,18 @@
       "x": 2400,
       "dialogId": "dlg_act0_order3",
       "y": 108
+    },
+    {
+      "id": "FOOD_KIOSK_0",
+      "x": 1000,
+      "dialogId": "dlg_food_kiosk",
+      "y": 108
+    },
+    {
+      "id": "FOOD_KIOSK_1",
+      "x": 2100,
+      "dialogId": "dlg_food_kiosk",
+      "y": 108
     }
   ],
   "waves": [

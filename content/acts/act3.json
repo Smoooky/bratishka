@@ -35,6 +35,12 @@
       "id": "YARD_STASH",
       "x": 920,
       "y": 108
+    },
+    {
+      "id": "FOOD_KIOSK_0",
+      "x": 1500,
+      "dialogId": "dlg_food_kiosk",
+      "y": 108
     }
   ],
   "waves": [

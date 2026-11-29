@@ -709,14 +709,44 @@ function busStop(ctx: CanvasRenderingContext2D, sx: number, w: number): void {
   rect(ctx, sx + Math.floor(w / 2) + 4, HORIZON - 2, 1, 2, '#3a2a18');
 }
 
-/** Передний план: невысокие ларьки/магазины/остановки (высокие дома — в среднем слое). */
+/** Небольшой дом (2 этажа): подъезд + окна + номер дома. */
+function smallBuilding(ctx: CanvasRenderingContext2D, sx: number, w: number, pal: ActPalette, seed: number): void {
+  const h = 44;
+  rect(ctx, sx, HORIZON - h, w, h, pal.near[2]); // корпус
+  rect(ctx, sx, HORIZON - h, w, 2, '#8a6a40'); // карниз
+  rect(ctx, sx, HORIZON - h, w, 1, C.snowGround); // снег
+  // номер дома
+  const num = 1 + Math.floor(hash(seed * 3 + 1) * 98);
+  rect(ctx, sx + 4, HORIZON - h + 4, 9, 6, '#3a2a20');
+  sign(ctx, sx + 5, HORIZON - h + 5, String(num), '#dfe6e9', 5);
+  // окна двух этажей
+  const cols = 2 + Math.floor(hash(seed + 7) * 2); // 2..3
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < cols; c++) {
+      const lx = sx + 6 + c * ((w - 12) / cols);
+      const ly = HORIZON - h + 14 + r * 15;
+      const lit = hash(seed * 11 + r * 5 + c);
+      rect(ctx, lx, ly, 7, 9, '#0a0e18');
+      rect(ctx, lx + 1, ly + 1, 5, 7, lit < 0.4 ? pal.windowLit : pal.windowDim);
+    }
+  }
+  // подъезд
+  rect(ctx, sx + w - 13, HORIZON - 12, 9, 12, '#0a0e18');
+  rect(ctx, sx + w - 12, HORIZON - 11, 7, 11, '#241a10');
+  rect(ctx, sx + w - 7, HORIZON - 6, 1, 1, pal.warm); // ручка
+  rect(ctx, sx + w - 15, HORIZON - 15, 13, 3, '#3a2a20'); // козырёк
+}
+
+/** Передний план: невысокие ларьки/магазины/остановки + небольшие дома. */
 function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act: number): void {
   const pal = actPalette(act);
-  const w = 28 + Math.floor(hash(wx + 5) * 18); // 28..46
-  const kind = Math.floor(hash(wx * 7 + 3) * 3);
-  if (kind === 0) kiosk(ctx, sx, w, pal);
-  else if (kind === 1) shopFront(ctx, sx, w, pal);
-  else busStop(ctx, sx, w);
+  const w = 30 + Math.floor(hash(wx + 5) * 16); // 30..46
+  const r = hash(wx * 7 + 3);
+  // меньше ларьков: ~40% небольшие дома, остальное — магазины/остановки/ларьки
+  if (r < 0.4) smallBuilding(ctx, sx, w, pal, wx);
+  else if (r < 0.68) shopFront(ctx, sx, w, pal);
+  else if (r < 0.86) busStop(ctx, sx, w);
+  else kiosk(ctx, sx, w, pal);
 }
 
 /** Сплошная уличная стена между лэндмарками (только уличные акты). */
@@ -884,20 +914,21 @@ function planter(ctx: CanvasRenderingContext2D, x: number, y: number): void {
 
 /** Голое зимнее дерево (полоса между домами и дорогой). */
 function streetTree(ctx: CanvasRenderingContext2D, x: number, baseY: number, seed: number): void {
-  const h = 24 + Math.floor(hash(seed) * 14); // 24..38
-  const trunkH = Math.floor(h * 0.42);
-  rect(ctx, x - 1, baseY - trunkH, 2, trunkH, '#141a28'); // ствол
-  let cy = baseY - trunkH;
-  let spread = 3;
-  while (cy > baseY - h) {
-    rect(ctx, x - spread, cy, spread * 2, 1, '#141a28'); // ярус ветвей
-    if (hash(seed + cy) < 0.5) rect(ctx, x - spread, cy - 4, 1, 4, '#141a28');
-    if (hash(seed + cy + 1) < 0.5) rect(ctx, x + spread - 1, cy - 4, 1, 4, '#141a28');
-    cy -= 4;
-    spread += 1;
+  const h = 26 + Math.floor(hash(seed) * 14); // 26..40 — узнаваемая ёлка
+  rect(ctx, x - 1, baseY - 4, 2, 4, '#5a3f20'); // ствол
+  // ярусы хвои сужаются кверху
+  let w = 16;
+  let ty = baseY - 5;
+  while (ty > baseY - h && w >= 2) {
+    const lh = 6;
+    rect(ctx, x - Math.floor(w / 2), ty - lh, w, lh, '#16202e'); // ярус
+    rect(ctx, x - Math.floor(w / 2), ty - lh, w, 1, C.snowGround); // снег на ярусе
+    if (hash(seed + ty) < 0.5) rect(ctx, x - Math.floor(w / 2) + 2, ty - lh + 2, 1, 1, '#ffd166'); // редкий огонёк
+    w -= 4;
+    ty -= lh;
   }
-  // снежные шапки на ветвях
-  rect(ctx, x - spread + 1, cy + 2, (spread - 1) * 2, 1, C.snowGround);
+  rect(ctx, x - 1, baseY - h, 2, 2, '#16202e'); // макушка
+  rect(ctx, x - 2, baseY - h, 4, 1, C.snowGround);
 }
 
 /**
@@ -999,6 +1030,20 @@ export function drawInteractable(
     if (active) marker(ctx, sx, y, time);
     return;
   }
+  // ларёк с едой/напитками (можно купить еду и лотерейный билет)
+  if (/FOOD_KIOSK/.test(id)) {
+    rect(ctx, sx - 14, y - 22, 28, 22, '#3a2a20'); // корпус
+    rect(ctx, sx - 15, y - 24, 30, 3, '#8a5a30'); // крыша-навес
+    rect(ctx, sx - 15, y - 24, 30, 1, C.snowGround);
+    rect(ctx, sx - 10, y - 14, 20, 10, C.windowLit); // витрина
+    rect(ctx, sx - 10, y - 14, 20, 1, '#8a5a30'); // прилавок
+    // пар от кружки
+    rect(ctx, sx - 4, y - 19, 1, 2, '#dfe6e9');
+    rect(ctx, sx + 2, y - 21, 1, 2, '#dfe6e9');
+    rect(ctx, sx - 10, y - 18, 20, 2, '#ff7b00'); // вывеска
+    if (active) marker(ctx, sx, y, time);
+    return;
+  }
   if (/SCOOTER|BIKE/.test(id)) {
     // самокат: дека, колёса, руль
     rect(ctx, sx - 7, y - 3, 14, 2, '#3a4358');
@@ -1040,7 +1085,7 @@ export function drawInteractable(
     rect(ctx, sx - 1, y - 10, 2, 10, '#3a2a18');
     rect(ctx, sx - 8, y - 11, 16, 1, C.snowGround);
   } else {
-    // низкое строение-вход на переднем плане: корпус + дверь + окно
+    // низкое строение-вход на переднем плане: корпус + дверь + окно + номер дома
     const w = 32;
     const h = 22;
     rect(ctx, sx - w / 2, y - h, w, h, '#1b2340'); // корпус
@@ -1048,6 +1093,13 @@ export function drawInteractable(
     rect(ctx, sx - w / 2, y - h, w, 1, C.snowGround); // снег на крыше
     rect(ctx, sx - w / 2 + 3, y - 14, 7, 8, '#2a3350'); // окно
     rect(ctx, sx - w / 2 + 4, y - 13, 3, 4, C.windowLit); // свет в окне
+    // номер дома (для заказов)
+    const m = /ORDER(\d)/.exec(id);
+    if (m) {
+      const num = 10 + Number(m[1]) * 7; // дома 17/24/31
+      rect(ctx, sx - w / 2 + 12, y - h + 3, 8, 6, '#3a2a20');
+      sign(ctx, sx - w / 2 + 13, y - h + 4, String(num), '#dfe6e9', 5);
+    }
     // дверь
     rect(ctx, sx - 6, y - 18, 12, 18, '#0a0e18'); // проём
     rect(ctx, sx - 5, y - 17, 10, 17, '#241a10'); // дверь
