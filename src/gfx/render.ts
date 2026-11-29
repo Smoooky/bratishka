@@ -8,6 +8,7 @@ import { drawCourierSprite, drawAllySprite } from './sprites/courier';
 import { drawEnemySprite } from './sprites/enemies';
 import { drawBossSprite } from './sprites/bosses';
 import { drawCivilianSprite } from './sprites/civilians';
+import type { CivilianKind } from '../entities/CivilianAI';
 import { actPalette, isStreetAct, PARK_Y, ROAD_Y, type ActPalette } from './palette';
 import { BAY_W, carFor, type ParkedCar } from '../systems/parking';
 import { drawPixText } from '../ui/pixelfont';
@@ -99,8 +100,9 @@ export function drawCivilian(
   step: number,
   variant: number,
   flash?: string,
+  kind: CivilianKind = 'walker',
 ): void {
-  drawCivilianSprite(ctx, x, y, facing, step, variant, flash);
+  drawCivilianSprite(ctx, x, y, facing, step, variant, flash, kind);
 }
 
 export function drawAlly(ctx: CanvasRenderingContext2D, x: number, y: number, facing: number, step: number): void {

@@ -3,6 +3,7 @@
  * фон, не отвлекающий от драки. Без снаряжения.
  */
 import { drawRig, type Rig } from './rig';
+import type { CivilianKind } from '../../entities/CivilianAI';
 
 /** Три зимних рига прохожих: ушанка / кепка / капюшон. */
 export const CIVILIAN_RIGS: readonly Rig[] = [
@@ -53,9 +54,40 @@ export const CIVILIAN_RIGS: readonly Rig[] = [
   },
 ];
 
+/** Пиксельный примитив (канвас-пиксели, P=1). */
+function p(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c: string): void {
+  ctx.fillStyle = c;
+  ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w), Math.ceil(h));
+}
+
+/** Масти собак для собачников. */
+const DOG_COLORS = ['#4a3a2a', '#2a2a30', '#5a4a3a'];
+
+/** Маленькая собака на поводке у ног прохожего (анимация шага по phase). */
+function drawDog(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  facing: number,
+  phase: number,
+  color: string,
+): void {
+  const s = Math.sin(phase * Math.PI * 2);
+  const legA = s > 0 ? 1 : 0; // ноги в противофазе
+  p(ctx, x - 3, y - 4, 6, 3, color); // корпус
+  p(ctx, x + 2, y - 5, 3, 3, color); // голова
+  p(ctx, x + 4, y - 5, 1, 1, '#0a0c12'); // глаз
+  p(ctx, x - 4, y - 5, 1, 2, color); // хвост
+  p(ctx, x - 2, y - 1, 1, 2 - legA, '#0a0c12'); // передняя лапа
+  p(ctx, x + 1, y - 1, 1, 1 + legA, '#0a0c12'); // задняя лапа
+  // поводок от руки хозяина к собаке
+  p(ctx, x - 4, y - 4, 6, 1, '#8a7a4a');
+  void facing;
+}
+
 /**
- * Отрисовка прохожего: всегда шагает. variant выбирает риг,
- * сдвиг фазы по variant рассинхронизирует толпу.
+ * Отрисовка прохожего. variant выбирает риг, kind — поведение:
+ * 'chat' — стоит и болтает (поза talk), 'dog' — рядом собака.
  */
 export function drawCivilianSprite(
   ctx: CanvasRenderingContext2D,
@@ -65,7 +97,10 @@ export function drawCivilianSprite(
   step: number,
   variant: number,
   flash?: string,
+  kind: CivilianKind = 'walker',
 ): void {
   const rig = CIVILIAN_RIGS[variant % 3];
-  drawRig(ctx, x, y, facing, rig, 'walk', (step * 0.4 + variant * 0.3) % 1, flash);
+  const phase = (step * 0.4 + variant * 0.3) % 1;
+  drawRig(ctx, x, y, facing, rig, kind === 'chat' ? 'talk' : 'walk', phase, flash);
+  if (kind === 'dog') drawDog(ctx, x + facing * 9, y, facing, phase, DOG_COLORS[variant % DOG_COLORS.length]);
 }

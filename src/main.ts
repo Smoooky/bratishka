@@ -13,7 +13,7 @@ import type { Actor } from './entities/Actor';
 import { Courier } from './entities/Courier';
 import { Enemy } from './entities/EnemyAI';
 import type { BossType, EnemyType } from './entities/enemyDefs';
-import { Civilian } from './entities/CivilianAI';
+import { Civilian, type CivilianKind } from './entities/CivilianAI';
 import { Boss } from './entities/Boss';
 import { CombatSystem, COMBO_WINDOW, MOVES, canDodgeCancel, type HitResult, type AttackType, type CombatEvent } from './systems/CombatSystem';
 import { DialogSystem } from './systems/DialogSystem';
@@ -115,6 +115,9 @@ const ACT_MUSIC_FILE: Partial<Record<number, string>> = {
 
 /** Скорость печати реплик, символов/сек (typewriter). */
 const DIALOG_CPS = 50;
+
+/** Фоновые реплики болтающих прохожих (выбираются случайно при разговоре). */
+const CHATTER = ['dlg_chat_0', 'dlg_chat_1', 'dlg_chat_2', 'dlg_chat_3', 'dlg_chat_4'];
 
 /** Акт 0: таймер доставки (сек) и награды за заказы. */
 const DELIVERY_TIME = 45;
@@ -363,8 +366,26 @@ class Game {
     for (let i = 0; i < act.waves.length; i++) {
       if (act.waves[i].triggerX < startX - 50) this.firedWaves.add(i);
     }
-    for (let i = 0; i < 6; i++) {
-      this.civilians.push(new Civilian(`c${i}`, 150 + i * 150, 140 + Math.random() * 22, i % 2 === 0 ? 1 : -1));
+    // прохожие: 8 на акт — 2 болтающие пары, 2 собачника, 2 обычных, распределены по уровню
+    const span = Math.max(1200, act.length - 400);
+    const civDefs: Array<{ x: number; y: number; dir: 1 | -1; role: CivilianKind }> = [];
+    for (let p = 0; p < 2; p++) {
+      const cx = 420 + p * Math.floor(span / 2) + Math.floor(Math.random() * 160);
+      const cy = 122 + (p % 2) * 8;
+      civDefs.push({ x: cx, y: cy, dir: 1, role: 'chat' });
+      civDefs.push({ x: cx + 13, y: cy, dir: -1, role: 'chat' });
+    }
+    for (let d = 0; d < 2; d++) {
+      const cx = 300 + d * Math.floor(span / 2) + 160;
+      civDefs.push({ x: cx, y: 128 + (d % 2) * 6, dir: d % 2 === 0 ? 1 : -1, role: 'dog' });
+    }
+    for (let w = 0; w < 2; w++) {
+      const cx = 520 + w * Math.floor(span / 2) + 80;
+      civDefs.push({ x: cx, y: 116 + (w % 2) * 12, dir: w % 2 === 0 ? 1 : -1, role: 'walker' });
+    }
+    for (let i = 0; i < civDefs.length; i++) {
+      const d = civDefs[i];
+      this.civilians.push(new Civilian(`c${i}`, d.x, d.y, d.dir, d.role));
     }
     // мандарины по улице (дроп еды), разбросаны по длине и глубине
     this.mandarins = [];
@@ -1295,6 +1316,17 @@ class Game {
         this.audio.playSfx('ui');
         return;
       }
+      // поговорить с болтающим прохожим — короткая фоновая реплика
+      const talker = this.civilians.find(
+        (c) =>
+          c.alive && c.role === 'chat' && !c.hostile &&
+          Math.abs(c.state.x - this.courier.state.x) < 22 &&
+          Math.abs(c.state.y - this.courier.state.y) < 18,
+      );
+      if (talker) {
+        this.openDialog(CHATTER[Math.floor(Math.random() * CHATTER.length)]);
+        return;
+      }
       const near = act.interactables.find(
         (it) => Math.abs(it.x - this.courier.state.x) < 28 && Math.abs((it.y ?? 108) - this.courier.state.y) < 16,
       );
@@ -1720,6 +1752,12 @@ class Game {
           !this.openedDialogs.has(it.dialogId),
       );
       const nearThrowable = this.throwables.find((t) => Math.abs(t.x - this.courier.state.x) < 16);
+      const nearTalker = this.civilians.find(
+        (c) =>
+          c.alive && c.role === 'chat' && !c.hostile &&
+          Math.abs(c.state.x - this.courier.state.x) < 22 &&
+          Math.abs(c.state.y - this.courier.state.y) < 18,
+      );
       const camX = Math.floor(this.camera.x);
       // подсказки [E]/[X] рисуются рядом с самим объектом, а не внизу экрана
       if (this.heldItem) {
@@ -1728,6 +1766,8 @@ class Game {
         drawText(ctx, '[E]', Math.floor(nearThrowable.x - camX), nearThrowable.y - 14, 'center', '#ffd166');
       } else if (near) {
         drawText(ctx, '[E]', Math.floor(near.x - camX), (near.y ?? 108) - 30, 'center', '#ffd166');
+      } else if (nearTalker) {
+        drawText(ctx, '[E]', Math.floor(nearTalker.state.x - camX), nearTalker.state.y - 30, 'center', '#ffd166');
       }
 
       // журнал заданий: значок коробки → раскрывается по Tab
@@ -1797,8 +1837,8 @@ class Game {
       ctx.globalAlpha = Math.min(1, this.actCardTimer / 0.5);
       ctx.fillStyle = '#06080f';
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      drawText(ctx, ACTS[this.save.currentAct].title, VIEW_W / 2, VIEW_H / 2 - 8, 'center', '#ff7b00');
-      drawText(ctx, 'МОСКВА · НОВОГОДНЯЯ НОЧЬ', VIEW_W / 2, VIEW_H / 2 + 6, 'center', '#dfe6e9');
+      drawText(ctx, 'МОСКВА · НОВОГОДНЯЯ НОЧЬ', VIEW_W / 2, VIEW_H / 2 - 8, 'center', '#dfe6e9');
+      drawText(ctx, ACTS[this.save.currentAct].title, VIEW_W / 2, VIEW_H / 2 + 6, 'center', '#ff7b00');
       ctx.globalAlpha = 1;
     }
 
@@ -1952,6 +1992,7 @@ class Game {
               this.time * 6,
               idx,
               this.settings.flashes && c.hitFlash > 0 ? c.hitFlashColor : undefined,
+              c.role,
             );
           },
         });

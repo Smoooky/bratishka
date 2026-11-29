@@ -206,6 +206,11 @@ describe('Прогрессия: каждый акт проходим от ста
       'dlg_ending_light',
       'dlg_ending_neutral',
       'dlg_ending_dark',
+      'dlg_chat_0',
+      'dlg_chat_1',
+      'dlg_chat_2',
+      'dlg_chat_3',
+      'dlg_chat_4',
     ];
     for (const id of manual) expect(ids.has(id), id).toBe(true);
   });

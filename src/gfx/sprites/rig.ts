@@ -47,6 +47,7 @@ export interface Rig {
 export type PoseName =
   | 'idle'
   | 'walk'
+  | 'talk'
   | 'jab'
   | 'straight'
   | 'lowkick'
@@ -102,6 +103,18 @@ export function poseFrame(pose: PoseName, phase: number): PoseFrame {
         legF: { dx: 0, dy: 0, lift: Math.max(0, s) * 1.6 },
         legB: { dx: 0, dy: 0, lift: Math.max(0, -s) * 1.6 },
         lean: 0.4,
+        prone: false,
+      };
+    case 'talk':
+      // болтает: покачивание + периодический жест рукой
+      return {
+        head: { dx: 0, dy: s * 0.3 },
+        torso: Z,
+        armF: { dx: 0, dy: 0, ext: Math.max(0, s) * 2.5 },
+        armB: { dx: 0, dy: 0, ext: Math.max(0, -s) * 1.5 },
+        legF: Z,
+        legB: Z,
+        lean: 0,
         prone: false,
       };
     case 'jab':

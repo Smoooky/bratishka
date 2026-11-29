@@ -1,6 +1,8 @@
 import { Actor } from './Actor';
 
-export type CivilianState = 'walk' | 'panic' | 'down';
+export type CivilianState = 'walk' | 'idle' | 'panic' | 'down';
+/** Тип прохожего: обычный / стоит и болтает / гуляет с собакой. */
+export type CivilianKind = 'walker' | 'chat' | 'dog';
 
 const WALK_SPEED = 0.4; // px/кадр
 const PANIC_SPEED = 1.2;
@@ -9,6 +11,8 @@ const PX_PER_FRAME = 60;
 /** Прохожий (docs/02 §6): гуляет, паникует при бое, при конфликте — дерётся или убегает. */
 export class Civilian extends Actor {
   aiState: CivilianState = 'walk';
+  /** Тип прохожего (болтающий стоит на месте, собачник гуляет с собакой). */
+  role: CivilianKind;
   /** Агрессивен после конфликта: гонится за игроком и бьёт. */
   hostile = false;
   /** Кадры hit-flash и его цвет (как у врагов). */
@@ -17,13 +21,14 @@ export class Civilian extends Actor {
   private dir: 1 | -1;
   private attackCooldown = 0;
 
-  constructor(id: string, x: number, y: number, dir: 1 | -1 = 1) {
+  constructor(id: string, x: number, y: number, dir: 1 | -1 = 1, role: CivilianKind = 'walker') {
     super({ id, kind: 'civilian', x, y, hp: 1, anim: 'walk' });
     this.dir = dir;
+    this.role = role;
     this.state.facing = dir;
   }
 
-  /** Паника при активном бое рядом. */
+  /** Паника при активном бое рядом; болтающие стоят, остальные гуляют. */
   updateAI(dt: number, combatNear: boolean): void {
     if (!this.alive || this.aiState === 'down') return;
     if (this.hitFlash > 0) this.hitFlash--;
@@ -32,6 +37,10 @@ export class Civilian extends Actor {
       this.state.vx = -this.dir * PANIC_SPEED * PX_PER_FRAME;
       this.state.vy = 0;
       this.state.facing = this.state.vx >= 0 ? 1 : -1; // бежит туда, куда смотрит
+    } else if (this.role === 'chat') {
+      this.aiState = 'idle';
+      this.state.vx = 0;
+      this.state.vy = 0; // остаётся лицом к собеседнику
     } else {
       this.aiState = 'walk';
       this.state.vx = this.dir * WALK_SPEED * PX_PER_FRAME;
