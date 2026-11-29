@@ -64,7 +64,8 @@ export function drawCivilianSprite(
   facing: number,
   step: number,
   variant: number,
+  flash?: string,
 ): void {
   const rig = CIVILIAN_RIGS[variant % 3];
-  drawRig(ctx, x, y, facing, rig, 'walk', (step * 0.4 + variant * 0.3) % 1);
+  drawRig(ctx, x, y, facing, rig, 'walk', (step * 0.4 + variant * 0.3) % 1, flash);
 }

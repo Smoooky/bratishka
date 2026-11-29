@@ -11,6 +11,9 @@ export class Civilian extends Actor {
   aiState: CivilianState = 'walk';
   /** Агрессивен после конфликта: гонится за игроком и бьёт. */
   hostile = false;
+  /** Кадры hit-flash и его цвет (как у врагов). */
+  hitFlash = 0;
+  hitFlashColor = '#ffffff';
   private dir: 1 | -1;
   private attackCooldown = 0;
 
@@ -23,6 +26,7 @@ export class Civilian extends Actor {
   /** Паника при активном бое рядом. */
   updateAI(dt: number, combatNear: boolean): void {
     if (!this.alive || this.aiState === 'down') return;
+    if (this.hitFlash > 0) this.hitFlash--;
     if (combatNear) {
       this.aiState = 'panic';
       this.state.vx = -this.dir * PANIC_SPEED * PX_PER_FRAME;
@@ -46,12 +50,20 @@ export class Civilian extends Actor {
     this.state.facing = this.state.vx >= 0 ? 1 : -1;
   }
 
+  /** Прохожий лезет в драку: получает HP и урон — настоящий бой, не нокаут. */
+  becomeHostile(): void {
+    this.hostile = true;
+    this.state.hp = 30;
+    this.state.maxHp = 30;
+  }
+
   /**
    * Агрессивное поведение: преследует игрока, бьёт при контакте.
    * Возвращает true, когда атака готова (кулдаун ~1.2 c).
    */
   updateHostile(dt: number, playerX: number, playerY: number): boolean {
     if (!this.alive || this.aiState === 'down') return false;
+    if (this.hitFlash > 0) this.hitFlash--;
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     const dx = playerX - this.state.x;
     const dy = playerY - this.state.y;

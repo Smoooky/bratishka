@@ -44,4 +44,12 @@ describe('Civilian', () => {
     expect(c.aiState).toBe('panic');
     expect(c.state.vx).toBeLessThan(0);
   });
+
+  it('becomeHostile даёт HP 30 — настоящий бой, а не нокаут', () => {
+    const c = new Civilian('c1', 0, 150);
+    c.becomeHostile();
+    expect(c.hostile).toBe(true);
+    expect(c.state.hp).toBe(30);
+    expect(c.state.maxHp).toBe(30);
+  });
 });

@@ -96,8 +96,9 @@ export function drawCivilian(
   facing: number,
   step: number,
   variant: number,
+  flash?: string,
 ): void {
-  drawCivilianSprite(ctx, x, y, facing, step, variant);
+  drawCivilianSprite(ctx, x, y, facing, step, variant, flash);
 }
 
 export function drawAlly(ctx: CanvasRenderingContext2D, x: number, y: number, facing: number, step: number): void {

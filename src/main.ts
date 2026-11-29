@@ -764,7 +764,7 @@ class Game {
         if (choice === 'fight') {
           const near = this.civilians.find((c) => c.alive && Math.abs(c.state.x - this.courier.state.x) < 20);
           if (near) {
-            if (out.response === 'fight') near.hostile = true; // лезет в драку
+            if (out.response === 'fight') near.becomeHostile(); // лезет в драку (с HP)
             else near.flee(); // убегает
           }
           this.shake = Math.max(this.shake, 4);
@@ -830,12 +830,10 @@ class Game {
       this.hitstop = 4;
       // белые искры размаха (docs/16 §1.5)
       this.spawnHit(this.courier.state.x + this.courier.state.facing * 20, this.courier.state.y - 12, '#ffffff', 12);
-      // короб задевает и прохожих (docs/02 §6.2)
+      // короб задевает прохожих — те дерутся или убегают, а не падают сразу
       for (const c of this.civilians) {
-        if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
-          const money = c.knock();
-          this.save = this.applyCivilianHit(this.save, money);
-          this.spawnMoneyPopup(c.state.x, c.state.y - 16, money);
+        if (c.alive && !c.hostile && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
+          this.assaultCivilian(c);
         }
       }
     } else if (hits.some((h) => h.damage > 0)) {
@@ -1120,7 +1118,7 @@ class Game {
       }
       // агрессивный прохожий после конфликта: преследует и бьёт
       if (c.hostile && c.alive) {
-        if (c.updateHostile(dt, this.courier.state.x, this.courier.state.y)) this.damagePlayer(4);
+        if (c.updateHostile(dt, this.courier.state.x, this.courier.state.y)) this.damagePlayer(8);
         c.bounce(0, act.length - 16);
       } else {
         c.updateAI(dt, combatNear || this.save.policeHeat >= 2);
@@ -1340,14 +1338,17 @@ class Game {
     }
   }
 
-  private applyCivilianHit(save: SaveState, money: number): SaveState {
-    this.karma.recordViolation();
-    return {
-      ...save,
-      money: save.money + money,
-      karma: Math.max(-100, save.karma - 10),
-      policeHeat: Math.min(3, save.policeHeat + 1),
+  /** Нападение на прохожего: −карма/+розыск, он случайно дерётся или убегает. */
+  private assaultCivilian(c: Civilian): void {
+    const out = resolveBump('fight');
+    this.save = {
+      ...this.save,
+      karma: Math.max(-100, Math.min(100, this.save.karma + out.karma)),
+      policeHeat: Math.min(3, this.save.policeHeat + out.heat),
     };
+    if (out.response === 'fight') c.becomeHostile();
+    else c.flee();
+    this.shake = Math.max(this.shake, 4);
   }
 
   private applyHitFeedback(hit: HitResult): void {
@@ -1366,6 +1367,17 @@ class Game {
     if (this.boss && this.boss.id === hit.targetId) {
       this.boss.hitFlash = hit.flashFrames;
       this.boss.hitFlashColor = hit.flashColor;
+    }
+    const civ = this.civilians.find((c) => c.id === hit.targetId);
+    if (civ) {
+      civ.hitFlash = hit.flashFrames;
+      civ.hitFlashColor = hit.flashColor;
+      // побеждённый прохожий — дроп денег (один раз)
+      if (!civ.alive && civ.aiState !== 'down') {
+        const money = civ.knock();
+        this.save = { ...this.save, money: this.save.money + money };
+        this.spawnMoneyPopup(civ.state.x, civ.state.y - 16, money);
+      }
     }
   }
 
@@ -1433,6 +1445,7 @@ class Game {
   private targets(): Actor[] {
     const t: Actor[] = [...this.enemies];
     if (this.boss) t.push(this.boss);
+    for (const c of this.civilians) if (c.hostile && c.alive) t.push(c); // дерущиеся прохожие
     return t;
   }
 
@@ -1825,7 +1838,15 @@ class Game {
           y: c.state.y,
           draw: () => {
             drawShadow(ctx, c.state.x, c.state.y, 6);
-            drawCivilian(ctx, c.state.x, c.state.y, c.state.facing, this.time * 6, idx);
+            drawCivilian(
+              ctx,
+              c.state.x,
+              c.state.y,
+              c.state.facing,
+              this.time * 6,
+              idx,
+              this.settings.flashes && c.hitFlash > 0 ? c.hitFlashColor : undefined,
+            );
           },
         });
       }
