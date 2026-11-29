@@ -1106,6 +1106,8 @@ class Game {
     }
 
     const combatNear = this.enemies.some((e) => Math.abs(e.state.x - this.courier.state.x) < 80);
+    const civMinY = isStreetAct(this.save.currentAct) ? ROAD_Y : act.walkBoundsY[0];
+    const civMaxY = act.walkBoundsY[1];
     for (const c of this.civilians) {
       // heat=3 — улицы пустеют; heat≥2 — прохожие разбегаются (docs/16 §7.2)
       if (this.save.policeHeat >= 3) {
@@ -1116,10 +1118,12 @@ class Game {
       if (c.hostile && c.alive) {
         if (c.updateHostile(dt, this.courier.state.x, this.courier.state.y)) this.damagePlayer(4);
         c.bounce(0, act.length - 16);
-        continue;
+      } else {
+        c.updateAI(dt, combatNear || this.save.policeHeat >= 2);
+        c.bounce(0, act.length - 16);
       }
-      c.updateAI(dt, combatNear || this.save.policeHeat >= 2);
-      c.bounce(0, act.length - 16);
+      // прохожие не заходят на проезжую часть — только тротуар
+      c.state.y = Math.max(civMinY, Math.min(civMaxY, c.state.y));
     }
 
     // задержание: ППС догнал при розыске ≥1 (общая механика для всех актов)
