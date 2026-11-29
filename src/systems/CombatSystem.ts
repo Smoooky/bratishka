@@ -263,6 +263,7 @@ export class CombatSystem {
 
   private isHittable(attacker: Actor, target: Actor, spec: MoveSpec): boolean {
     if (target === attacker || !target.alive) return false;
+    if ((target as { defeated?: boolean }).defeated) return false; // побеждённый бежит
     if (this.isInvulnerable(target.id)) return false;
 
     // глубина Y (docs/02 §1)

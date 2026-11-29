@@ -111,4 +111,18 @@ describe('Enemy', () => {
     b.updateAI(1 / 60, 10, 0, false);
     expect(b.aiState).toBe('hitstun');
   });
+
+  it('побеждённый убегает, не бьёт и даёт дроп', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    const drop = e.defeat();
+    expect(e.defeated).toBe(true);
+    expect(e.alive).toBe(true); // остаётся для анимации бегства
+    expect(e.state.vx).not.toBe(0); // бежит
+    expect(e.attackDamage()).toBe(0);
+    expect(drop).toBeGreaterThanOrEqual(ENEMY_DEFS.GOPNIK.dropMin);
+    expect(drop).toBeLessThanOrEqual(ENEMY_DEFS.GOPNIK.dropMax);
+
+    // повторный вызов не даёт второй дроп
+    expect(e.defeat()).toBe(0);
+  });
 });

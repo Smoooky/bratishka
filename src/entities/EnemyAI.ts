@@ -72,6 +72,8 @@ export class Enemy extends Actor {
   stealOnContact: boolean;
   /** Сбит с ног (лежит). */
   knockedDown = false;
+  /** Побеждён: бежит прочь, а не исчезает (docs/16 §3). */
+  defeated = false;
   /** Кадры hit-flash и его цвет (docs/16 §1.3). */
   hitFlash = 0;
   hitFlashColor = '#ffffff';
@@ -118,6 +120,12 @@ export class Enemy extends Actor {
   updateAI(dt: number, playerX: number, playerY: number, combatActive: boolean, playerFacing = 1): void {
     if (!this.alive) return;
     if (this.hitFlash > 0) this.hitFlash--;
+
+    // побеждён — бежит прочь, не атакует и не получает ударов (фильтр в main)
+    if (this.defeated) {
+      this.update(dt);
+      return;
+    }
 
     if (this.hitstunTimer > 0) {
       this.hitstunTimer -= dt;
@@ -309,5 +317,23 @@ export class Enemy extends Actor {
     this.hitstunTimer = Math.max(this.hitstunTimer, 1.0);
     this.knockedDown = true;
     this.cancelAttack();
+  }
+
+  /**
+   * Побеждён: вместо исчезновения — бежит прочь; возвращает дроп денег.
+   * После вызова враг остаётся «живым» для анимации, но не бьёт и не получает урон.
+   */
+  defeat(): number {
+    if (this.defeated) return 0;
+    this.defeated = true;
+    this.alive = true;
+    this.knockedDown = false;
+    this.hitFlash = 0;
+    this.cancelAttack();
+    this.state.facing = this.state.facing === 1 ? -1 : 1; // разворачивается и бежит
+    this.state.vx = this.state.facing * ENEMY_DEFS[this.type].speed * PX_PER_FRAME * 1.4;
+    this.state.vy = 0;
+    const [min, max] = this.dropRange;
+    return min + Math.floor(Math.random() * (max - min + 1));
   }
 }

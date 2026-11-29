@@ -964,7 +964,7 @@ class Game {
 
     for (const e of this.enemies) {
       // карманник: при контакте срезает часть денег (один раз)
-      if (e.type === 'PICKPOCKET' && !this.stolenBy.has(e.id) && Math.abs(e.state.x - this.courier.state.x) < 16) {
+      if (e.type === 'PICKPOCKET' && !e.defeated && !this.stolenBy.has(e.id) && Math.abs(e.state.x - this.courier.state.x) < 16) {
         this.stolenBy.add(e.id);
         const amount = Math.floor(this.save.money * 0.2);
         this.save = { ...this.save, money: Math.max(0, this.save.money - amount) };
@@ -1004,7 +1004,20 @@ class Game {
     // лимит врагов на экране (docs/07 §13: ≤ 6)
     if (this.enemies.length > 6) this.enemies = this.enemies.slice(0, 6);
 
-    this.enemies = this.enemies.filter((e) => e.alive && e.state.x > this.courier.state.x - 400);
+    // побеждённые бегут прочь (не исчезают), при победе — дроп денег
+    for (const e of this.enemies) {
+      if (!e.alive && !e.defeated) {
+        const drop = e.defeat();
+        if (drop > 0) {
+          this.save = { ...this.save, money: this.save.money + drop };
+          this.spawnHit(e.state.x, e.state.y - 12, '#ffd166', 6);
+        }
+      }
+    }
+    // деспавн: ушли далеко за экран (влево/вправо)
+    this.enemies = this.enemies.filter(
+      (e) => e.state.x > this.camera.x - 120 && e.state.x < this.camera.x + VIEW_W + 120,
+    );
     // волна зачищена — отпускаем камеру (docs/16 §5.2)
     if (this.cameraLockX !== null && this.enemies.length === 0 && (!this.boss || !this.boss.alive)) {
       this.cameraLockX = null;
@@ -1082,7 +1095,7 @@ class Game {
       }
     }
 
-    if (!this.drunkAfterOpened && this.enemies.some((e) => e.type === 'DRUNK' && !e.alive)) {
+    if (!this.drunkAfterOpened && this.enemies.some((e) => e.type === 'DRUNK' && e.defeated)) {
       this.drunkAfterOpened = true;
       this.openDialog('dlg_act0_drunk_after');
     }
