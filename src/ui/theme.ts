@@ -26,7 +26,7 @@ export const COLORS = {
 export const CHAR_W = 6;
 export const LINE_H = 8;
 
-/** Текст с выравниванием — растровый шрифт (чёткий, моноширинный). */
+/** Текст с выравниванием — растровый шрифт (чёткий, моноширинный). `small` — компактный. */
 export function drawText(
   ctx: CanvasRenderingContext2D,
   str: string,
@@ -34,9 +34,10 @@ export function drawText(
   y: number,
   align: CanvasTextAlign,
   color: string,
+  small = false,
 ): void {
   const a: 'left' | 'center' | 'right' = align === 'right' || align === 'end' ? 'right' : align === 'center' ? 'center' : 'left';
-  drawPixText(ctx, str, x, y, a, color);
+  drawPixText(ctx, str, x, y, a, color, 1, small);
 }
 
 /** Прямоугольная рамка (панель + бордюр) через fillRect. */
