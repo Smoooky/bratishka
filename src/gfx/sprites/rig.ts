@@ -47,6 +47,7 @@ export interface Rig {
 export type PoseName =
   | 'idle'
   | 'walk'
+  | 'run'
   | 'talk'
   | 'jab'
   | 'straight'
@@ -103,6 +104,18 @@ export function poseFrame(pose: PoseName, phase: number): PoseFrame {
         legF: { dx: 0, dy: 0, lift: Math.max(0, s) * 1.6 },
         legB: { dx: 0, dy: 0, lift: Math.max(0, -s) * 1.6 },
         lean: 0.4,
+        prone: false,
+      };
+    case 'run':
+      // бег: те же оффсеты, что у ходьбы, но шире амплитуда и сильнее наклон
+      return {
+        head: { dx: 0, dy: s * 0.2 },
+        torso: { dx: 0, dy: Math.abs(s) * -0.6 },
+        armF: { dx: 0, dy: 0, ext: s * 1.8 },
+        armB: { dx: 0, dy: 0, ext: -s * 1.8 },
+        legF: { dx: 0, dy: 0, lift: Math.max(0, s) * 2.4 },
+        legB: { dx: 0, dy: 0, lift: Math.max(0, -s) * 2.4 },
+        lean: 0.7,
         prone: false,
       };
     case 'talk':

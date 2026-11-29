@@ -5,7 +5,7 @@ import type { PoseName } from './rig';
 /**
  * Hi-Bit: кадр 64×96 в 2× плотности от логической сетки 32×48.
  * Ступни — в точке (32, 88); в мире рисуется со `scale: 0.5`, поэтому
- * габариты и origin совпадают с `drawRig` 1-в-1. Атлас: 4×64 × 16×96 = 256×1536.
+ * габариты и origin совпадают с `drawRig` 1-в-1. Атлас: 4×64 × 17×96 = 256×1632.
  */
 const FRAME_W = 64;
 const FRAME_H = 96;
@@ -30,15 +30,18 @@ const POSE_ROWS: readonly PoseName[] = [
   'attack',
   'hitstun',
   'knockdown',
+  'run',
 ];
 
-const LOOPING: ReadonlySet<PoseName> = new Set<PoseName>(['idle', 'walk', 'talk']);
+const LOOPING: ReadonlySet<PoseName> = new Set<PoseName>(['idle', 'walk', 'run', 'talk']);
 
 function humanoidAnims(): Record<string, AnimDef> {
   const anims: Record<string, AnimDef> = {};
   POSE_ROWS.forEach((pose, row) => {
-    const frames = pose === 'walk' ? 4 : pose === 'idle' || pose === 'talk' ? 2 : 1;
-    anims[pose] = { row, frames, fps: 8, loop: LOOPING.has(pose) };
+    const frames = pose === 'walk' || pose === 'run' ? 4 : pose === 'idle' || pose === 'talk' ? 2 : 1;
+    const fps =
+      pose === 'idle' ? 0.4 : pose === 'talk' ? 0.7 : pose === 'walk' ? 1.0 : pose === 'run' ? 1.5 : 8;
+    anims[pose] = { row, frames, fps, loop: LOOPING.has(pose) };
   });
   return anims;
 }
@@ -87,8 +90,7 @@ export const CHARACTER_SHEETS: readonly SpriteSheetSpec[] = [
  * Листы, которые реально лежат в `public/assets/sprites/`. Пусто по умолчанию:
  * грузим только то, что явно включили, чтобы браузер не сыпал 404.
  */
-export const ACTIVE_SHEET_IDS = new Set<string>();
-/*export const ACTIVE_SHEET_IDS = new Set<string>(['courier']);*/
+export const ACTIVE_SHEET_IDS = new Set<string>(['courier']);	
 
 /** Включить листы в предзагрузку (id из `CHARACTER_SHEETS`). */
 export function activateSheets(...ids: readonly string[]): void {

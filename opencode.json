@@ -37,6 +37,12 @@
     { "action": "read", "resource": "src/gfx/render.ts", "effect": "ask" }
   ],
   "agents": {
+    "build": {
+      "steps": 25
+    },
+    "general": {
+      "steps": 20
+    },
     "title": {
       "model": "opencode/deepseek-v4.1-flash-free"
     },

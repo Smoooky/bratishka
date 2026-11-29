@@ -14,7 +14,7 @@ export const MAX_HUNGER = 100;
 const WALK_SPEED_X = 0.9 * 60; // 54 px/сек
 const WALK_SPEED_Y = 0.65 * 60; // 39 px/сек
 /** Множитель спринта (docs/07 §2). */
-const SPRINT_MULT = 1.5;
+const SPRINT_MULT = 1.45;
 /** Расход стамины на спринте, /сек (docs/07 §2). */
 const STAMINA_SPRINT_DRAIN = 20;
 /** Восстановление стамины, /сек (docs/07 §2). */

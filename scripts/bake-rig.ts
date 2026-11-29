@@ -2,7 +2,7 @@
  * Bake Rig → PNG-атлас Hi-Bit (2× плотность).
  *
  * Раскладка совпадает с `src/gfx/sprites/sheets.ts`:
- *   кадр 64×96, ступни в (col*64 + 32, row*96 + 88), атлас 256×1536.
+ *   кадр 64×96, ступни в (col*64 + 32, row*96 + 88), атлас 256×(17*96)=256×1632.
  *
  * Запуск (`--grid` — сетка ячеек и линия пола Y=88):
  *   npx tsx scripts/bake-rig.ts courier
@@ -11,9 +11,9 @@
  * Чистый Node: свой минимальный CanvasRenderingContext2D поверх RGBA-буфера
  * и свой PNG-энкодер на `node:zlib` (без сторонних пакетов).
  */
-import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { encodePng } from './lib/png';
 import type { SpriteSheetSpec } from '../src/gfx/atlas';
 import { drawRig, type PoseName, type Rig } from '../src/gfx/sprites/rig';
 import { COURIER_RIG, TIMUR_RIG } from '../src/gfx/sprites/courier';
@@ -36,7 +36,8 @@ const FRAME_H = 96;
 const ANCHOR_X = 32;
 const ANCHOR_Y = 88;
 const ATLAS_W = 256;
-const ATLAS_H = 1536;
+/** 17 строк POSE_ROWS (`run` в конце) × 96 px. */
+const ATLAS_H = 17 * 96;
 const COLS = ATLAS_W / FRAME_W;
 const ROWS = ATLAS_H / FRAME_H;
 /** Плотность пикселя: точка Rig = 2×2 пикселя атласа. */
@@ -74,7 +75,7 @@ function parseColor(css: string): RGBA {
  * (+clearRect и globalAlpha для полупрозрачной сетки). Только оси-выравненные
  * трансформации — ровно то, что использует `drawRig`.
  */
-class RasterContext {
+export class RasterContext {
   readonly data: Uint8Array;
   fillStyle = '#000000';
   globalAlpha = 1;
@@ -162,53 +163,6 @@ class RasterContext {
   }
 }
 
-// ─── PNG (RGBA8, фильтр 0 на строку) ────────────────────────────────────────
-
-const CRC_TABLE = (() => {
-  const table = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    table[n] = c >>> 0;
-  }
-  return table;
-})();
-
-function crc32(buf: Buffer): number {
-  let crc = 0xffffffff;
-  for (const byte of buf) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
-}
-
-function pngChunk(type: string, data: Buffer): Buffer {
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([len, body, crc]);
-}
-
-function encodePng(rgba: Uint8Array, width: number, height: number): Buffer {
-  const stride = width * 4;
-  const raw = Buffer.alloc((stride + 1) * height);
-  for (let y = 0; y < height; y++) {
-    raw[y * (stride + 1)] = 0; // filter: none
-    Buffer.from(rgba.buffer, rgba.byteOffset + y * stride, stride).copy(raw, y * (stride + 1) + 1);
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(width, 0);
-  ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // color type: RGBA
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    pngChunk('IHDR', ihdr),
-    pngChunk('IDAT', deflateSync(raw)),
-    pngChunk('IEND', Buffer.alloc(0)),
-  ]);
-}
-
 // ─── Реестр «лист → Rig» ────────────────────────────────────────────────────
 
 function buildRigRegistry(): Record<string, Rig> {
@@ -256,7 +210,7 @@ function drawGrid(ctx: RasterContext): void {
   ctx.fillStyle = '#ffffff';
 }
 
-/** Все 16 строк POSE_ROWS и кадры анимации листа в сетку 64×96 при 2×. */
+/** Все строки POSE_ROWS (17, включая `run`) и кадры анимации листа в сетку 64×96 при 2×. */
 function bake(newCtx: RasterContext, spec: SpriteSheetSpec, rig: Rig): void {
   const rows = Object.entries(spec.anims)
     .map(([pose, anim]) => ({ pose: pose as PoseName, row: anim.row, frames: Math.max(1, anim.frames) }))

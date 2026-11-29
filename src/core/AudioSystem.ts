@@ -15,6 +15,7 @@ export const SFX_PRESETS: Record<string, SfxPreset> = {
   box: { type: 'noise', dur: 0.12, vol: 0.6 },
   cash: { type: 'osc', freq: 880, freqEnd: 1320, dur: 0.06, vol: 0.3 },
   step: { type: 'noise', dur: 0.05, vol: 0.15 },
+  step_run: { type: 'noise', dur: 0.07, vol: 0.22 },
   jump: { type: 'osc', freq: 300, freqEnd: 520, dur: 0.1, vol: 0.3 },
   ui: { type: 'osc', freq: 660, dur: 0.05, vol: 0.25 },
   siren: { type: 'osc', freq: 700, freqEnd: 500, dur: 0.6, vol: 0.2 },

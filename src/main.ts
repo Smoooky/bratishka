@@ -55,7 +55,9 @@ import {
   type SettingsState,
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
-import { preloadCharacterSheets } from './gfx/sprites/sheets';
+import { preloadCharacterSheets, COURIER_SHEET } from './gfx/sprites/sheets';
+import { computeAnimFrame } from './gfx/atlas';
+import { resolveFootstep, stepSfx, type FootstepPose } from './systems/Footsteps';
 import { drawBreath, renderAtmosphere, type BreathActor } from './gfx/atmosphere';
 import { isStreetAct, PARK_Y, ROAD_Y } from './gfx/palette';
 import { parkedCarAt } from './systems/parking';
@@ -197,8 +199,8 @@ class Game {
   private dodgeTimer = 0;
   private dodgeCooldown = 0;
   private dodgeDir: 1 | -1 = 1;
-  /** Таймер шагов для SFX (docs/16 §8.1). */
-  private stepTimer = 0;
+  /** Последний кадр цикла шага для синхронизации SFX (−1 — цикл не идёт). */
+  private lastStepFrame = -1;
   /** Отложенный диалог после КО босса (freeze-frame, docs/16 §1.6). */
   private bossAfterDialog: string | null = null;
   /** Обучающая подсказка из диалогов (tutorial-хук), сек. */
@@ -412,7 +414,7 @@ class Game {
     this.dodgeTimer = 0;
     this.dodgeCooldown = 0;
     this.hurtTimer = 0;
-    this.stepTimer = 0;
+    this.lastStepFrame = -1;
     this.lastHeat = this.save.policeHeat;
     this.cameraLockX = null;
     this.camera.follow(startX + 8);
@@ -917,7 +919,27 @@ class Game {
     if (this.pendingMove === 'lowKick') return 'lowkick';
     const moving =
       this.input.isDown('LEFT') || this.input.isDown('RIGHT') || this.input.isDown('UP') || this.input.isDown('DOWN');
-    return moving ? 'walk' : 'idle';
+    if (!moving) return 'idle';
+    return this.courier.isSprinting() ? 'run' : 'walk';
+  }
+
+  /**
+   * Звук шага строго в кадр постановки стопы (`col` 1 и 3) 4-кадрового цикла walk/run.
+   * Кадр считается той же формулой, что в рендере: `computeAnimFrame(anim, time * 6)`.
+   */
+  private syncFootsteps(): void {
+    const pose = this.attackPose();
+    const movePose: FootstepPose | null = pose === 'walk' || pose === 'run' ? pose : null;
+    const col =
+      movePose === null ? 0 : computeAnimFrame(COURIER_SHEET.anims[movePose], this.time * 6);
+    const grounded = this.courier.state.z <= 0 && this.dodgeTimer <= 0;
+    if (!grounded) this.lastStepFrame = -1;
+    const res = resolveFootstep({ pose: movePose, col, grounded, lastStepFrame: this.lastStepFrame });
+    this.lastStepFrame = res.lastStepFrame;
+    if (!res.step || movePose === null) return;
+    this.audio.playSfx(stepSfx(movePose));
+    // взбитый снег из-под стопы (docs/16 §1.5)
+    this.spawnHit(this.courier.state.x, this.courier.state.y, '#dfe6e9', 2);
   }
 
   private updatePlay(dt: number): void {
@@ -988,20 +1010,8 @@ class Game {
         },
         dt,
       );
-      // шаги: SFX каждые ~0.22 с движения (docs/16 §8.1)
-      const moving =
-        this.input.isDown('LEFT') || this.input.isDown('RIGHT') || this.input.isDown('UP') || this.input.isDown('DOWN');
-      if (moving) {
-        this.stepTimer -= dt;
-        if (this.stepTimer <= 0) {
-          this.audio.playSfx('step');
-          // взбитый снег из-под ног (docs/16 §1.5)
-          if (this.courier.state.z <= 0) this.spawnHit(this.courier.state.x, this.courier.state.y, '#dfe6e9', 2);
-          this.stepTimer = 0.22;
-        }
-      } else {
-        this.stepTimer = 0;
-      }
+      // шаги: SFX строго в кадр постановки стопы (1/3) цикла walk/run (docs/16 §8.1)
+      this.syncFootsteps();
     }
     const maxX =
       this.cameraLockX !== null ? Math.min(act.length - 8, this.cameraLockX + VIEW_W - 8) : act.length - 8;

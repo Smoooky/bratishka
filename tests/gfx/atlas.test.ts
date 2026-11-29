@@ -29,7 +29,7 @@ describe('atlas: выбор кадра', () => {
 });
 
 describe('atlas: Hi-Bit геометрия листа', () => {
-  it('кадр 64×96, ступни в (32, 88), атлас 256×1536', () => {
+  it('кадр 64×96, ступни в (32, 88), атлас 256×1632', () => {
     for (const spec of CHARACTER_SHEETS) {
       expect(spec.frameW).toBe(64);
       expect(spec.frameH).toBe(96);
@@ -38,11 +38,11 @@ describe('atlas: Hi-Bit геометрия листа', () => {
     }
   });
 
-  it('16 строк поз 0..15, кадры не выходят за 4 колонки', () => {
+  it('17 строк поз 0..16, кадры не выходят за 4 колонки', () => {
     for (const spec of CHARACTER_SHEETS) {
       const rows = Object.values(spec.anims).map((a) => a.row);
-      expect(rows).toHaveLength(16);
-      expect(Math.max(...rows)).toBe(15);
+      expect(rows).toHaveLength(17);
+      expect(Math.max(...rows)).toBe(16);
       for (const anim of Object.values(spec.anims)) {
         expect(anim.frames).toBeGreaterThan(0);
         expect(anim.frames).toBeLessThanOrEqual(4);
@@ -59,8 +59,9 @@ describe('atlas: мягкий fallback на Rig', () => {
     expect(drawSprite(ctx, { sheetId: 'missing', anim: 'idle', x: 0, y: 0 })).toBe(false);
   });
 
-  it('предзагрузка без активных id не трогает сеть и не регистрирует листы', () => {
-    expect(ACTIVE_SHEET_IDS.size).toBe(0);
+  it('предзагрузка не регистрирует листы в node-окружении (нет DOM)', () => {
+    expect(ACTIVE_SHEET_IDS.has('courier')).toBe(true);
+    for (const id of ACTIVE_SHEET_IDS) expect(CHARACTER_SHEETS.some((s) => s.id === id)).toBe(true);
     preloadCharacterSheets();
     for (const spec of CHARACTER_SHEETS) expect(hasSheet(spec.id)).toBe(false);
   });

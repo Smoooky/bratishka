@@ -31,8 +31,8 @@ describe('Courier (T2-02, T2-03, docs/07 §2)', () => {
     c.sprinting = true;
     c.move(RIGHT, 1);
     expect(c.stamina).toBeCloseTo(80, 5);
-    // спринт быстрее: ×1.5
-    expect(c.state.x).toBeCloseTo(0.9 * 60 * 1.5, 5);
+    // спринт быстрее: ×1.45
+    expect(c.state.x).toBeCloseTo(0.9 * 60 * 1.45, 5);
   });
 
   it('стамина восстанавливается с задержкой 0.5 сек', () => {
