@@ -352,6 +352,19 @@ function cozyMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): 
       rect(ctx, x + 5, HORIZON - 8, 2, 2, pal.warm); // лампочка подъезда
     }
     if (hash(i * 23 + 3) < 0.3) rect(ctx, x + w - 8, HORIZON - hgt - 3, 4, 3, pal.near[1]); // тарелка
+    // фасадный декор: кондиционер / водосточка / балконный ряд
+    const deco = hash(i * 53 + 3);
+    if (deco < 0.3) {
+      rect(ctx, x + w - 7, HORIZON - hgt + 6, 4, 3, pal.groundBottom); // кондиционер
+      rect(ctx, x + w - 7, HORIZON - hgt + 6, 4, 1, '#8fa0b4');
+    } else if (deco < 0.55) {
+      rect(ctx, x + 2, HORIZON - hgt + 4, 1, hgt - 6, pal.groundBottom); // водосточка
+    } else if (deco < 0.7) {
+      const by = HORIZON - hgt + 6 + rows * 12 - 1;
+      rect(ctx, x + 8, by, 12, 1, pal.near[1]); // балконная решётка
+      rect(ctx, x + 8, by + 1, 1, 2, pal.near[1]);
+      rect(ctx, x + 19, by + 1, 1, 2, pal.near[1]);
+    }
     if (i % 2 === 0) {
       for (let gy = HORIZON - hgt + 4; gy < HORIZON - 8; gy += 12) {
         rect(ctx, x + 1, gy, 1, 2, (gy & 8) === 0 ? pal.warm : pal.neon);
@@ -639,43 +652,96 @@ function drawLandmarks(
 
 // ---- Стена улицы (1× слой): дома между лэндмарками, всё из seed ----
 
-/** Дом уличной стены: фасад/окна/вход — детерминированы мировым x слота. */
+/** Дом уличной стены: фасад/окна/вход — детали из seed, всё детерминировано. */
 function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act: number): void {
   const pal = actPalette(act);
-  const r = hash(wx * 3 + act * 71);
   const w = 40 + Math.floor(hash(wx + 3) * 18);
-  const hgt = 28 + Math.floor(r * 26);
+  const hgt = 28 + Math.floor(hash(wx * 3 + act * 71) * 26);
   const col = pal.near[Math.floor(hash(wx + 7) * pal.near.length)];
+  const dark = pal.groundBottom;
+
+  // фасад
   rect(ctx, sx, HORIZON - hgt, w, hgt, col);
-  // снежная шапка крыши
+  // цоколь
+  rect(ctx, sx, HORIZON - 2, w, 2, dark);
+
+  // крыша: снежная шапка + парапет + (иногда) труба/вентшахта
   rect(ctx, sx, HORIZON - hgt, w, 2, C.snowGround);
-  // окна: 1–2 ряда, светлые/тёмные из seed
+  rect(ctx, sx, HORIZON - hgt + 2, w, 1, dark);
+  const roof = hash(wx * 31 + 5);
+  if (roof < 0.3) {
+    rect(ctx, sx + 6, HORIZON - hgt - 4, 3, 4, dark); // труба
+    rect(ctx, sx + 5, HORIZON - hgt - 5, 5, 1, C.snowGround);
+  } else if (roof < 0.5) {
+    rect(ctx, sx + Math.floor(w / 2) - 2, HORIZON - hgt - 2, 4, 2, dark); // вентшахта
+  }
+  // сосульки (зимние акты)
+  if (act <= 1) {
+    for (let gx = sx + 1; gx < sx + w - 1; gx += 3) {
+      if (hash(wx + gx) < 0.5) rect(ctx, gx, HORIZON - hgt + 2, 1, 1 + (hash(gx) < 0.4 ? 1 : 0), '#cfe0ee');
+    }
+  }
+
+  // окна: рама + подоконник + (иногда) балкон
   const rows = hgt > 42 ? 2 : 1;
   const cols = 2 + Math.floor(hash(wx + 11) * 3);
   for (let rr = 0; rr < rows; rr++) {
     for (let c = 0; c < cols; c++) {
-      const lx = sx + 5 + c * ((w - 12) / Math.max(1, cols - 1)) - 2;
-      const ly = HORIZON - hgt + 6 + rr * 11;
+      const lx = sx + 5 + Math.round(c * ((w - 12) / Math.max(1, cols - 1))) - 3;
+      const ly = HORIZON - hgt + 7 + rr * 12;
       const lit = hash(wx * 17 + rr * 5 + c * 13);
-      rect(ctx, lx, ly, 4, 5, lit < 0.4 ? pal.windowLit : pal.windowDim);
-      if (lit >= 0.4 && lit < 0.5) rect(ctx, lx, ly, 4, 1, pal.warm); // тёплая рама
+      // рама
+      rect(ctx, lx, ly, 6, 7, dark);
+      rect(ctx, lx + 1, ly + 1, 4, 5, lit < 0.4 ? pal.windowLit : pal.windowDim);
+      if (lit >= 0.4 && lit < 0.5) rect(ctx, lx + 1, ly + 1, 4, 1, pal.warm); // тёплая верхняя рама
+      // подоконник
+      rect(ctx, lx - 1, ly + 7, 8, 1, dark);
+      rect(ctx, lx - 1, ly + 7, 8, 1, '#8fa0b4');
+      // балкон (реже, на верхнем ряду)
+      if (rr === rows - 1 && hash(wx * 13 + c * 7) < 0.3) {
+        rect(ctx, lx - 1, ly + 9, 8, 1, dark);
+        rect(ctx, lx - 1, ly + 10, 1, 1, dark);
+        rect(ctx, lx + 6, ly + 10, 1, 1, dark);
+      }
     }
   }
-  // низ: дверь / витрина / арка
+
+  // низ: дверь / витрина / арка + деталь над ней
   const feat = hash(wx * 7 + 19);
   if (feat < 0.3) {
-    rect(ctx, sx + 4, HORIZON - 9, 6, 9, '#0a0e18'); // дверь
-    rect(ctx, sx + 5, HORIZON - 7, 1, 1, pal.warm); // глазок
+    rect(ctx, sx + 4, HORIZON - 10, 7, 10, dark); // проём
+    rect(ctx, sx + 5, HORIZON - 9, 5, 9, '#3a2a20'); // дверь
+    rect(ctx, sx + 8, HORIZON - 5, 1, 1, pal.warm); // ручка
+    rect(ctx, sx + 3, HORIZON - 12, 9, 2, pal.neon); // козырёк
   } else if (feat < 0.55) {
-    rect(ctx, sx + 3, HORIZON - 10, w - 6, 8, hash(wx * 23) < 0.6 ? pal.windowLit : pal.windowDim); // витрина
-    rect(ctx, sx + 3, HORIZON - 10, w - 6, 1, pal.neon);
+    rect(ctx, sx + 3, HORIZON - 11, w - 6, 9, hash(wx * 23) < 0.6 ? pal.windowLit : pal.windowDim); // витрина
+    rect(ctx, sx + 3, HORIZON - 11, w - 6, 1, pal.neon); // подсветка вывески
+    if (hash(wx * 41) < 0.5) {
+      rect(ctx, sx + 6, HORIZON - 14, 10, 2, pal.neon); // вывеска-плашка
+      rect(ctx, sx + 7, HORIZON - 13, 8, 1, pal.windowDim);
+    }
   } else if (feat < 0.7) {
     rect(ctx, sx + Math.floor(w / 2) - 5, HORIZON - 13, 10, 13, '#05070d'); // арка
+    rect(ctx, sx + Math.floor(w / 2) - 5, HORIZON - 13, 10, 1, pal.near[1]);
   }
-  // акт 0: гирлянда по карнизу; акт 1: колючка на цоколе
+
+  // фасадный декор: кондиционер / вент / водосточка
+  const deco = hash(wx * 53 + 3);
+  if (deco < 0.25) {
+    rect(ctx, sx + w - 7, HORIZON - hgt + 6, 4, 3, dark); // кондиционер
+    rect(ctx, sx + w - 7, HORIZON - hgt + 6, 4, 1, '#8fa0b4');
+  } else if (deco < 0.5) {
+    rect(ctx, sx + 2, HORIZON - hgt + 4, 1, hgt - 6, dark); // водосточка
+    rect(ctx, sx + 2, HORIZON - hgt + 4, 1, 2, '#8fa0b4');
+  } else if (deco < 0.65) {
+    rect(ctx, sx + 4, HORIZON - 10, 5, 3, dark); // вентрешётка
+    for (let v = 0; v < 3; v++) rect(ctx, sx + 5, HORIZON - 9 + v, 3, 1, '#0a0e18');
+  }
+
+  // акт 0: гирлянда по карнизу
   if (act === 0 && hash(wx * 29) < 0.5) {
     for (let gx = sx + 2; gx < sx + w - 2; gx += 4) {
-      rect(ctx, gx, HORIZON - hgt + 2, 1, 1, (gx & 4) === 0 ? pal.warm : pal.neon);
+      rect(ctx, gx, HORIZON - hgt + 3, 1, 1, (gx & 4) === 0 ? pal.warm : pal.neon);
     }
   }
 }
