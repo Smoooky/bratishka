@@ -590,10 +590,27 @@ class Game {
     } else if (this.mode === 'dialog') {
       this.updateDialog(dt);
     } else if (this.mode === 'cutscene') {
-      if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('INTERACT')) {
-        if (this.cutscene && this.cutscene.advance() === null) {
+      // ENTER/E/Z — листать; ESC — пропустить AND пометить как просмотренное
+      const advanceLine =
+        this.input.wasPressed('CONFIRM') || this.input.wasPressed('INTERACT') || this.input.wasPressed('ATTACK');
+      const cancel = this.input.wasPressed('CANCEL');
+      if (advanceLine || cancel) {
+        if (!this.cutscene) {
+          this.currentMemoryId = null;
+          this.mode = 'play';
+        } else if (cancel) {
+          // ESC пропускает сцену — но бонус/отметка всё равно применяются
           if (this.currentMemoryId) {
-            this.save = this.memory.view(this.save, this.currentMemoryId); // бонус один раз (docs/08)
+            this.save = this.memory.view(this.save, this.currentMemoryId);
+            this.currentMemoryId = null;
+            this.syncAchievements();
+          }
+          this.cutscene = null;
+          this.mode = 'play';
+        } else if (this.cutscene.advance() === null) {
+          // последняя реплика листается → закрываем сразу, без пустого кадра
+          if (this.currentMemoryId) {
+            this.save = this.memory.view(this.save, this.currentMemoryId);
             this.currentMemoryId = null;
             this.syncAchievements();
           }

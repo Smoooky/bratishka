@@ -55,6 +55,30 @@ describe('MemorySystem', () => {
     expect(out.hp).toBe(60);
   });
 
+  it('метро: зонное воспоминание не зацикливается после просмотра', () => {
+    const metroFile: MemoriesFile = {
+      memories: [
+        {
+          id: 'mem_metro',
+          act: 2,
+          title: 'Дорога',
+          trigger: { type: 'zone', id: 'ESCALATOR' },
+          lines: [{ speaker: 'Отец', text: 'Запомни дорогу.' }],
+          bonus: { stamina: 10 },
+        },
+      ],
+    };
+    const sys = new MemorySystem(metroFile, new EventBus());
+    const save = createDefaultSaveState();
+    const trigger = { type: 'zone', id: 'ESCALATOR' };
+    expect(sys.tryTrigger(save, 2, trigger)?.id).toBe('mem_metro');
+    // рантайм применяет view по окончании кат-сцены — без этого зона открывала
+    // воспоминание заново каждый кадр (бесконечный цикл)
+    const seen = sys.view(save, 'mem_metro');
+    expect(seen.memories).toContain('mem_metro');
+    expect(sys.tryTrigger(seen, 2, trigger)).toBeNull();
+  });
+
   it('эмитит memory:viewed', () => {
     const bus = new EventBus();
     const sys = new MemorySystem(FILE, bus);
