@@ -18,6 +18,8 @@ export class Civilian extends Actor {
   /** Кадры hit-flash и его цвет (как у врагов). */
   hitFlash = 0;
   hitFlashColor = '#ffffff';
+  /** Кадры «толкнули»: прохожий отшатывается (игру не блокирует). */
+  shoveTimer = 0;
   private dir: 1 | -1;
   private attackCooldown = 0;
 
@@ -32,6 +34,14 @@ export class Civilian extends Actor {
   updateAI(dt: number, combatNear: boolean): void {
     if (!this.alive || this.aiState === 'down') return;
     if (this.hitFlash > 0) this.hitFlash--;
+    if (this.shoveTimer > 0) {
+      // отшатывается от толчка, скорость затухает
+      this.shoveTimer--;
+      this.state.vx *= 0.82;
+      this.state.vy = 0;
+      this.update(dt);
+      return;
+    }
     if (combatNear) {
       this.aiState = 'panic';
       this.state.vx = -this.dir * PANIC_SPEED * PX_PER_FRAME;
@@ -48,6 +58,15 @@ export class Civilian extends Actor {
       this.state.facing = this.state.vx >= 0 ? 1 : -1;
     }
     this.update(dt);
+  }
+
+  /** Игрок толкнул на бегу: отшатнуться назад и посмотреть на обидчика. */
+  shove(pushDir: number): void {
+    if (!this.alive || this.aiState === 'down') return;
+    this.shoveTimer = 12;
+    this.state.vx = pushDir * 110;
+    this.state.vy = 0;
+    this.state.facing = pushDir > 0 ? -1 : 1;
   }
 
   /** Убегает от игрока (после «сражаться», если прохожий решил не драться). */

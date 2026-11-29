@@ -22,7 +22,7 @@ import { TimerSystem } from './systems/TimerSystem';
 import { KarmaSystem, dynamicSpawn, isRageUnlocked, resolveEnding } from './systems/KarmaSystem';
 import { arrestOptions, resolveArrest, type ArrestChoice } from './systems/Arrest';
 import { evaluateAchievements, ACHIEVEMENTS as ACHIEVEMENTS_CACHE } from './systems/Achievements';
-import { resolveBump, type BumpChoice } from './entities/interactions';
+import { resolveBump } from './entities/interactions';
 import { MemorySystem } from './systems/MemorySystem';
 import { firstUsableItem, ITEM_EFFECTS } from './systems/Items';
 import { CutscenePlayer } from './systems/Cutscene';
@@ -46,7 +46,6 @@ import {
   renderGallery,
   renderPhone,
   renderArrest,
-  renderBump,
   renderAchievements,
   typewriter,
   drawText,
@@ -80,7 +79,6 @@ type Mode =
   | 'gameover'
   | 'ending'
   | 'arrest'
-  | 'bump'
   | 'actselect'
   | 'achievements'
   | 'gallery'
@@ -216,9 +214,11 @@ class Game {
   private subSelected = 0;
   /** Задержание/столкновение. */
   private arrestSelected = 0;
-  private bumpSelected = 0;
   private arrestCooldown = 0;
   private bumpCooldown = 0;
+  /** Толкнутый прохожий и окно, чтобы извиниться (игру не останавливает). */
+  private bumpTarget: Civilian | null = null;
+  private bumpTimer = 0;
   /** Розыск 3: таймер подкрепления полиции. */
   private policeReinforceTimer = 6;
   /** Достижения, открытые в этой сессии; новые показываются тостом. */
@@ -244,6 +244,8 @@ class Game {
   private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
   /** Всплывающие «+N ₽» над дропом. */
   private moneyPopups: { x: number; y: number; text: string; life: number; color: string }[] = [];
+  /** Всплывающие реплики прохожих («СМОТРИ, КУДА ИДЁШЬ!»). */
+  private speechBubbles: { x: number; y: number; text: string; life: number }[] = [];
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
   private fade = 1;
   private actCardTimer = 0;
@@ -346,6 +348,10 @@ class Game {
     this.courier.stamina = this.save.stamina;
     this.enemies = [];
     this.civilians = [];
+    this.bumpTarget = null;
+    this.bumpTimer = 0;
+    this.bumpCooldown = 0;
+    this.speechBubbles = [];
     this.boss = null;
     this.timur = null;
     this.stolenBy.clear();
@@ -806,28 +812,6 @@ class Game {
         this.arrestCooldown = 12;
         this.mode = 'play';
       }
-    } else if (this.mode === 'bump') {
-      if (this.input.wasPressed('UP')) this.bumpSelected = 0;
-      if (this.input.wasPressed('DOWN')) this.bumpSelected = 1;
-      if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('CANCEL')) {
-        const choice: BumpChoice = this.bumpSelected === 0 ? 'apologize' : 'fight';
-        const out = resolveBump(choice);
-        this.save = {
-          ...this.save,
-          karma: Math.max(-100, Math.min(100, this.save.karma + out.karma)),
-          policeHeat: Math.min(3, this.save.policeHeat + out.heat),
-        };
-        if (choice === 'fight') {
-          const near = this.civilians.find((c) => c.alive && Math.abs(c.state.x - this.courier.state.x) < 20);
-          if (near) {
-            if (out.response === 'fight') near.becomeHostile(); // лезет в драку (с HP)
-            else near.flee(); // убегает
-          }
-          this.shake = Math.max(this.shake, 4);
-        }
-        this.bumpCooldown = 10;
-        this.mode = 'play';
-      }
     }
 
     this.input.endFrame();
@@ -1210,6 +1194,12 @@ class Game {
       if (c.hostile && c.alive) {
         if (c.updateHostile(dt, this.courier.state.x, this.courier.state.y)) this.damagePlayer(8, true);
         c.bounce(0, act.length - 16);
+      } else if (this.bumpTarget === c && c.shoveTimer <= 0) {
+        // толкнутый замер и смотрит на игрока — окно извинения
+        c.aiState = 'idle';
+        c.state.vx = 0;
+        c.state.vy = 0;
+        c.state.facing = this.courier.state.x >= c.state.x ? 1 : -1;
       } else {
         c.updateAI(dt, combatNear || this.save.policeHeat >= 2);
         c.bounce(0, act.length - 16);
@@ -1240,9 +1230,10 @@ class Game {
       }
     }
 
-    // задел прохожего — при любом движении (не только спринт/транспорт)
+    // толкнул прохожего на бегу — игру НЕ останавливаем, даём окно извиниться
     if (
       this.mode === 'play' &&
+      this.bumpTarget === null &&
       this.bumpCooldown <= 0 &&
       Math.abs(this.courier.state.vx) + Math.abs(this.courier.state.vy) > 40
     ) {
@@ -1253,9 +1244,33 @@ class Game {
           Math.abs(c.state.y - this.courier.state.y) < 14,
       );
       if (civ) {
-        this.mode = 'bump';
-        this.bumpSelected = 0;
-        this.audio.playSfx('ui');
+        const pushDir = this.courier.state.vx !== 0 ? Math.sign(this.courier.state.vx) : this.courier.state.facing;
+        civ.shove(pushDir); // отшатывается от толчка
+        this.bumpTarget = civ;
+        this.bumpTimer = 2.5;
+        this.bumpCooldown = 6;
+        this.audio.playSfx('step');
+      }
+    }
+
+    // окно извинения: не успел — прохожий либо полезет в драку, либо отругает
+    if (this.bumpTarget) {
+      this.bumpTimer -= dt;
+      const c = this.bumpTarget;
+      if (!c.alive || c.hostile) {
+        this.bumpTarget = null;
+      } else if (this.bumpTimer <= 0) {
+        this.bumpTarget = null;
+        this.bumpCooldown = 8;
+        if (Math.random() < 0.5) {
+          c.becomeHostile(); // полез в драку
+          this.save = { ...this.save, karma: Math.max(-100, this.save.karma - 5) };
+          this.say(c, 'АХ ТЫ Ж!');
+          this.shake = Math.max(this.shake, 3);
+          this.audio.playSfx('knuckles_crack');
+        } else {
+          this.say(c, 'СМОТРИ, КУДА ИДЁШЬ!'); // просто отругал
+        }
       }
     }
 
@@ -1308,6 +1323,18 @@ class Game {
 
     if (this.input.wasPressed('INTERACT')) {
       if (this.save.vehicle) this.save = { ...this.save, vehicle: null }; // слезает для взаимодействия
+      // извиниться перед толкнутым прохожим
+      if (
+        this.bumpTarget && this.bumpTarget.alive && !this.bumpTarget.hostile &&
+        Math.abs(this.bumpTarget.state.x - this.courier.state.x) < 30
+      ) {
+        const c = this.bumpTarget;
+        this.bumpTarget = null;
+        this.bumpCooldown = 8;
+        this.audio.playSfx('ui');
+        this.say(c, 'ЛАДНО...');
+        return;
+      }
       // поднять метательный предмет (docs/16 §6.3)
       const th = this.throwables.find((t) => Math.abs(t.x - this.courier.state.x) < 16);
       if (th && !this.heldItem) {
@@ -1382,6 +1409,8 @@ class Game {
     }
     this.moneyPopups = this.moneyPopups.filter((m) => (m.life -= dt) > 0);
     for (const m of this.moneyPopups) m.y -= 26 * dt; // всплывает и гаснет
+    this.speechBubbles = this.speechBubbles.filter((b) => (b.life -= dt) > 0);
+    for (const b of this.speechBubbles) b.y -= 6 * dt; // реплики прохожих слегка всплывают
 
     this.courier.rage = isRageUnlocked(this.save);
     // активация «Ярости»: вспышка + сердцебиение (docs/16 §7.3)
@@ -1547,6 +1576,11 @@ class Game {
     if (amount === 0) return;
     const text = amount > 0 ? `+${formatMoney(amount)} ₽` : `-${formatMoney(-amount)} ₽`;
     this.moneyPopups.push({ x, y, text, life: 1.2, color: amount > 0 ? '#ffd166' : '#ff4757' });
+  }
+
+  /** Всплывающая реплика прохожего над головой. */
+  private say(c: Civilian, text: string): void {
+    this.speechBubbles.push({ x: c.state.x, y: c.state.y - 30, text, life: 2.2 });
   }
 
   private targets(): Actor[] {
@@ -1760,7 +1794,9 @@ class Game {
       );
       const camX = Math.floor(this.camera.x);
       // подсказки [E]/[X] рисуются рядом с самим объектом, а не внизу экрана
-      if (this.heldItem) {
+      if (this.bumpTarget && this.bumpTarget.alive) {
+        drawText(ctx, '[E] ИЗВИНИТЬСЯ', Math.floor(this.bumpTarget.state.x - camX), this.bumpTarget.state.y - 34, 'center', '#ffd166');
+      } else if (this.heldItem) {
         drawText(ctx, '[X]', Math.floor(this.courier.state.x - camX), this.courier.state.y - 36, 'center', '#ffd166');
       } else if (nearThrowable) {
         drawText(ctx, '[E]', Math.floor(nearThrowable.x - camX), nearThrowable.y - 14, 'center', '#ffd166');
@@ -1822,9 +1858,6 @@ class Game {
     }
     if (this.mode === 'arrest') {
       renderArrest(ctx, 'ЗАДЕРЖАНИЕ', arrestOptions(this.save), this.arrestSelected);
-    }
-    if (this.mode === 'bump') {
-      renderBump(ctx, this.bumpSelected);
     }
     if (this.achievementToastTimer > 0) {
       ctx.globalAlpha = Math.min(1, this.achievementToastTimer);
@@ -1993,6 +2026,7 @@ class Game {
               idx,
               this.settings.flashes && c.hitFlash > 0 ? c.hitFlashColor : undefined,
               c.role,
+              c.shoveTimer > 0 ? 'hurt' : undefined,
             );
           },
         });
@@ -2091,6 +2125,16 @@ class Game {
       }
       ctx.globalAlpha = 1;
     }
+
+    // реплики прохожих («СМОТРИ, КУДА ИДЁШЬ!») на тёмной плашке
+    for (const b of this.speechBubbles) {
+      const bw = b.text.length * 6;
+      ctx.globalAlpha = Math.min(1, b.life);
+      ctx.fillStyle = 'rgba(6,8,15,0.82)';
+      ctx.fillRect(Math.floor(b.x - bw / 2 - 3), Math.floor(b.y - 2), bw + 6, 11);
+      drawPixText(ctx, b.text, b.x, b.y, 'center', '#ffd166');
+    }
+    ctx.globalAlpha = 1;
 
     ctx.restore(); // мир
     ctx.restore(); // тряска
