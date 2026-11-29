@@ -9,6 +9,7 @@ import { drawEnemySprite } from './sprites/enemies';
 import { drawBossSprite } from './sprites/bosses';
 import { drawCivilianSprite } from './sprites/civilians';
 import { actPalette, isStreetAct, PARK_Y, ROAD_Y, type ActPalette } from './palette';
+import { BAY_W, carFor, type ParkedCar } from '../systems/parking';
 import { drawPixText } from '../ui/pixelfont';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
 
@@ -574,19 +575,19 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
   }
 
   if (isStreet) {
-    // парковочный ряд: тёмная полоса, места и припаркованные машины (по мировым координатам)
+    // парковочный ряд: тёмная полоса, разметка мест и припаркованные машины (по мировым координатам)
     rect(ctx, 0, PARK_Y, 320, ROAD_Y - PARK_Y, '#12161f');
-    for (let wx = Math.floor(camX / 32) * 32; wx < camX + 352; wx += 32) {
-      const i = Math.floor(wx / 32);
-      const sx = wx - camX;
-      const r = hash(i * 53 + act * 17);
-      if (r < 0.32) {
-        // пустое парковочное место — белая разметка
-        rect(ctx, sx + 4, ROAD_Y - 8, 24, 1, '#4a5363');
-        rect(ctx, sx + 4, ROAD_Y - 7, 1, 6, '#4a5363');
-        rect(ctx, sx + 27, ROAD_Y - 7, 1, 6, '#4a5363');
+    const ground = ROAD_Y - 1;
+    for (let bay = Math.floor(camX / BAY_W) - 1; bay * BAY_W < camX + 320 + BAY_W; bay++) {
+      const sx = bay * BAY_W - camX;
+      const car = carFor(act, bay);
+      if (car) {
+        drawParkedCar(ctx, sx + car.x - bay * BAY_W, ground, car);
       } else {
-        parkedCar(ctx, sx + 16, ROAD_Y - 1, i * 7 + act * 13);
+        // пустое парковочное место — белая разметка
+        rect(ctx, sx + 3, ground - 5, 1, 5, '#4a5363');
+        rect(ctx, sx + BAY_W - 4, ground - 5, 1, 5, '#4a5363');
+        rect(ctx, sx + 3, ground - 6, BAY_W - 7, 1, '#4a5363');
       }
     }
 
@@ -899,16 +900,53 @@ function roadSign(ctx: CanvasRenderingContext2D, x: number, y: number, seed: num
   rect(ctx, x - 3, y - 20, 7, 1, C.snowGround);
 }
 
-function parkedCar(ctx: CanvasRenderingContext2D, x: number, y: number, seed: number): void {
-  const bodyCol = ['#3a2a2a', '#2a3a4a', '#33333a'][Math.floor(hash(seed) * 3)];
-  rect(ctx, x, y - 6, 22, 5, bodyCol);
-  rect(ctx, x + 4, y - 10, 13, 4, bodyCol);
-  rect(ctx, x + 5, y - 9, 4, 3, '#101828'); // стёкла
-  rect(ctx, x + 11, y - 9, 5, 3, '#101828');
-  rect(ctx, x + 4, y - 11, 13, 1, C.snowGround); // снег на крыше
-  rect(ctx, x + 2, y - 1, 4, 2, '#0a0c12'); // колёса
-  rect(ctx, x + 16, y - 1, 4, 2, '#0a0c12');
-  rect(ctx, x + 21, y - 5, 1, 2, '#7a2a20'); // габарит
+/** Припаркованная машина в парковочном ряду: разные типы кузова (седан/хэтчбек/фургон/такси/джип). */
+function drawParkedCar(ctx: CanvasRenderingContext2D, x: number, y: number, car: ParkedCar): void {
+  const { w, kind, color } = car;
+  const windowC = '#0d1326';
+  const wheelC = '#0a0c12';
+  // колёса
+  rect(ctx, x + 3, y - 3, 5, 3, wheelC);
+  rect(ctx, x + w - 8, y - 3, 5, 3, wheelC);
+
+  if (kind === 2) {
+    // фургон/буханка: высокий короб
+    rect(ctx, x, y - 13, w, 10, color);
+    rect(ctx, x + 2, y - 11, 4, 5, windowC);
+    rect(ctx, x + w - 6, y - 11, 4, 5, windowC);
+    rect(ctx, x + 7, y - 11, w - 14, 2, windowC);
+    rect(ctx, x + 1, y - 13, w - 3, 1, C.snowGround);
+  } else if (kind === 4) {
+    // джип: высокий кузов + рейлинги
+    rect(ctx, x, y - 11, w, 8, color);
+    rect(ctx, x + 4, y - 9, w - 10, 4, windowC);
+    rect(ctx, x + 5, y - 13, w - 10, 2, windowC);
+    rect(ctx, x + 1, y - 11, w - 3, 1, C.snowGround);
+  } else if (kind === 1) {
+    // хэтчбек: короткий капот, высокая корма
+    rect(ctx, x, y - 9, w, 6, color);
+    rect(ctx, x + w - 9, y - 12, 9, 5, color);
+    rect(ctx, x + w - 7, y - 11, 6, 3, windowC);
+    rect(ctx, x + 3, y - 7, 6, 3, windowC);
+    rect(ctx, x + w - 8, y - 12, 7, 1, C.snowGround);
+  } else {
+    // седан / такси: кабина по центру
+    rect(ctx, x, y - 8, w, 5, color);
+    rect(ctx, x + 4, y - 12, w - 9, 5, color);
+    rect(ctx, x + 6, y - 11, w - 13, 3, windowC);
+    rect(ctx, x + 4, y - 12, w - 9, 1, C.snowGround);
+  }
+
+  // фары/габариты
+  rect(ctx, x + 1, y - 6, 2, 2, '#ffd166');
+  rect(ctx, x + w - 3, y - 6, 2, 2, '#c0392b');
+
+  // такси: шашечки на крыше
+  if (kind === 3) {
+    rect(ctx, x + 7, y - 13, 2, 1, '#ffd166');
+    rect(ctx, x + 9, y - 13, 2, 1, '#0d1326');
+    rect(ctx, x + 11, y - 13, 2, 1, '#ffd166');
+  }
 }
 
 function garlandPole(ctx: CanvasRenderingContext2D, x: number, y: number, seed: number): void {
@@ -994,10 +1032,6 @@ export function drawProps(ctx: CanvasRenderingContext2D, camX: number, act: numb
       // набережная: парапет + скамейки к реке
       if (r < 0.3) bench(ctx, sx, y);
       else if (r < 0.45) snowPile(ctx, sx, y + 2, i);
-      continue;
-    }
-    if (act === 4 && r < 0.22) {
-      parkedCar(ctx, sx, 126, i); // припаркованные у бордюра
       continue;
     }
     if (r < 0.14) bench(ctx, sx, y);

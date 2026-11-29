@@ -57,6 +57,7 @@ import {
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
 import { isStreetAct, PARK_Y, ROAD_Y } from './gfx/palette';
+import { parkedCarAt } from './systems/parking';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -994,6 +995,16 @@ class Game {
       this.cameraLockX !== null ? Math.min(act.length - 8, this.cameraLockX + VIEW_W - 8) : act.length - 8;
     this.courier.state.x = Math.max(0, Math.min(maxX, this.courier.state.x));
     this.courier.state.y = Math.max(act.walkBoundsY[0], Math.min(act.walkBoundsY[1], this.courier.state.y));
+    // припаркованные машины — препятствия: в парковочном ряду не проходим сквозь кузов
+    if (
+      isStreetAct(this.save.currentAct) &&
+      this.courier.state.z <= 0 &&
+      this.courier.state.y >= PARK_Y &&
+      this.courier.state.y < ROAD_Y &&
+      parkedCarAt(this.save.currentAct, this.courier.state.x)
+    ) {
+      this.courier.state.y = PARK_Y - 1;
+    }
     if (this.courier.state.z <= 0) {
       this.courier.state.z = 0;
       this.courier.state.vz = 0;
