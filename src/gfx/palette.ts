@@ -107,5 +107,7 @@ export function isStreetAct(act: number): boolean {
   return act === 0 || act === 1 || act === 3 || act === 4;
 }
 
-/** Полоса дороги по Y: выше — проезжая часть, ниже — тротуар. */
-export const ROAD_Y = 136;
+/** Верх парковочного ряда по Y: между ним и ROAD_Y стоят припаркованные машины. */
+export const PARK_Y = 148;
+/** Верх проезжей части по Y (бордюр): ниже — дорога, где едут машины; выше — тротуар. */
+export const ROAD_Y = 160;

@@ -56,7 +56,7 @@ import {
   type SettingsState,
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
-import { isStreetAct, ROAD_Y } from './gfx/palette';
+import { isStreetAct, PARK_Y, ROAD_Y } from './gfx/palette';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -924,8 +924,8 @@ class Game {
     const act = ACTS[this.save.currentAct];
     // журнал заданий (Tab)
     if (this.input.wasPressed('QUESTS')) this.questsOpen = !this.questsOpen;
-    // Проезжая часть (уличные акты): выше ROAD_Y — быстрее, но под колёса (docs/16 §5.3)
-    const onRoad = isStreetAct(this.save.currentAct) && this.courier.state.y < ROAD_Y;
+    // Проезжая часть (уличные акты): ниже ROAD_Y — быстрее, но под колёса (docs/16 §5.3)
+    const onRoad = isStreetAct(this.save.currentAct) && this.courier.state.y >= ROAD_Y;
     this.courier.vehicleMult = this.save.vehicle ? VEHICLE_SPEED[this.save.vehicle] : onRoad ? 1.25 : 1;
     this.courier.sprinting = this.input.isDown('SPRINT');
     if (this.dodgeCooldown > 0) this.dodgeCooldown--;
@@ -1011,7 +1011,7 @@ class Game {
         const colors = ['#2a3a4a', '#3a2a2a', '#4a5a3a', '#3a3a4a'];
         this.roadCars.push({
           x: dir === -1 ? this.camera.x + VIEW_W + len : this.camera.x - len,
-          y: ROAD_Y - 10 + (Math.random() < 0.5 ? 0 : 6),
+          y: ROAD_Y + 10 + (Math.random() < 0.5 ? 0 : 5),
           vx: dir * (120 + Math.random() * 30),
           dir,
           kind,
@@ -1166,8 +1166,8 @@ class Game {
     }
 
     const combatNear = this.enemies.some((e) => Math.abs(e.state.x - this.courier.state.x) < 80);
-    const civMinY = isStreetAct(this.save.currentAct) ? ROAD_Y : act.walkBoundsY[0];
-    const civMaxY = act.walkBoundsY[1];
+    const civMinY = act.walkBoundsY[0];
+    const civMaxY = isStreetAct(this.save.currentAct) ? PARK_Y - 6 : act.walkBoundsY[1];
     for (const c of this.civilians) {
       // heat=3 — улицы пустеют; heat≥2 — прохожие разбегаются (docs/16 §7.2)
       if (this.save.policeHeat >= 3) {
@@ -1490,7 +1490,7 @@ class Game {
 
   /** Автозак приезжает и высаживает ОМОН (Розыск 3). */
   private spawnPaddyWagon(): void {
-    this.paddyWagons.push({ x: this.camera.x - 70, y: ROAD_Y - 8, dropped: false });
+    this.paddyWagons.push({ x: this.camera.x - 70, y: ROAD_Y + 10, dropped: false });
   }
 
   private spawnHit(x: number, y: number, color: string, count = 5): void {

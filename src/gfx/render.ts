@@ -8,7 +8,7 @@ import { drawCourierSprite, drawAllySprite } from './sprites/courier';
 import { drawEnemySprite } from './sprites/enemies';
 import { drawBossSprite } from './sprites/bosses';
 import { drawCivilianSprite } from './sprites/civilians';
-import { actPalette, isStreetAct, ROAD_Y, type ActPalette } from './palette';
+import { actPalette, isStreetAct, PARK_Y, ROAD_Y, type ActPalette } from './palette';
 import { drawPixText } from '../ui/pixelfont';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
 
@@ -544,31 +544,23 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
     return;
   }
   // улица/тротуар
+  const isStreet = isStreetAct(act);
+  const walkBottom = isStreet ? ROAD_Y : 180; // низ тротуара (выше дороги — у улиц)
   const g = ctx.createLinearGradient(0, HORIZON, 0, 180);
   g.addColorStop(0, pal.groundTop);
   g.addColorStop(1, pal.groundBottom);
   ctx.fillStyle = g;
-  ctx.fillRect(0, HORIZON, 320, 72);
+  ctx.fillRect(0, HORIZON, 320, 180 - HORIZON);
   // кромка тротуара: рваный снег по мировым координатам (не сплошная линейка)
   for (let wx = Math.floor(camX / 8) * 8; wx < camX + 328; wx += 8) {
     const r = hash(wx * 3 + 7);
     if (r < 0.78) rect(ctx, wx - camX, HORIZON, 8, r < 0.4 ? 2 : 1, r < 0.5 ? C.snowGround : '#aab6c2');
   }
 
-  // проезжая часть (уличные акты): асфальт + разметка; полоса деревьев выше неё
-  const walkTop = isStreetAct(act) ? ROAD_Y : HORIZON + 2;
-  if (isStreetAct(act)) {
-    rect(ctx, 0, ROAD_Y - 16, 320, 16, '#0e131c'); // асфальт
-    for (let wx = Math.floor(camX / 26) * 26; wx < camX + 346; wx += 26) {
-      rect(ctx, wx - camX, ROAD_Y - 8, 10, 1, '#3a4358'); // прерывистая разметка
-    }
-    rect(ctx, 0, ROAD_Y - 1, 320, 1, '#3a4358'); // бордюр
-  }
-
-  // швы тротуарной плитки (мировые) + сугробы у домов + затёртый снег
+  // швы тротуарной плитки (мировые) — только по плоскости ходьбы
   for (let wx = Math.floor(camX / 32) * 32; wx < camX + 352; wx += 32) {
     const sx = wx - camX;
-    rect(ctx, sx, walkTop, 1, 180 - walkTop, 'rgba(10,14,24,0.6)');
+    rect(ctx, sx, HORIZON + 2, 1, walkBottom - HORIZON - 2, 'rgba(10,14,24,0.6)');
   }
   // пятна затёртого снега/грязи в плоскости ходьбы — оживляют низ кадра
   for (let wx = Math.floor(camX / 26) * 26; wx < camX + 346; wx += 26) {
@@ -576,10 +568,36 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
     const r = hash(i * 11 + act * 7);
     if (r < 0.4) {
       const sx = wx - camX + Math.floor(r * 40);
-      const sy = walkTop + 12 + Math.floor(hash(i * 5) * 40);
+      const sy = HORIZON + 10 + Math.floor(hash(i * 5) * (walkBottom - HORIZON - 20));
       rect(ctx, sx, sy, 3 + Math.floor(r * 10), 2, r < 0.15 ? '#3a4358' : pal.windowDim);
     }
   }
+
+  if (isStreet) {
+    // парковочный ряд: тёмная полоса, места и припаркованные машины (по мировым координатам)
+    rect(ctx, 0, PARK_Y, 320, ROAD_Y - PARK_Y, '#12161f');
+    for (let wx = Math.floor(camX / 32) * 32; wx < camX + 352; wx += 32) {
+      const i = Math.floor(wx / 32);
+      const sx = wx - camX;
+      const r = hash(i * 53 + act * 17);
+      if (r < 0.32) {
+        // пустое парковочное место — белая разметка
+        rect(ctx, sx + 4, ROAD_Y - 8, 24, 1, '#4a5363');
+        rect(ctx, sx + 4, ROAD_Y - 7, 1, 6, '#4a5363');
+        rect(ctx, sx + 27, ROAD_Y - 7, 1, 6, '#4a5363');
+      } else {
+        parkedCar(ctx, sx + 16, ROAD_Y - 1, i * 7 + act * 13);
+      }
+    }
+
+    // проезжая часть внизу: асфальт + прерывистая разметка + бордюр
+    rect(ctx, 0, ROAD_Y, 320, 180 - ROAD_Y, '#0e131c');
+    for (let wx = Math.floor(camX / 26) * 26; wx < camX + 346; wx += 26) {
+      rect(ctx, wx - camX, ROAD_Y + 10, 10, 1, '#3a4358'); // прерывистая разметка
+    }
+    rect(ctx, 0, ROAD_Y, 320, 1, '#3a4358'); // бордюр
+  }
+
   for (let wx = Math.floor(camX / 90) * 90; wx < camX + 410; wx += 90) {
     const i = Math.floor(wx / 90);
     if (hash(i * 7 + act * 31) < 0.55) {
