@@ -17,6 +17,8 @@ export interface ArrestResult {
   sfx: string;
   /** Сколько ППС подтягивается при сопротивлении. */
   spawnPolice: number;
+  /** Полный арест: героя забирают, деньги сгорают, уровень — с начала. */
+  arrested?: boolean;
 }
 
 /** Варианты задержания; взятка показана, если хватает денег. */
@@ -28,7 +30,7 @@ export function arrestOptions(save: SaveState): ArrestOption[] {
       label: cost > 0 ? `Взятка — ${cost} ₽` : 'Взятка недоступна',
       available: cost > 0 && save.money >= cost,
     },
-    { id: 'surrender', label: 'Сдаться спокойно', available: true },
+    { id: 'surrender', label: 'Сдаться (потерять все деньги)', available: true },
     { id: 'resist', label: 'Сопротивляться', available: true },
   ];
 }
@@ -43,15 +45,13 @@ export function resolveArrest(save: SaveState, choice: ArrestChoice): ArrestResu
     return { save: next, text: 'Полицейский прячет купюры. Вас отпускают.', sfx: 'cash', spawnPolice: 0 };
   }
   if (choice === 'surrender') {
+    // арест: забирают в автозак, все деньги сгорают, уровень с начала
     return {
-      save: {
-        ...save,
-        policeHeat: Math.max(0, save.policeHeat - 1),
-        karma: Math.min(100, save.karma + 5),
-      },
-      text: 'Вы едете в отделение — и сбегаете по дороге',
+      save: { ...save, money: 0 },
+      text: 'Вас забирают в автозак. Деньги конфискованы.',
       sfx: 'door',
       spawnPolice: 0,
+      arrested: true,
     };
   }
   return {

@@ -230,6 +230,8 @@ class Game {
   private heldItem: 'cone' | 'bin' | 'crate' | null = null;
   /** Акт IV: машины на проезжей части (docs/16 §5.3). */
   private roadCars: { x: number; y: number; vx: number; dir: 1 | -1; kind: 'car' | 'truck' | 'bus'; color: string }[] = [];
+  /** Автозаки: приезжают и высаживают ОМОН (Розыск 3). */
+  private paddyWagons: { x: number; y: number; dropped: boolean }[] = [];
   private carTimer = 1;
   /** Вспышка активации «Ярости», сек (docs/16 §7.3). */
   private rageFlash = 0;
@@ -348,6 +350,7 @@ class Game {
     this.throwables = [];
     this.heldItem = null;
     this.roadCars = [];
+    this.paddyWagons = [];
     this.carTimer = 1;
     this.finaleOpened = false;
     this.deliveriesDone = 0;
@@ -765,10 +768,17 @@ class Game {
         this.save = res.save;
         this.audio.playSfx(res.sfx);
         this.arrestCooldown = 12;
-        for (let i = 0; i < res.spawnPolice; i++) {
-          this.enemies.push(new Enemy(`arrest_${i}`, 'PPS', this.courier.state.x + 80 + i * 24, this.courier.state.y));
+        if (res.arrested) {
+          // арест: забирают в автозак, деньги сгорают, уровень с начала
+          this.save = { ...this.save, money: 0, policeHeat: 0 };
+          this.loadAct(this.save.currentAct);
+          this.mode = 'play';
+        } else {
+          for (let i = 0; i < res.spawnPolice; i++) {
+            this.enemies.push(new Enemy(`arrest_${i}`, 'PPS', this.courier.state.x + 80 + i * 24, this.courier.state.y));
+          }
+          this.mode = 'play';
         }
-        this.mode = 'play';
       } else if (this.input.wasPressed('CANCEL')) {
         this.arrestCooldown = 12;
         this.mode = 'play';
@@ -1010,6 +1020,20 @@ class Game {
       }
       for (const car of this.roadCars) car.x += car.vx * dt;
       this.roadCars = this.roadCars.filter((c) => c.x > this.camera.x - 120 && c.x < this.camera.x + VIEW_W + 120);
+
+      // автозаки: едут вправо, у курьера высаживают ОМОН
+      for (const w of this.paddyWagons) {
+        w.x += 140 * dt;
+        if (!w.dropped && w.x >= this.courier.state.x - 60) {
+          w.dropped = true;
+          for (let k = 0; k < 2; k++) {
+            this.enemies.push(new Enemy(`omon_${Math.floor(this.time * 60)}_${k}`, 'PPS', w.x + 10 + k * 30, this.courier.state.y));
+          }
+          this.spawnHit(w.x, w.y - 16, '#ff4757', 4);
+        }
+      }
+      this.paddyWagons = this.paddyWagons.filter((w) => w.x < this.camera.x + VIEW_W + 100);
+
       if (onRoad && !this.combat.isInvulnerable('courier') && this.courier.state.z <= 12) {
         const hitCar = this.roadCars.find(
           (c) =>
@@ -1110,12 +1134,18 @@ class Game {
       this.cameraLockX = null;
     }
 
-    // Розыск 3: полиция накатывает — постоянное подкрепление (отбиться нельзя, только бежать/взятка)
-    if (this.save.policeHeat === 3 && this.mode === 'play') {
+    // Полиция преследует уже с 1 звезды; на 3 — ОМОН приезжает из автозака
+    if (this.save.policeHeat >= 1 && this.mode === 'play') {
       this.policeReinforceTimer -= dt;
       if (this.policeReinforceTimer <= 0 && this.enemies.length < 6) {
-        this.enemies.push(new Enemy(`police_swarm_${Math.floor(this.time * 60)}`, 'PPS', this.courier.state.x + 300, this.courier.state.y));
-        this.policeReinforceTimer = 8;
+        if (this.save.policeHeat === 3) {
+          this.spawnPaddyWagon(); // автозак привозит ОМОН
+        } else {
+          this.enemies.push(
+            new Enemy(`police_${Math.floor(this.time * 60)}`, 'PPS', this.courier.state.x + 300, this.courier.state.y),
+          );
+        }
+        this.policeReinforceTimer = this.save.policeHeat === 3 ? 8 : 10;
         this.audio.playSfx('police_sirens');
       }
     }
@@ -1456,6 +1486,11 @@ class Game {
     this.save = { ...this.save, inventory: this.save.inventory.filter((i) => i !== item) };
     this.audio.playSfx('cash');
     this.spawnHit(this.courier.state.x, this.courier.state.y - 16, '#2ed573', 6);
+  }
+
+  /** Автозак приезжает и высаживает ОМОН (Розыск 3). */
+  private spawnPaddyWagon(): void {
+    this.paddyWagons.push({ x: this.camera.x - 70, y: ROAD_Y - 8, dropped: false });
   }
 
   private spawnHit(x: number, y: number, color: string, count = 5): void {
@@ -1870,6 +1905,24 @@ class Game {
         ctx.fillStyle = '#c0392b'; // габариты сзади
         ctx.fillRect(x - d * 20, y - 8, 1, 2);
       }
+    }
+
+    // автозаки (ОМОН): тёмный фургон с мигалкой
+    for (const w of this.paddyWagons) {
+      const y = w.y;
+      ctx.fillStyle = '#1a2434';
+      ctx.fillRect(w.x - 26, y - 14, 52, 13); // кузов
+      ctx.fillStyle = '#0d1326';
+      ctx.fillRect(w.x - 20, y - 12, 40, 8);
+      ctx.fillStyle = '#2a3a4a';
+      ctx.fillRect(w.x + 20, y - 16, 10, 8); // кабина
+      ctx.fillStyle = '#ffd166';
+      ctx.fillRect(w.x + 28, y - 14, 2, 2);
+      ctx.fillStyle = '#ff4757'; // мигалка
+      ctx.fillRect(w.x + 24, y - 19, 3, 3);
+      ctx.fillStyle = '#0a0c12';
+      ctx.fillRect(w.x - 16, y, 5, 3);
+      ctx.fillRect(w.x + 12, y, 5, 3);
     }
 
     // сущности: тень + спрайт, сортировка по глубине (y)

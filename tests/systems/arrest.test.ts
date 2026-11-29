@@ -19,11 +19,11 @@ describe('Задержание (обобщённая механика, docs/07 �
     expect(res.spawnPolice).toBe(0);
   });
 
-  it('сдаться: −1 звезда, +5 кармы, без драки', () => {
-    const save = { ...createDefaultSaveState(), policeHeat: 2, karma: 10 };
+  it('сдаться: арест — деньги сгорают, arrested', () => {
+    const save = { ...createDefaultSaveState(), policeHeat: 2, money: 5000 };
     const res = resolveArrest(save, 'surrender');
-    expect(res.save.policeHeat).toBe(1);
-    expect(res.save.karma).toBe(15);
+    expect(res.arrested).toBe(true);
+    expect(res.save.money).toBe(0);
     expect(res.spawnPolice).toBe(0);
   });
 
