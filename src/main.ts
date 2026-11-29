@@ -1628,7 +1628,7 @@ class Game {
         list.push({
           y: c.state.y,
           draw: () => {
-            drawShadow(ctx, c.state.x, c.state.y, 12);
+            drawShadow(ctx, c.state.x, c.state.y, 6);
             drawCivilian(ctx, c.state.x, c.state.y, c.state.facing, this.time * 6, idx);
           },
         });
@@ -1639,7 +1639,7 @@ class Game {
       list.push({
         y: e.state.y,
         draw: () => {
-          drawShadow(ctx, e.state.x, e.state.y, e.knockedDown ? 16 : 12);
+          drawShadow(ctx, e.state.x, e.state.y, e.knockedDown ? 8 : 6);
           drawEnemy(
             ctx,
             e.type,
@@ -1661,7 +1661,7 @@ class Game {
       list.push({
         y: boss.state.y,
         draw: () => {
-          drawShadow(ctx, boss.state.x, boss.state.y, 20);
+          drawShadow(ctx, boss.state.x, boss.state.y, 10);
           drawBoss(
             ctx,
             boss.spec.type,
@@ -1681,7 +1681,7 @@ class Game {
       list.push({
         y: timur.state.y,
         draw: () => {
-          drawShadow(ctx, timur.state.x, timur.state.y, 12);
+          drawShadow(ctx, timur.state.x, timur.state.y, 6);
           drawAlly(ctx, timur.state.x, timur.state.y, timur.state.facing, this.time * 6);
         },
       });
@@ -1689,7 +1689,7 @@ class Game {
     list.push({
       y: this.courier.state.y,
       draw: () => {
-        drawShadow(ctx, this.courier.state.x, this.courier.state.y, 12);
+        drawShadow(ctx, this.courier.state.x, this.courier.state.y, 6);
         drawCourier(
           ctx,
           this.courier.state.x,
@@ -1708,7 +1708,7 @@ class Game {
     // предмет в руках — над головой курьера
     if (this.heldItem) {
       ctx.fillStyle = '#8a7a4a';
-      ctx.fillRect(this.courier.state.x - 2, this.courier.state.y - this.courier.state.z - 34, 5, 4);
+      ctx.fillRect(this.courier.state.x - 2, this.courier.state.y - this.courier.state.z - 28, 4, 3);
     }
 
     // частицы ударов
