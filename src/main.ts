@@ -56,6 +56,7 @@ import {
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
 import { preloadCharacterSheets } from './gfx/sprites/sheets';
+import { drawBreath, renderAtmosphere, type BreathActor } from './gfx/atmosphere';
 import { isStreetAct, PARK_Y, ROAD_Y } from './gfx/palette';
 import { parkedCarAt } from './systems/parking';
 
@@ -2149,6 +2150,43 @@ class Game {
 
     ctx.restore(); // мир
     ctx.restore(); // тряска
+
+    // пар изо рта у живых (холодные акты; в метро/пентхаусе выключен)
+    if (this.settings.flashes) {
+      const actors: BreathActor[] = [
+        { x: this.courier.state.x, y: this.courier.state.y, facing: this.courier.state.facing, seed: 1 },
+      ];
+      if (this.timur?.alive) {
+        actors.push({ x: this.timur.state.x, y: this.timur.state.y, facing: this.timur.state.facing, seed: 2 });
+      }
+      for (const c of this.civilians) {
+        if (!c.alive) continue;
+        actors.push({
+          x: c.state.x, y: c.state.y, facing: c.state.facing,
+          seed: 10 + Math.round(c.state.x), prone: c.shoveTimer > 0,
+        });
+      }
+      for (const e of this.enemies) {
+        if (!e.alive) continue;
+        actors.push({
+          x: e.state.x, y: e.state.y, facing: e.state.facing,
+          seed: 100 + Math.round(e.state.x), prone: e.knockedDown,
+        });
+      }
+      if (boss?.alive) {
+        actors.push({
+          x: boss.state.x, y: boss.state.y, facing: boss.state.facing,
+          seed: 500, scale: 1.25, // все боссы рисуются rig.scale 1.25
+        });
+      }
+      ctx.save();
+      ctx.translate(-camX, 0);
+      drawBreath(ctx, this.save.currentAct, actors, this.time);
+      ctx.restore();
+    }
+
+    // атмосфера (ореолы/рефлексы/виньетка) — в экранной сетке, ДО HUD
+    renderAtmosphere(ctx, Math.floor(this.camera.x), this.save.currentAct, this.camera.levelLength, this.time);
   }
 }
 

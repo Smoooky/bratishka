@@ -8,6 +8,7 @@
 - `systems/` — боевая система, физика, ИИ, триггеры и обработка состояний.
 - `gfx/` — палитры актов (`palette.ts`), рендер сцены (`render.ts`), гибридный загрузчик Hi-Bit PNG-атласов 64x96 (`atlas.ts` + `sprites/sheets.ts`, ассеты в `public/assets/sprites/`) с автоматическим fallback на процедурный `Rig` (`sprites/rig.ts` и легкие конфиги `courier.ts`, `enemies.ts`, `bosses.ts`, `civilians.ts`). Запекание шаблонов: `scripts/bake-rig.ts`.
 - `platform/` и `ui/` — браузерная обвязка, сохранения, звук и интерфейс.
+- `gfx/atmosphere.ts` — лёгкий слой Hi-Bit атмосферы (кэшированные в `OffscreenCanvas` ореолы света фонарей/неона, рефлексы на дороге/набережной, пар изо рта на морозных актах 0/1/3/4/5 и мягкая виньетка до HUD; `renderAtmosphere(ctx, camX, act, length, t)`).
 
 ## ЖЕСТКИЕ ПРАВИЛА ЭКОНОМИИ ТОКЕНОВ
 1. **Контент и доки:** НЕ читай файлы в `content/**/*.json` и `docs/MASTER.md` в основной сессии. Для чтения или правок сюжета, актов, диалогов и баланса вызывай субагента `content-worker`.
