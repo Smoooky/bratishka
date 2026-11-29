@@ -2,11 +2,15 @@
 import { loadSheet, type AnimDef, type SpriteSheetSpec } from '../atlas';
 import type { PoseName } from './rig';
 
-/** Кадр 32×48, ступни — в точке (16, 44); совпадает с origin `drawRig`. */
-const FRAME_W = 32;
-const FRAME_H = 48;
-const ANCHOR_X = 16;
-const ANCHOR_Y = 44;
+/**
+ * Hi-Bit: кадр 64×96 в 2× плотности от логической сетки 32×48.
+ * Ступни — в точке (32, 88); в мире рисуется со `scale: 0.5`, поэтому
+ * габариты и origin совпадают с `drawRig` 1-в-1. Атлас: 4×64 × 16×96 = 256×1536.
+ */
+const FRAME_W = 64;
+const FRAME_H = 96;
+const ANCHOR_X = 32;
+const ANCHOR_Y = 88;
 
 /** Порядок строк атласа: каждая поза `PoseName` — отдельная строка. */
 const POSE_ROWS: readonly PoseName[] = [
@@ -79,9 +83,22 @@ export const CHARACTER_SHEETS: readonly SpriteSheetSpec[] = [
   BOSS_BERGMAN_SHIRT_SHEET,
 ];
 
-/** Попытаться загрузить все атласы; отсутствующие PNG просто оставляют Rig. */
+/**
+ * Листы, которые реально лежат в `public/assets/sprites/`. Пусто по умолчанию:
+ * грузим только то, что явно включили, чтобы браузер не сыпал 404.
+ */
+export const ACTIVE_SHEET_IDS = new Set<string>();
+/*export const ACTIVE_SHEET_IDS = new Set<string>(['courier']);*/
+
+/** Включить листы в предзагрузку (id из `CHARACTER_SHEETS`). */
+export function activateSheets(...ids: readonly string[]): void {
+  for (const id of ids) ACTIVE_SHEET_IDS.add(id);
+}
+
+/** Попытаться загрузить активные атласы; отсутствующие PNG просто оставляют Rig. */
 export function preloadCharacterSheets(): void {
   for (const spec of CHARACTER_SHEETS) {
+    if (!ACTIVE_SHEET_IDS.has(spec.id)) continue;
     void loadSheet(spec).catch(() => undefined);
   }
 }

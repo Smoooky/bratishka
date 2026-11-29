@@ -106,7 +106,8 @@ export function drawCivilianSprite(
   const phase = (step * 0.4 + variant * 0.3) % 1;
   const poseName: PoseName = pose ?? (kind === 'chat' ? 'talk' : 'walk');
   const sheet = CIVILIAN_SHEETS[variant % CIVILIAN_SHEETS.length];
-  const drawn = drawSprite(ctx, { sheetId: sheet.id, anim: poseName, x, y, time: step, facing, tint: flash });
+  // Атлас спечён в 2× и уже содержит `rig.scale`, поэтому в мире — ровно 0.5.
+  const drawn = drawSprite(ctx, { sheetId: sheet.id, anim: poseName, x, y, time: step, facing, scale: 0.5, tint: flash });
   if (!drawn) drawRig(ctx, x, y, facing, rig, poseName, phase, flash);
   if (kind === 'dog') drawDog(ctx, x + facing * 9, y, facing, phase, DOG_COLORS[variant % DOG_COLORS.length]);
 }

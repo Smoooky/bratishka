@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeAnimFrame, drawSprite, hasSheet, loadSheet, type AnimDef } from '../../src/gfx/atlas';
+import { ACTIVE_SHEET_IDS, CHARACTER_SHEETS, preloadCharacterSheets } from '../../src/gfx/sprites/sheets';
 
 const walk: AnimDef = { row: 1, frames: 4, fps: 10, loop: true };
 const attack: AnimDef = { row: 13, frames: 3, fps: 10, loop: false };
@@ -27,16 +28,45 @@ describe('atlas: выбор кадра', () => {
   });
 });
 
+describe('atlas: Hi-Bit геометрия листа', () => {
+  it('кадр 64×96, ступни в (32, 88), атлас 256×1536', () => {
+    for (const spec of CHARACTER_SHEETS) {
+      expect(spec.frameW).toBe(64);
+      expect(spec.frameH).toBe(96);
+      expect(spec.anchorX).toBe(32);
+      expect(spec.anchorY).toBe(88);
+    }
+  });
+
+  it('16 строк поз 0..15, кадры не выходят за 4 колонки', () => {
+    for (const spec of CHARACTER_SHEETS) {
+      const rows = Object.values(spec.anims).map((a) => a.row);
+      expect(rows).toHaveLength(16);
+      expect(Math.max(...rows)).toBe(15);
+      for (const anim of Object.values(spec.anims)) {
+        expect(anim.frames).toBeGreaterThan(0);
+        expect(anim.frames).toBeLessThanOrEqual(4);
+      }
+    }
+  });
+});
+
 describe('atlas: мягкий fallback на Rig', () => {
   it('незагруженный лист → drawSprite мгновенно возвращает false', () => {
     const ctx = null as unknown as CanvasRenderingContext2D;
     expect(hasSheet('courier')).toBe(false);
-    expect(drawSprite(ctx, { sheetId: 'courier', anim: 'walk', x: 0, y: 0 })).toBe(false);
+    expect(drawSprite(ctx, { sheetId: 'courier', anim: 'walk', x: 0, y: 0, scale: 0.5 })).toBe(false);
     expect(drawSprite(ctx, { sheetId: 'missing', anim: 'idle', x: 0, y: 0 })).toBe(false);
   });
 
+  it('предзагрузка без активных id не трогает сеть и не регистрирует листы', () => {
+    expect(ACTIVE_SHEET_IDS.size).toBe(0);
+    preloadCharacterSheets();
+    for (const spec of CHARACTER_SHEETS) expect(hasSheet(spec.id)).toBe(false);
+  });
+
   it('в node-окружении loadSheet не падает и не регистрирует лист', async () => {
-    const ok = await loadSheet({ id: 'test_sheet', frameW: 32, frameH: 48, anchorX: 16, anchorY: 44, anims: {} });
+    const ok = await loadSheet({ id: 'test_sheet', frameW: 64, frameH: 96, anchorX: 32, anchorY: 88, anims: {} });
     expect(ok).toBe(false);
     expect(hasSheet('test_sheet')).toBe(false);
   });

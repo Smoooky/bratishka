@@ -146,6 +146,7 @@ export function drawEnemySprite(
   else if (opts.telegraph) pose = 'telegraph';
   else if (opts.attacking) pose = 'attack';
   const phase = (step * 0.4) % 1;
-  const drawn = drawSprite(ctx, { sheetId: ENEMY_SHEETS[type].id, anim: pose, x, y, time: step, facing, tint: opts.flash });
+  // Атлас спечён в 2× и уже содержит `rig.scale`, поэтому в мире — ровно 0.5.
+  const drawn = drawSprite(ctx, { sheetId: ENEMY_SHEETS[type].id, anim: pose, x, y, time: step, facing, scale: 0.5, tint: opts.flash });
   if (!drawn) drawRig(ctx, x, y, facing, rig, pose, phase, opts.flash);
 }

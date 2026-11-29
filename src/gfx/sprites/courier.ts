@@ -51,7 +51,7 @@ export function drawCourierSprite(
 ): void {
   if (flicker && Math.floor(step * 8) % 2 === 0) return;
   const phase = (step * 0.4) % 1;
-  const drawn = drawSprite(ctx, { sheetId: COURIER_SHEET.id, anim: pose, x, y, time: step, facing, tint: flash });
+  const drawn = drawSprite(ctx, { sheetId: COURIER_SHEET.id, anim: pose, x, y, time: step, facing, scale: 0.5, tint: flash });
   if (!drawn) drawRig(ctx, x, y, facing, COURIER_RIG, pose, phase, flash);
 }
 
@@ -63,6 +63,6 @@ export function drawAllySprite(
   facing: number,
   step: number,
 ): void {
-  if (drawSprite(ctx, { sheetId: TIMUR_SHEET.id, anim: 'walk', x, y, time: step, facing })) return;
+  if (drawSprite(ctx, { sheetId: TIMUR_SHEET.id, anim: 'walk', x, y, time: step, facing, scale: 0.5 })) return;
   drawRig(ctx, x, y, facing, TIMUR_RIG, 'walk', (step * 0.4) % 1);
 }

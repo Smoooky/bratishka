@@ -212,6 +212,8 @@ export function drawSprite(ctx: CanvasRenderingContext2D, opts: DrawSpriteOpts):
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
+  // Координаты не округляем: при scale 0.5 (Hi-Bit 2×) дробный сдвиг обязан
+  // остаться дробным, иначе ступни уедут относительно `drawRig`.
   ctx.translate(opts.x, opts.y);
   ctx.scale(sign * flip * scale, scale);
 

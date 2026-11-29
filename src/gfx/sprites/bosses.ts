@@ -110,7 +110,7 @@ export const BOSS_RIGS: Record<BossType, Rig> = {
 };
 
 /** Бергман, фаза 2: снял пиджак — «рубашка» (тёмно-бордовая). */
-const BERGMAN_SHIRT_RIG: Rig = {
+export const BERGMAN_SHIRT_RIG: Rig = {
   ...BOSS_RIGS.BOSS_BERGMAN,
   palette: { ...BOSS_RIGS.BOSS_BERGMAN.palette, torso: '#5a2a3a', trim: '#8a6a50' },
 };
@@ -131,6 +131,7 @@ export function drawBossSprite(
   const pose = opts.telegraph ? 'telegraph' : opts.attacking ? 'attack' : 'idle';
   const rig = type === 'BOSS_BERGMAN' && opts.phase === 2 ? BERGMAN_SHIRT_RIG : BOSS_RIGS[type];
   const sheet = type === 'BOSS_BERGMAN' && opts.phase === 2 ? BOSS_BERGMAN_SHIRT_SHEET : BOSS_SHEETS[type];
-  if (drawSprite(ctx, { sheetId: sheet.id, anim: pose, x, y, facing, tint: opts.flash })) return;
+  // Атлас спечён в 2× и уже содержит `rig.scale`, поэтому в мире — ровно 0.5.
+  if (drawSprite(ctx, { sheetId: sheet.id, anim: pose, x, y, facing, scale: 0.5, tint: opts.flash })) return;
   drawRig(ctx, x, y, facing, rig, pose, 0, opts.flash);
 }
