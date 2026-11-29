@@ -1358,12 +1358,11 @@ class Game {
     }
     this.lastHeat = this.save.policeHeat;
 
-    if (this.save.currentAct > 0) {
-      this.save = this.timer.tick(this.save, dt);
-      if (this.timer.checkFail(this.save, false)) {
-        this.mode = 'gameover';
-        return;
-      }
+    // таймер идёт всегда (с Акта 0)
+    this.save = this.timer.tick(this.save, dt);
+    if (this.timer.checkFail(this.save, false)) {
+      this.mode = 'gameover';
+      return;
     }
 
     this.save = {

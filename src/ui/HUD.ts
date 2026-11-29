@@ -34,18 +34,16 @@ export function render(ctx: CanvasRenderingContext2D, save: SaveState): void {
   // Намёк голода — маленький значок, без чисел (docs/04 §6.10).
   if (save.hunger < 33) hungerIcon(ctx, 4, 23);
 
-  // Таймер по центру; в Акте 0 скрыт (docs/02 §5.6).
-  if (save.currentAct > 0) {
-    const late = save.timeMinutes >= 1425;
-    drawText(
-      ctx,
-      minutesToClock(save.timeMinutes),
-      VIEW_W / 2,
-      3,
-      'center',
-      late ? COLORS.danger : COLORS.text,
-    );
-  }
+  // Таймер по центру — всегда виден и идёт
+  const late = save.timeMinutes >= 1425;
+  drawText(
+    ctx,
+    minutesToClock(save.timeMinutes),
+    VIEW_W / 2,
+    3,
+    'center',
+    late ? COLORS.danger : COLORS.text,
+  );
 
   // Звёзды розыска под таймером (0..3).
   stars(ctx, VIEW_W / 2, 13, starCount(save.policeHeat));
