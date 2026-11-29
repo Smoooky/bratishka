@@ -154,7 +154,8 @@ function loadBase(): { pix: Px[]; w: number; h: number } {
       const sx = Math.min(maxX, minX + Math.floor(((dx + 0.5) / targetW) * bw));
       if (!mask[sy * sw + sx]) continue;
       const si = (sy * sw + sx) * 4;
-      let r = sd[si]!, g = sd[si + 1]!, b = sd[si + 2]!;
+      const r = sd[si]!, b = sd[si + 2]!;
+      let g = sd[si + 1]!;
       if (g > r && g > b) g = Math.round((r + b) / 2); // снять зелёный отлив JPEG
       pix[dy * targetW + dx] = [r, g, b, 255];
     }
@@ -184,7 +185,8 @@ const SPLIT_X = splitX();
 const LEG_TOP = BASE_Y0 + Math.floor(BASE_H * UPPER); // Y стыка верх/ноги
 
 /** Базовый пиксель спрайта по координатам кадра (или null). */
-function basePix(x: number, y: number): Px {
+/// Базовый пиксель по координатам кадра (утилита для ручной отладки).
+export function basePix(x: number, y: number): Px {
   const dx = x - BASE_X0;
   const dy = y - BASE_Y0;
   if (dx < 0 || dy < 0 || dx >= BASE.w || dy >= BASE_H) return null;
@@ -262,7 +264,7 @@ function compose(parts: Compose): Frame {
 }
 
 /** Кадр базового спрайта в координатах кадра (нулевая поза). */
-function restFrame(): Frame {
+export function restFrame(): Frame {
   return compose(baseCompose());
 }
 
@@ -426,7 +428,7 @@ const outPath = process.argv[2] ?? 'public/assets/sprites/courier.png';
 const sheet = new PNG({ width: ATLAS_W, height: ATLAS_H });
 sheet.data.fill(0);
 
-function stamp(pose: PoseName, row: number, col: number, f: Frame): void {
+function stamp(_pose: PoseName, row: number, col: number, f: Frame): void {
   const ox = col * CELL_W;
   const oy = row * CELL_H;
   for (let y = 0; y < CELL_H; y++) {

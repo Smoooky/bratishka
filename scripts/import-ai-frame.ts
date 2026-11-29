@@ -59,7 +59,8 @@ function stampFrame(col: number, bobY: number): void {
       if (!mask[sy * sw + sx]) continue;
 
       const si = (sy * sw + sx) * 4;
-      let r = sd[si]!, g = sd[si + 1]!, b = sd[si + 2]!;
+      const r = sd[si]!, b = sd[si + 2]!;
+      let g = sd[si + 1]!;
       // Убираем зеленый отлив JPEG только если зеленый доминирует
       if (g > r && g > b) g = Math.round((r + b) / 2);
 

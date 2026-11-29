@@ -81,6 +81,19 @@ export class QuestSystem {
     return firedNow;
   }
 
+  /** Сработал ли узел (отложенные реплики не открываем повторно). */
+  hasFired(dialogId: string): boolean {
+    return this.fired.has(dialogId);
+  }
+
+  /**
+   * Отменить «срабатывание» зонного узла: зона вошла в кадр раньше врага —
+   * реплику откроем позже, когда подошедший враг окажется рядом.
+   */
+  unfire(dialogId: string): void {
+    this.fired.delete(dialogId);
+  }
+
   /** Переход в акт n: новый сейв с currentAct и стартовым временем, сброс триггеров. */
   actTransition(save: SaveState, n: number): SaveState {
     this.fired.clear();

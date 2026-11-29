@@ -88,7 +88,7 @@ describe('CombatSystem (T2-04…T2-08, docs/07 §3/§13)', () => {
     p.state.facing = 1;
     const e = mkEnemy('e', 10, 120);
     cs.resolve(p, [e], 'lowKick');
-    expect(e.state.x).toBe(28); // 10 + 18
+    expect(e.state.x).toBe(32); // 10 + 22: короткий, но ощутимый толчок
     expect(e.state.hp).toBe(80); // 100 - 20
   });
 

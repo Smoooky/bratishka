@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Enemy } from '../../src/entities/EnemyAI';
+import { Enemy, FALL_TIME } from '../../src/entities/EnemyAI';
 import { ENEMY_DEFS, type EnemyType } from '../../src/entities/enemyDefs';
 
 describe('Enemy', () => {
@@ -124,5 +124,120 @@ describe('Enemy', () => {
 
     // повторный вызов не даёт второй дроп
     expect(e.defeat()).toBe(0);
+  });
+
+  it('knockDown: сначала фаза падения в стойке, затем лежит', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    e.knockDown();
+    expect(e.falling).toBe(true);
+    expect(e.knockedDown).toBe(false);
+    // 100 мс падения ещё не прошло — всё ещё встаёт/проседает, не лежит
+    e.updateAI(FALL_TIME / 2, 40, 0, true);
+    expect(e.aiState).toBe('hitstun');
+    expect(e.falling).toBe(true);
+    expect(e.knockedDown).toBe(false);
+    // фаза падения кончилась, но живой враг приходит в себя — не лежит мёртвым
+    for (let i = 0; i < 90; i++) e.updateAI(1 / 60, 40, 0, true);
+    expect(e.knockedDown).toBe(false);
+    expect(e.falling).toBe(false);
+  });
+
+  it('knockDown добитого врага оставляет его лежать (dead)', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    e.state.hp = 0;
+    e.alive = false;
+    e.knockDown();
+    for (let i = 0; i < 60; i++) e.updateAI(1 / 60, 40, 0, true); // прошло > FALL_TIME
+    expect(e.knockedDown).toBe(true);
+    expect(e.falling).toBe(false);
+    expect(e.state.vx).toBe(0); // лежит на месте
+  });
+
+  it('стан гарантированно тикает вниз и возвращает в бой (без вечной заморозки)', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    e.stun(0.2); // 12 кадров
+    for (let i = 0; i < 60; i++) e.updateAI(1 / 60, 100, 0, true);
+    expect(e.aiState).not.toBe('hitstun');
+    expect(e.knockedDown).toBe(false);
+    expect(e.state.vx).not.toBe(0); // снова идёт к игроку
+  });
+
+  it('добитый враг остаётся лежать и не исчезает (knockedDown навсегда)', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    e.state.hp = 0;
+    e.alive = false;
+    e.knockDown();
+    for (let i = 0; i < 600; i++) e.updateAI(1 / 60, 40, 0, true);
+    expect(e.knockedDown).toBe(true);
+    expect(e.falling).toBe(false);
+    expect(e.state.vx).toBe(0);
+    expect(e.state.vy).toBe(0);
+    // добитый не поднимается повторным станом
+    e.stun(1);
+    e.updateAI(1 / 60, 40, 0, true);
+    expect(e.knockedDown).toBe(true);
+  });
+
+  it('flee: паническое бегство к краю улицы, но уязвим', () => {
+    const d = new Enemy('d1', 'DRUNK', 100, 0);
+    d.flee(20); // игрок левее — бежит вправо
+    expect(d.fleeing).toBe(true);
+    expect(d.fleeDir).toBe(1);
+    expect(d.catchable).toBe(true);
+    d.updateAI(1 / 60, 20, 0, true);
+    expect(d.state.vx).toBeGreaterThan(0);
+    expect(d.state.facing).toBe(1); // смотрит по ходу бегства
+    expect(d.attackDamage()).toBe(0);
+    // догнали: hp 0 + финальный нокаут остаётся на снегу
+    d.state.hp = 0;
+    d.wasBeaten = true; // main ставит флаг ДО knockDown()
+    d.knockDown();
+    expect(d.fleeing).toBe(false);
+    for (let i = 0; i < 60; i++) d.updateAI(1 / 60, 20, 0, true);
+    expect(d.alive).toBe(false);
+    expect(d.knockedDown).toBe(true);
+    expect(d.state.vx).toBe(0);
+  });
+
+  it('defeat добитого на улице не воскрешает тело', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    e.state.hp = 0;
+    e.alive = false;
+    e.wasBeaten = true;
+    e.defeat();
+    expect(e.alive).toBe(false);
+    expect(e.fleeing).toBe(false);
+    e.updateAI(1 / 60, 40, 0, true);
+    expect(e.state.vx).toBe(0); // не «уезжает» по улице
+  });
+
+  it('лёгкий стан не роняет врага', () => {
+    const e = new Enemy('e1', 'GOPNIK', 0, 0);
+    e.knockDown();
+    e.updateAI(FALL_TIME / 2, 40, 0, true);
+    e.stun(0.25); // лёгкий удар добил в стойке
+    expect(e.knockedDown).toBe(false);
+    expect(e.falling).toBe(false);
+    expect(e.aiState).toBe('hitstun');
+  });
+
+  it('в бою лицо всегда к игроку, даже когда пятится', () => {
+    const e = new Enemy('e1', 'GOPNIK', 100, 0);
+    e.state.facing = 1;
+    // игрок левее: COLLECTOR заходит за спину → vx может быть к игроку,
+    // а вот обычный враг с игроком слева смотрит влево, даже если vx назад
+    e.updateAI(1 / 60, 0, 0, true);
+    expect(e.state.facing).toBe(-1);
+    e.state.vx = -Math.abs(e.state.vx);
+    e.updateAI(1 / 60, 0, 0, true);
+    expect(e.state.facing).toBe(-1); // спиной не разворачивается
+  });
+
+  it('карманник удирает спиной вперёд: лицо остаётся к игроку', () => {
+    const p = new Enemy('p1', 'PICKPOCKET', 100, 0);
+    p.state.facing = 1;
+    p.updateAI(1 / 60, 90, 0, true); // контакт: игрок слева
+    expect(p.state.vx).toBeGreaterThan(0); // отскок вправо, от игрока
+    expect(p.state.facing).toBe(-1); // но смотрит на игрока
   });
 });

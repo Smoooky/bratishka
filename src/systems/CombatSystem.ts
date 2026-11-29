@@ -84,7 +84,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     frames: 14,
     windup: 6,
     hitstun: HITSTUN.heavy,
-    knockback: KNOCKBACK.lowKick,
+    knockback: KNOCKBACK.lowKick + 4, // 22 px: короткий, но ощутимый толчок
     aoe: false,
     knockdown: false,
     hitstop: 3,
@@ -108,7 +108,7 @@ export const MOVES: Readonly<Record<AttackType, MoveSpec>> = {
     hitstun: HITSTUN.heavy,
     knockback: KNOCKBACK.jumpKick,
     aoe: false,
-    knockdown: false,
+    knockdown: true,
     hitstop: 3,
   },
   throwItem: {

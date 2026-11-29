@@ -22,7 +22,8 @@ export interface EnemyDef {
 
 export const ENEMY_DEFS: Record<EnemyType, EnemyDef> = {
   GOPNIK: { hp: 35, damage: 8, speed: 1.0, cooldown: 1.0, dropMin: 1000, dropMax: 2000 },
-  DRUNK: { hp: 30, damage: 6, speed: 0.8, cooldown: 1.2, dropMin: 500, dropMax: 1500 },
+  // пьяный в тяжёлом тулупе идёт грузно: ~0.63 от обычного гопника
+  DRUNK: { hp: 30, damage: 6, speed: 0.63, cooldown: 1.2, dropMin: 500, dropMax: 1500 },
   PICKPOCKET: { hp: 20, damage: 0, speed: 1.4, cooldown: 1.0, dropMin: 1000, dropMax: 3000 },
   COLLECTOR: { hp: 55, damage: 12, speed: 1.0, cooldown: 1.2, dropMin: 2000, dropMax: 4000 },
   PPS: { hp: 90, damage: 18, speed: 1.2, cooldown: 1.3, dropMin: 0, dropMax: 0 },

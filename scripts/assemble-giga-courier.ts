@@ -90,9 +90,9 @@ function extractStrip(path: string): ExtractedSprite[] {
         if (!mask.at(sy * sw + sx)) continue;
 
         const si = (sy * sw + sx) * 4;
-        let r = sd.at(si) ?? 0;
+        const r = sd.at(si) ?? 0;
         let g = sd.at(si + 1) ?? 0;
-        let b = sd.at(si + 2) ?? 0;
+        const b = sd.at(si + 2) ?? 0;
         if (g > r && g > b) g = Math.round((r + b) / 2);
 
         const di = (dy * w + dx) * 4;

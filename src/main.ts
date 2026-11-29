@@ -141,6 +141,12 @@ const ACTS: ActConfig[] = [act0Raw, act1Raw, act2Raw, act3Raw, act4Raw, act5Raw,
 const DIALOGS = DialogsFileSchema.parse(dialogsRaw);
 const OBJECTS = ObjectsFileSchema.parse(objectsRaw);
 const COMBO_SEQUENCE: AttackType[] = ['jab', 'straight', 'lowKick'];
+/** Насколько за краем кадра появляются бойцы: дошагивают в кадр. */
+const SPAWN_MARGIN = 20;
+/** Стартовая реплика ждёт, пока спавненный боец войдёт в кадр (~1.1 сек шага). */
+const DIALOG_APPROACH_TIME = 1.1;
+/** …или пока не сократит дистанцию до игрока, px. */
+const DIALOG_APPROACH_DIST = 85;
 
 class Game {
   private readonly ctx: CanvasRenderingContext2D;
@@ -175,12 +181,19 @@ class Game {
   private dialog: DialogState | null = null;
   private cutscene: CutscenePlayer | null = null;
   private firedWaves = new Set<number>();
+  /** Кадры с момента спавна волны: реплика зоны ждёт, пока враг войдёт в кадр. */
+  private actWavesJustSpawned = 0;
+  /** Узлы, чья стартовая реплика уже отложена до подхода врага. */
+  private readonly deferredDialogs = new Set<string>();
   private deathTimer = 0;
   private titleSelected = 0;
   private dialogLineTime = 0;
   private openedDialogs = new Set<string>();
   private finaleOpened = false;
   private drunkAfterOpened = false;
+  /** Акт 0: пьяница добит в нокаут / успел убежать за кадр. */
+  private drunkKnockedOut = false;
+  private drunkFled = false;
   private collectorAfterOpened = false;
   /** Акт 0: сколько заказов доставлено и таймер текущей доставки, сек. */
   private deliveriesDone = 0;
@@ -376,7 +389,11 @@ class Game {
     this.deliveriesDone = 0;
     this.orderDeadline = DELIVERY_TIME;
     this.drunkAfterOpened = false;
+    this.drunkKnockedOut = false;
+    this.drunkFled = false;
     this.collectorAfterOpened = false;
+    this.actWavesJustSpawned = 0;
+    this.deferredDialogs.clear();
     // возрождение с чекпоинта: ранние волны не переспавниваем (docs/16 §7.1)
     for (let i = 0; i < act.waves.length; i++) {
       if (act.waves[i].triggerX < startX - 50) this.firedWaves.add(i);
@@ -1104,11 +1121,12 @@ class Game {
       }
     }
 
+    if (this.actWavesJustSpawned < 100000) this.actWavesJustSpawned++;
     this.spawnWaves(act);
 
     for (const e of this.enemies) {
       // карманник: при контакте срезает часть денег (один раз)
-      if (e.type === 'PICKPOCKET' && !e.defeated && !this.stolenBy.has(e.id) && Math.abs(e.state.x - this.courier.state.x) < 16) {
+      if (e.type === 'PICKPOCKET' && e.alive && !e.defeated && !this.stolenBy.has(e.id) && Math.abs(e.state.x - this.courier.state.x) < 16) {
         this.stolenBy.add(e.id);
         const amount = Math.floor(this.save.money * 0.2);
         this.save = { ...this.save, money: Math.max(0, this.save.money - amount) };
@@ -1148,21 +1166,39 @@ class Game {
     // лимит врагов на экране (docs/07 §13: ≤ 6)
     if (this.enemies.length > 6) this.enemies = this.enemies.slice(0, 6);
 
-    // побеждённые бегут прочь (не исчезают), при победе — дроп денег
+    // побеждённые — деньги один раз; поверженные тела НЕ покидают улицу
     for (const e of this.enemies) {
-      if (!e.alive && !e.defeated) {
-        const drop = e.defeat();
-        if (drop > 0) {
-          this.save = { ...this.save, money: this.save.money + drop };
-          this.spawnHit(e.state.x, e.state.y - 12, '#ffd166', 6);
-          this.spawnMoneyPopup(e.state.x, e.state.y - 18, drop);
+      if (!e.paidOut) {
+        if (e.wasBeaten) {
+          e.paidOut = true; // добит на снегу — дроп уже выдан в момент удара
+        } else if (!e.alive && !e.defeated) {
+          const drop = e.defeat();
+          if (drop > 0) {
+            this.save = { ...this.save, money: this.save.money + drop };
+            this.spawnHit(e.state.x, e.state.y - 12, '#ffd166', 6);
+            this.spawnMoneyPopup(e.state.x, e.state.y - 18, drop);
+          }
         }
       }
+      // пьяница в панике: первый нокдаун не убивает, а пускает в бегство
+      if (e.type === 'DRUNK' && !e.drunkScareDone && !e.defeated && e.alive && (e.state.hp <= 0 || e.knockedDown || e.falling)) {
+        e.drunkScareDone = true;
+        e.knockedDown = false;
+        e.falling = false;
+        e.state.hp = Math.max(1, Math.ceil(e.state.maxHp * 0.3));
+        e.flee(this.courier.state.x);
+        // капитуляция: «Ладно, мир!» — реплика вместо тихого исчезновения
+        this.openDialog('dlg_act0_drunk_after');
+        this.speechBubbles.push({ x: e.state.x, y: e.state.y - 30, text: 'НЕ НАДО! Я УХОЖУ!', life: 2.2 });
+      }
     }
-    // деспавн: ушли далеко за экран (влево/вправо)
-    this.enemies = this.enemies.filter(
-      (e) => e.alive && e.state.x > this.camera.x - 120 && e.state.x < this.camera.x + VIEW_W + 120,
-    );
+    // деспавн: только сбежавший живой враг за границей экрана; тела остаются лежать на снегу
+    this.enemies = this.enemies.filter((e) => {
+      if (!e.fleeing || e.state.x <= this.camera.x + VIEW_W + 80) return true;
+      e.escaped = true; // тихо ушёл за кадр — сюжетный гейт пьяницы считается закрытым
+      if (e.type === 'DRUNK') this.drunkFled = true;
+      return false;
+    });
     // волна зачищена — отпускаем камеру (docs/16 §5.2)
     if (this.cameraLockX !== null && this.enemies.length === 0 && (!this.boss || !this.boss.alive)) {
       this.cameraLockX = null;
@@ -1176,7 +1212,7 @@ class Game {
           this.spawnPaddyWagon(); // автозак привозит ОМОН
         } else {
           this.enemies.push(
-            new Enemy(`police_${Math.floor(this.time * 60)}`, 'PPS', this.courier.state.x + 300, this.courier.state.y),
+            new Enemy(`police_${Math.floor(this.time * 60)}`, 'PPS', this.spawnEdgeX(this.courier.state.x), this.courier.state.y),
           );
         }
         this.policeReinforceTimer = this.save.policeHeat === 3 ? 8 : 10;
@@ -1291,7 +1327,8 @@ class Game {
       }
     }
 
-    if (!this.drunkAfterOpened && this.enemies.some((e) => e.type === 'DRUNK' && e.defeated)) {
+    // пьяница: сцена закрыта, когда он либо добит в 'dead', либо успел убежать
+    if (this.save.currentAct === 0 && !this.drunkAfterOpened && (this.drunkFled || this.drunkKnockedOut)) {
       this.drunkAfterOpened = true;
       this.openDialog('dlg_act0_drunk_after');
     }
@@ -1399,10 +1436,10 @@ class Game {
         this.openDialog(near.dialogId);
         return;
       }
-      const triggered = this.quest.update(this.save, this.courier.state.x, near?.id);
+      const triggered = this.quest.update(this.save, this.courier.state.x, near?.id).filter((id) => this.dialogReady(id));
       if (triggered.length) this.openDialog(triggered[0]);
     } else {
-      const triggered = this.quest.update(this.save, this.courier.state.x);
+      const triggered = this.quest.update(this.save, this.courier.state.x).filter((id) => this.dialogReady(id));
       if (triggered.length) this.openDialog(triggered[0]);
     }
 
@@ -1502,6 +1539,24 @@ class Game {
     if (enemy) {
       enemy.hitFlash = hit.flashFrames;
       enemy.hitFlashColor = hit.flashColor;
+      if (enemy.wasBeaten) return; // труп на снегу: касание не оживляет и не платит дважды
+      // добит насмерть (в т.ч. догнанный в бегстве): нокаут + дроп на месте,
+      // тело остаётся лежать на снегу до конца акта. Флаг — ДО knockDown().
+      if (!enemy.alive || enemy.catchable) {
+        enemy.wasBeaten = true; // defeat() увидит флаг и не воскресит тело
+        enemy.knockDown(); // hp обнуляется ниже, если ещё был жив
+        enemy.state.hp = 0;
+        enemy.alive = false;
+        enemy.fleeing = false;
+        const drop = enemy.defeat(); // фиксирует дроп, сбрасывает бегство
+        if (drop > 0) {
+          this.save = { ...this.save, money: this.save.money + drop };
+          this.spawnMoneyPopup(enemy.state.x, enemy.state.y - 18, drop);
+        }
+        enemy.hitFlash = 6;
+        if (enemy.type === 'DRUNK') this.drunkKnockedOut = true;
+        return;
+      }
       if (enemy.defeated) return; // бегущего можно бить (вспышка), но не валить заново
       if (hit.knockdown) {
         enemy.knockDown();
@@ -1613,7 +1668,7 @@ class Game {
     const y = this.courier.state.y;
     const spawn = (type: EnemyType, i: number): void => {
       const ey = Math.max(116, Math.min(164, y + (i % 2 === 0 ? -10 : 10)));
-      this.enemies.push(new Enemy(`cw_${name}_${i}_${Math.floor(this.time * 60)}`, type, x + 110 + i * 26, ey));
+      this.enemies.push(new Enemy(`cw_${name}_${i}_${Math.floor(this.time * 60)}`, type, this.spawnEdgeX(x, i), ey));
     };
     if (name === 'police_squad') {
       spawn('PPS', 0);
@@ -1651,6 +1706,35 @@ class Game {
     this.saves.save(this.save);
   }
 
+  /**
+   * Точка появления бойца: чуть за краем кадра, откуда он дошагает в кадр.
+   * Справа — если игрок не прижат к правому краю экрана, иначе слева.
+   */
+  private spawnEdgeX(playerX: number, index = 0, spread = 0): number {
+    const rightRoom = this.camera.x + VIEW_W - playerX;
+    const fromRight = rightRoom >= 40;
+    const base = fromRight ? this.camera.x + VIEW_W + SPAWN_MARGIN : this.camera.x - SPAWN_MARGIN;
+    return base + (fromRight ? 1 : -1) * (index * spread);
+  }
+
+  /**
+   * Реплика, привязанная к зоне со спавном врага, ждёт, пока боец уверенно
+   * войдёт в кадр и сократит дистанцию (75–90 px) либо пройдёт ~1.1 сек шага.
+   */
+  private dialogReady(nodeId: string): boolean {
+    if (this.actWavesJustSpawned === 0) return true;
+    if (this.deferredDialogs.has(nodeId)) return true;
+    const approach = this.actWavesJustSpawned * (1 / 60);
+    const enemy = this.enemies.find((e) => e.alive && !e.defeated);
+    const closeEnough = enemy !== undefined && Math.abs(enemy.state.x - this.courier.state.x) <= DIALOG_APPROACH_DIST;
+    if (approach < DIALOG_APPROACH_TIME && !closeEnough) {
+      this.quest.unfire(nodeId); // зона вошла раньше врага — подержим реплику
+      return false;
+    }
+    this.deferredDialogs.add(nodeId);
+    return true;
+  }
+
   private spawnWaves(act: ActConfig): void {
     for (let i = 0; i < act.waves.length; i++) {
       const wave = act.waves[i];
@@ -1658,11 +1742,14 @@ class Game {
       this.firedWaves.add(i);
       // волна с lockCamera держит камеру до зачистки (docs/16 §5.2)
       if (wave.lockCamera && this.cameraLockX === null) this.cameraLockX = this.camera.x;
+      if (this.enemies.length === 0) this.actWavesJustSpawned = 0; // считается только подошедшая волна
       for (const s of wave.spawns) {
+        // бойцы выходят из-за края кадра и сами дошагивают к игроку
+        const spawnX = (index: number, spread = 24): number => this.spawnEdgeX(this.courier.state.x, index, spread);
         if (s.type === 'DYNAMIC_BY_HEAT') {
           const count = dynamicSpawn(this.save.policeHeat);
           for (let k = 0; k < count; k++) {
-            this.enemies.push(new Enemy(`pps_${i}_${k}`, 'PPS', this.courier.state.x + s.offsetX + k * 20, s.y));
+            this.enemies.push(new Enemy(`pps_${i}_${k}`, 'PPS', spawnX(k), s.y));
           }
         } else if (s.type === 'SUV') {
           // Акт IV, фаза 2: внедорожник командира — таран (docs/16 §4.4)
@@ -1673,7 +1760,7 @@ class Game {
           this.boss = new Boss(`boss_${i}`, s.type as never, this.courier.state.x + s.offsetX, s.y);
           this.setBossCheckpoint();
         } else {
-          this.enemies.push(new Enemy(`e_${i}_${s.type}`, s.type as never, this.courier.state.x + s.offsetX, s.y));
+          this.enemies.push(new Enemy(`e_${i}_${s.type}`, s.type as never, spawnX(0), s.y));
         }
       }
     }
@@ -2055,7 +2142,7 @@ class Game {
       }
     }
     for (const e of this.enemies) {
-      if (!e.alive) continue;
+      // поверженные тела рисуются лежащими на снегу, а не исчезают
       list.push({
         y: e.state.y,
         draw: () => {
@@ -2072,6 +2159,7 @@ class Game {
             e.telegraphing,
             this.settings.flashes && e.hitFlash > 0 ? e.hitFlashColor : undefined,
             e.attackPhase === 'active',
+            e.falling,
           );
         },
       });
@@ -2177,7 +2265,7 @@ class Game {
         });
       }
       for (const e of this.enemies) {
-        if (!e.alive) continue;
+        if (!e.alive) continue; // пар изо рта — только у живых
         actors.push({
           x: e.state.x, y: e.state.y, facing: e.state.facing,
           seed: 100 + Math.round(e.state.x), prone: e.knockedDown,

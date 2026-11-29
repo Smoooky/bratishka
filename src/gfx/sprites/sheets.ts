@@ -64,6 +64,11 @@ export const ENEMY_SHEETS: Record<string, SpriteSheetSpec> = {
   BRIGADIER: humanoidSheet('enemy_brigadier'),
 };
 
+// После объявления ENEMY_SHEETS добавь 2 строчки — тяжелая заплетающаяся поступь пьяницы:
+ENEMY_SHEETS.DRUNK!.anims.walk!.fps = 0.65;
+ENEMY_SHEETS.DRUNK!.anims.idle!.fps = 0.35;
+
+
 export const BOSS_SHEETS: Record<string, SpriteSheetSpec> = {
   BOSS_COLLECTOR: humanoidSheet('boss_collector'),
   BOSS_TORPEDA: humanoidSheet('boss_torpeda'),
@@ -90,7 +95,16 @@ export const CHARACTER_SHEETS: readonly SpriteSheetSpec[] = [
  * Листы, которые реально лежат в `public/assets/sprites/`. Пусто по умолчанию:
  * грузим только то, что явно включили, чтобы браузер не сыпал 404.
  */
-export const ACTIVE_SHEET_IDS = new Set<string>(['courier']);	
+export const ACTIVE_SHEET_IDS = new Set<string>([
+  'courier',
+  'enemy_gopnik',
+  'enemy_drunk',
+  'enemy_pickpocket',
+  'enemy_collector',
+  'enemy_pps',
+  'enemy_club_guard',
+  'enemy_brigadier',
+]);
 
 /** Включить листы в предзагрузку (id из `CHARACTER_SHEETS`). */
 export function activateSheets(...ids: readonly string[]): void {

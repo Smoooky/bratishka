@@ -121,6 +121,8 @@ export const ENEMY_RIGS: Record<EnemyType, Rig> = {
 export interface EnemySpriteOpts {
   knockedDown?: boolean;
   hitstun?: boolean;
+  /** Промежуточная фаза падения (100 мс) перед 'knockdown'. */
+  falling?: boolean;
   telegraph?: boolean;
   attacking?: boolean;
   flash?: string;
@@ -128,7 +130,7 @@ export interface EnemySpriteOpts {
 
 /**
  * Отрисовка врага по типу. Поза по приоритету:
- * knockedDown → hitstun → telegraph → attacking → walk (phase из step).
+ * knockedDown → falling('hurt') → hitstun → telegraph → attacking → walk (phase из step).
  */
 export function drawEnemySprite(
   ctx: CanvasRenderingContext2D,
@@ -142,6 +144,7 @@ export function drawEnemySprite(
   const rig = ENEMY_RIGS[type];
   let pose: PoseName = 'walk';
   if (opts.knockedDown) pose = 'knockdown';
+  else if (opts.falling) pose = 'hurt';
   else if (opts.hitstun) pose = 'hitstun';
   else if (opts.telegraph) pose = 'telegraph';
   else if (opts.attacking) pose = 'attack';

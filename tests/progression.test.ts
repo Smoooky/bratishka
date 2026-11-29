@@ -112,7 +112,8 @@ function simulateAct(actId: number, start: SaveState, lockKarma?: number): SimRe
       for (const s of w.spawns) {
         if (s.type === 'DRUNK' && !drunkAfter) {
           drunkAfter = true;
-          runDialog('dlg_act0_drunk_after'); // main открывает по смерти пьяного
+          // main открывает реплику, когда сцена закрыта: добит ИЛИ убежал за кадр
+          runDialog('dlg_act0_drunk_after');
         }
         for (const d of BOSS_KILL_DIALOGS[s.type] ?? []) runDialog(d);
       }

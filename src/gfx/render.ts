@@ -89,8 +89,9 @@ export function drawEnemy(
   telegraph = false,
   flash?: string,
   attacking = false,
+  falling = false,
 ): void {
-  drawEnemySprite(ctx, type as EnemyType, x, y, facing, step, { knockedDown, hitstun, telegraph, attacking, flash });
+  drawEnemySprite(ctx, type as EnemyType, x, y, facing, step, { knockedDown, hitstun, telegraph, attacking, flash, falling });
 }
 
 export function drawCivilian(
