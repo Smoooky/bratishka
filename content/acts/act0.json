@@ -33,7 +33,7 @@
   "interactables": [
     {
       "id": "CHAIKHANA",
-      "x": 105,
+      "x": 78,
       "dialogId": "dlg_act0_food",
       "y": 108
     },

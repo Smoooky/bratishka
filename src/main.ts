@@ -1092,6 +1092,11 @@ class Game {
       this.openDialog('dlg_act0_finale');
     }
 
+    // таймер доставки (Акт 0): тикает, пока есть невыполненные заказы
+    if (this.save.currentAct === 0 && this.deliveriesDone < ORDER_COUNT) {
+      this.orderDeadline = Math.max(0, this.orderDeadline - dt);
+    }
+
     // секретные зоны: награда за вход (docs/16 §5.5)
     for (const z of act.zones) {
       if (!/SECRET|STASH/.test(z.id) || this.rewardedZones.has(z.id)) continue;
@@ -1521,6 +1526,20 @@ class Game {
       if (this.save.currentAct === 0) {
         drawText(ctx, 'Смена: доставь 3 заказа (жёлтые метки > E)', 6, 18, 'left', '#dfe6e9');
         drawText(ctx, 'C — уклон · Q — еда · Shift — бег', 6, 28, 'left', '#aeb6bd');
+        // статус заказов + таймер доставки
+        drawText(ctx, `Заказы: ${this.deliveriesDone}/3`, 6, 40, 'left', '#dfe6e9');
+        const t = Math.max(0, Math.ceil(this.orderDeadline));
+        const late = this.orderDeadline <= 0;
+        const mm = Math.floor(t / 60);
+        const ss = String(t % 60).padStart(2, '0');
+        drawText(
+          ctx,
+          `Доставка: ${mm}:${ss}${late ? ' — опоздание!' : ''}`,
+          6,
+          50,
+          'left',
+          late ? '#ff4757' : '#ffd166',
+        );
       }
       if (isStreetAct(this.save.currentAct)) {
         drawText(ctx, 'Проезжая часть (верх) быстрее — смотри под колёса', 6, 18, 'left', '#aeb6bd');

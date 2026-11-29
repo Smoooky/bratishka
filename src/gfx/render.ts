@@ -212,9 +212,15 @@ function landmark(ctx: CanvasRenderingContext2D, x: number, sprite: string, hasT
     case 'shop_chaikhana': {
       rect(ctx, x, HORIZON - 60, 56, 60, pal.near[0]);
       awning(ctx, x, HORIZON - 40, 56, pal);
-      rect(ctx, x + 6, HORIZON - 30, 20, 18, pal.windowDim);
-      rect(ctx, x + 30, HORIZON - 30, 20, 18, pal.windowLit);
-      rect(ctx, x + 6, HORIZON - 30, 20, 1, pal.neon);
+      // витрина слева
+      rect(ctx, x + 6, HORIZON - 30, 24, 18, pal.windowDim);
+      rect(ctx, x + 6, HORIZON - 30, 24, 1, pal.neon);
+      // вход справа — дверь с тёплым светом
+      rect(ctx, x + 36, HORIZON - 22, 14, 22, '#0a0e18');
+      rect(ctx, x + 37, HORIZON - 21, 12, 21, '#3a2a20');
+      rect(ctx, x + 39, HORIZON - 17, 5, 6, pal.windowLit); // окошко
+      rect(ctx, x + 47, HORIZON - 11, 1, 1, pal.warm); // ручка
+      rect(ctx, x + 34, HORIZON - 26, 18, 3, pal.neon); // козырёк над входом
       sign(ctx, x + 6, HORIZON - 60, 'ЧАЙХАНА', pal.neon);
       if (hasTree) tree(ctx, x + 62, HORIZON, pal);
       break;
@@ -222,10 +228,16 @@ function landmark(ctx: CanvasRenderingContext2D, x: number, sprite: string, hasT
     case 'shop_pawnshop': {
       rect(ctx, x, HORIZON - 62, 56, 62, pal.mid[0]);
       sign(ctx, x + 5, HORIZON - 62, 'ЛОМБАРД', pal.neon);
+      // решётчатая витрина слева
       for (let wy = HORIZON - 46; wy < HORIZON - 10; wy += 10) {
-        rect(ctx, x + 6, wy, 44, 6, pal.windowDim);
-        for (let wx = x + 8; wx < x + 48; wx += 7) rect(ctx, wx, wy, 1, 6, pal.mid[1]);
+        rect(ctx, x + 6, wy, 32, 6, pal.windowDim);
+        for (let wx = x + 8; wx < x + 36; wx += 7) rect(ctx, wx, wy, 1, 6, pal.mid[1]);
       }
+      // вход справа
+      rect(ctx, x + 42, HORIZON - 24, 10, 24, '#0a0e18');
+      rect(ctx, x + 43, HORIZON - 23, 8, 23, '#3a2a20');
+      rect(ctx, x + 44, HORIZON - 19, 3, 4, pal.windowLit);
+      rect(ctx, x + 41, HORIZON - 27, 12, 2, pal.neon); // козырёк
       if (hasTree) tree(ctx, x - 8, HORIZON, pal);
       break;
     }
@@ -1021,6 +1033,11 @@ export function drawInteractable(
   active = true,
 ): void {
   const sx = Math.floor(x);
+  // магазины: вход нарисован на самом лэндмарке — только маркер
+  if (/CHAIKHANA|PAWNSHOP/.test(id)) {
+    if (active) marker(ctx, sx, y, time);
+    return;
+  }
   if (/SCOOTER|BIKE/.test(id)) {
     // самокат: дека, колёса, руль
     rect(ctx, sx - 7, y - 3, 14, 2, '#3a4358');
