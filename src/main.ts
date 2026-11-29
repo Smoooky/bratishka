@@ -229,6 +229,8 @@ class Game {
   private rageFlash = 0;
   private prevRage = false;
   private particles: { x: number; y: number; vx: number; vy: number; life: number; color: string }[] = [];
+  /** Всплывающие «+N ₽» над дропом. */
+  private moneyPopups: { x: number; y: number; text: string; life: number }[] = [];
   private mandarins: { x: number; y: number; taken: boolean }[] = [];
   private fade = 1;
   private actCardTimer = 0;
@@ -833,6 +835,7 @@ class Game {
         if (c.alive && Math.abs(c.state.x - this.courier.state.x) < 40 && Math.abs(c.state.y - this.courier.state.y) <= 12) {
           const money = c.knock();
           this.save = this.applyCivilianHit(this.save, money);
+          this.spawnMoneyPopup(c.state.x, c.state.y - 16, money);
         }
       }
     } else if (hits.some((h) => h.damage > 0)) {
@@ -1069,6 +1072,7 @@ class Game {
         if (drop > 0) {
           this.save = { ...this.save, money: this.save.money + drop };
           this.spawnHit(e.state.x, e.state.y - 12, '#ffd166', 6);
+          this.spawnMoneyPopup(e.state.x, e.state.y - 18, drop);
         }
       }
     }
@@ -1277,6 +1281,8 @@ class Game {
       p.y += p.vy * dt;
       p.vy += 200 * dt;
     }
+    this.moneyPopups = this.moneyPopups.filter((m) => (m.life -= dt) > 0);
+    for (const m of this.moneyPopups) m.y -= 26 * dt; // всплывает и гаснет
 
     this.courier.rage = isRageUnlocked(this.save);
     // активация «Ярости»: вспышка + сердцебиение (docs/16 §7.3)
@@ -1416,6 +1422,12 @@ class Game {
     for (let i = 0; i < count; i++) {
       this.particles.push({ x, y, vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60, life: 0.3, color });
     }
+  }
+
+  /** Всплывающий «+N ₽» над местом дропа денег. */
+  private spawnMoneyPopup(x: number, y: number, amount: number): void {
+    if (amount <= 0) return;
+    this.moneyPopups.push({ x, y, text: `+${formatMoney(amount)} ₽`, life: 1.2 });
   }
 
   private targets(): Actor[] {
@@ -1902,6 +1914,19 @@ class Game {
       ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
     }
     ctx.globalAlpha = 1;
+
+    // всплывающие «+N ₽»
+    if (this.moneyPopups.length > 0) {
+      ctx.font = '8px monospace';
+      ctx.textAlign = 'center';
+      for (const m of this.moneyPopups) {
+        ctx.globalAlpha = Math.min(1, m.life);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillText(m.text, m.x, m.y);
+      }
+      ctx.globalAlpha = 1;
+      ctx.textAlign = 'left';
+    }
 
     ctx.restore(); // мир
     ctx.restore(); // тряска
