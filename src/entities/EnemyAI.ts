@@ -8,7 +8,7 @@ export type EnemyAttackPhase = 'none' | 'windup' | 'active' | 'recover';
 
 export const AGGRO_RANGE = 180;
 export const ATTACK_RANGE = 24;
-export const PX_PER_FRAME = 60; // px/кадр → px/сек
+export const PX_PER_FRAME = 40; // px/сек (замедлено к реалистичной)
 
 /** ППС/ОМОН: держит дистанцию и бьёт издалека (docs/07 §4). */
 export const PPS_STANDOFF_RANGE = 30;

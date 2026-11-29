@@ -855,10 +855,10 @@ class Game {
     // прыжок (ось Z)
     if (this.input.wasPressed('JUMP') && this.courier.state.z <= 0 && this.dodgeTimer <= 0) {
       if (this.save.vehicle) this.save = { ...this.save, vehicle: null }; // слезает
-      this.courier.state.vz = 230;
+      this.courier.state.vz = 160;
       this.audio.playSfx('jump');
     }
-    this.courier.state.vz -= 500 * dt;
+    this.courier.state.vz -= 450 * dt;
 
     if (this.dodgeTimer > 0) {
       // рывок уклонения: 24 px за 18 кадров

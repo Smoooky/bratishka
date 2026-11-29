@@ -8,14 +8,14 @@ const NO_INPUT = { left: false, right: false, up: false, down: false };
 const RIGHT = { left: false, right: true, up: false, down: false };
 
 describe('Courier (T2-02, T2-03, docs/07 §2)', () => {
-  it('движение по X и Y с базовой скоростью (1.6 / 1.15 px/кадр)', () => {
+  it('движение по X и Y с базовой скоростью (0.9 / 0.65 px/кадр)', () => {
     const c = new Courier({ id: 'c', x: 0, y: 120 });
     c.move(RIGHT, DT);
-    expect(c.state.x).toBeCloseTo(1.6, 5);
-    expect(c.state.vx).toBeCloseTo(1.6 * 60, 5);
+    expect(c.state.x).toBeCloseTo(0.9, 5);
+    expect(c.state.vx).toBeCloseTo(0.9 * 60, 5);
 
     c.move({ left: false, right: false, up: false, down: true }, DT);
-    expect(c.state.y).toBeCloseTo(120 + 1.15, 5);
+    expect(c.state.y).toBeCloseTo(120 + 0.65, 5);
   });
 
   it('facing ставится по направлению движения', () => {
@@ -31,8 +31,8 @@ describe('Courier (T2-02, T2-03, docs/07 §2)', () => {
     c.sprinting = true;
     c.move(RIGHT, 1);
     expect(c.stamina).toBeCloseTo(80, 5);
-    // спринт быстрее: ×1.6
-    expect(c.state.x).toBeCloseTo(1.6 * 60 * 1.6, 5);
+    // спринт быстрее: ×1.5
+    expect(c.state.x).toBeCloseTo(0.9 * 60 * 1.5, 5);
   });
 
   it('стамина восстанавливается с задержкой 0.5 сек', () => {
@@ -54,7 +54,7 @@ describe('Courier (T2-02, T2-03, docs/07 §2)', () => {
     c.sprinting = true;
     c.move(RIGHT, 1);
     expect(c.stamina).toBe(100); // не тратится
-    expect(c.state.x).toBeCloseTo(1.6 * 60, 5); // без спринта
+    expect(c.state.x).toBeCloseTo(0.9 * 60, 5); // без спринта
   });
 
   it('реген стамины медленнее при голоде (×0.5)', () => {
@@ -68,7 +68,7 @@ describe('Courier (T2-02, T2-03, docs/07 §2)', () => {
     c.vehicleMult = 2.2;
     c.sprinting = true;
     c.move(RIGHT, 1);
-    expect(c.state.x).toBeCloseTo(1.6 * 60 * 2.2, 5); // 211.2 px
+    expect(c.state.x).toBeCloseTo(0.9 * 60 * 2.2, 5); // 118.8 px
     expect(c.stamina).toBe(100); // верхом не устаёт
   });
 

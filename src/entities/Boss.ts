@@ -99,6 +99,8 @@ export const BOSS_DEFS: Record<BossType, BossSpec> = {
 };
 
 const FPS = 60;
+/** Скорость движения босса, px/сек (замедлена к реалистичной). */
+const MOVE_PX = 40;
 const ATTACK_RANGE = 28;
 const AGGRO_RANGE = 200;
 
@@ -192,8 +194,8 @@ export class Boss extends Actor {
       const isDash = id.includes('dash') || id === 'charge';
       if (isDash && dist > 1) {
         // рывок сближается во время замаха — угроза читается движением
-        this.state.vx = (dx / dist) * this.spec.speed * FPS * 2;
-        this.state.vy = (dy / dist) * this.spec.speed * FPS * 2;
+        this.state.vx = (dx / dist) * this.spec.speed * MOVE_PX * 2;
+        this.state.vy = (dy / dist) * this.spec.speed * MOVE_PX * 2;
       } else {
         this.state.vx = 0;
         this.state.vy = 0;
@@ -224,8 +226,8 @@ export class Boss extends Actor {
     // idle: подходим к игроку или начинаем новый замах.
     if (dist > ATTACK_RANGE) {
       if (dist <= AGGRO_RANGE || combatActive) {
-        this.state.vx = (dx / dist) * this.spec.speed * FPS;
-        this.state.vy = (dy / dist) * this.spec.speed * FPS;
+        this.state.vx = (dx / dist) * this.spec.speed * MOVE_PX;
+        this.state.vy = (dy / dist) * this.spec.speed * MOVE_PX;
         if (dx !== 0) this.state.facing = dx > 0 ? 1 : -1;
       } else {
         this.state.vx = 0;

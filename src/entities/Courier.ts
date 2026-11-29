@@ -10,11 +10,11 @@ export const MAX_STAMINA = 100;
 /** Максимум голода (docs/07 §2). */
 export const MAX_HUNGER = 100;
 
-/** Базовая скорость: 1.6 / 1.15 px/кадр @60fps → px/сек ×60 (docs/07 §2). */
-const WALK_SPEED_X = 1.6 * 60; // 96 px/сек
-const WALK_SPEED_Y = 1.15 * 60; // 69 px/сек
+/** Базовая скорость: px/сек (замедлена к реалистичной — 320×180, персонаж ~25px). */
+const WALK_SPEED_X = 0.9 * 60; // 54 px/сек
+const WALK_SPEED_Y = 0.65 * 60; // 39 px/сек
 /** Множитель спринта (docs/07 §2). */
-const SPRINT_MULT = 1.6;
+const SPRINT_MULT = 1.5;
 /** Расход стамины на спринте, /сек (docs/07 §2). */
 const STAMINA_SPRINT_DRAIN = 20;
 /** Восстановление стамины, /сек (docs/07 §2). */
