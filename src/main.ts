@@ -1,6 +1,6 @@
 import { GameLoop } from './core/GameLoop';
 import { InputManager, mapGamepadButton, mapKeyboard } from './core/InputManager';
-import { Camera, integerScale, VIEW_H, VIEW_W } from './core/Camera';
+import { BUFFER_H, BUFFER_W, Camera, displaySize, RENDER_SCALE, VIEW_H, VIEW_W } from './core/Camera';
 import { AudioSystem } from './core/AudioSystem';
 import { SaveSystem } from './core/SaveSystem';
 import { createDefaultSaveState, type SaveState } from './contracts/save-state';
@@ -263,6 +263,9 @@ class Game {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D недоступен');
     this.ctx = context;
+    // физический буфер 2× (640×360), логика остаётся 320×180
+    canvas.width = BUFFER_W;
+    canvas.height = BUFFER_H;
     this.ctx.imageSmoothingEnabled = false;
     this.combat = new CombatSystem((ev) => this.onCombatEvent(ev));
     // фон главного меню (public/assets/ui/menu_bg.png)
@@ -319,10 +322,10 @@ class Game {
   }
 
   private resize(): void {
-    const scale = integerScale(window.innerWidth, window.innerHeight);
+    const { cssW, cssH } = displaySize(window.innerWidth, window.innerHeight);
     const canvas = this.ctx.canvas;
-    canvas.style.width = `${VIEW_W * scale}px`;
-    canvas.style.height = `${VIEW_H * scale}px`;
+    canvas.style.width = `${cssW}px`;
+    canvas.style.height = `${cssH}px`;
   }
 
   private newGame(): void {
@@ -1691,6 +1694,11 @@ class Game {
 
   private render(_alpha: number): void {
     const ctx = this.ctx;
+    // базовый трансформ кадра: логические 320×180 → физические 640×360
+    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#0d1326';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 

@@ -1,41 +1,57 @@
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://opencode.ai",
   "model": "deepseek/deepseek-flash",
-  "small_model": "deepseek/deepseek-flash",
+  "plugins": ["openrtk"],
+  "tool_output": {
+    "max_lines": 400,
+    "max_bytes": 16384
+  },
   "compaction": {
     "auto": true,
     "keep": {
       "tokens": 12000
-    }
+    },
+    "buffer": "15%"
   },
   "watcher": {
     "ignore": [
       "public/**",
       "dist/**",
+      "tmp/**",
       "node_modules/**",
       "content/**",
       "docs/archive/**",
-      "src/gfx/sprites/**",
       "package-lock.json"
     ]
   },
   "permissions": [
-    { "action": "read", "resource": "public/*", "effect": "deny" },
     { "action": "read", "resource": "*", "effect": "allow" },
-    { "action": "read", "resource": "package-lock.json", "effect": "deny" },
+    { "action": "read", "resource": "public/*", "effect": "deny" },
     { "action": "read", "resource": "dist/*", "effect": "deny" },
+    { "action": "read", "resource": "tmp/*", "effect": "deny" },
     { "action": "read", "resource": "docs/archive/*", "effect": "deny" },
+    { "action": "read", "resource": "package-lock.json", "effect": "deny" },
     { "action": "read", "resource": "docs/MASTER.md", "effect": "ask" },
     { "action": "read", "resource": "content/*", "effect": "ask" },
-    { "action": "read", "resource": "src/gfx/sprites/*", "effect": "ask" },
-    { "action": "read", "resource": "src/gfx/sprites/rig.ts", "effect": "allow" }
+    { "action": "read", "resource": "src/gfx/sprites/rig.ts", "effect": "ask" },
+    { "action": "read", "resource": "src/gfx/render.ts", "effect": "ask" }
   ],
-  "plugin": ["openrtk"],
-  "provider": {
+  "agents": {
+    "title": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "summary": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    },
+    "compaction": {
+      "model": "opencode/deepseek-v4.1-flash-free"
+    }
+  },
+  "providers": {
     "deepseek": {
       "models": {
         "deepseek-flash": {
-          "options": {
+          "body": {
             "thinking": { "type": "disabled" }
           },
           "limit": {
