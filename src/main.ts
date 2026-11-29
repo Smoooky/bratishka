@@ -97,6 +97,11 @@ const ACT_CLEAR_FLAGS: Record<number, string> = {
 /** Скорость печати реплик, символов/сек (typewriter). */
 const DIALOG_CPS = 50;
 
+/** Акт 0: таймер доставки (сек) и награды за заказы. */
+const DELIVERY_TIME = 45;
+const ORDER_VALUE: Record<string, number> = { ORDER1_DOOR: 300, ORDER2_DOOR: 500, ORDER3_DOOR: 700 };
+const ORDER_COUNT = 3;
+
 interface DialogState {
   nodeId: string;
   lines: ReturnType<DialogSystem['visibleLines']>;
@@ -151,6 +156,9 @@ class Game {
   private finaleOpened = false;
   private drunkAfterOpened = false;
   private collectorAfterOpened = false;
+  /** Акт 0: сколько заказов доставлено и таймер текущей доставки, сек. */
+  private deliveriesDone = 0;
+  private orderDeadline = DELIVERY_TIME;
 
   // бой
   private comboIndex = 0;
@@ -319,6 +327,8 @@ class Game {
     this.roadCars = [];
     this.carTimer = 1;
     this.finaleOpened = false;
+    this.deliveriesDone = 0;
+    this.orderDeadline = DELIVERY_TIME;
     this.drunkAfterOpened = false;
     this.collectorAfterOpened = false;
     // возрождение с чекпоинта: ранние волны не переспавниваем (docs/16 §7.1)
@@ -1136,6 +1146,18 @@ class Game {
         return;
       }
       if (near?.dialogId && !this.openedDialogs.has(near.dialogId)) {
+        // Акт 0: доставка заказа — опоздание режет награду, таймер перезапускается
+        if (this.save.currentAct === 0 && near.id.startsWith('ORDER')) {
+          if (this.orderDeadline <= 0) {
+            const val = ORDER_VALUE[near.id] ?? 300;
+            const penalty = Math.floor(val / 2);
+            this.save = { ...this.save, money: Math.max(0, this.save.money - penalty) };
+            this.spawnHit(this.courier.state.x, this.courier.state.y - 20, '#ff4757', 4);
+            this.audio.playSfx('ui');
+          }
+          this.deliveriesDone = Math.min(ORDER_COUNT, this.deliveriesDone + 1);
+          this.orderDeadline = DELIVERY_TIME;
+        }
         this.openedDialogs.add(near.dialogId);
         this.openDialog(near.dialogId);
         return;
@@ -1580,15 +1602,16 @@ class Game {
     const sy = sh > 0 ? (Math.random() - 0.5) * sh : 0;
     ctx.save();
     ctx.translate(sx, sy);
+    const camX = Math.floor(this.camera.x); // целые координаты — без мерцания фона
 
-    drawActBackground(ctx, this.camera.x, this.save.currentAct, ACTS[this.save.currentAct].buildings);
+    drawActBackground(ctx, camX, this.save.currentAct, ACTS[this.save.currentAct].buildings);
 
     // уличные предметы (screen space — сами вычитают camX)
     const act = ACTS[this.save.currentAct];
-    drawProps(ctx, this.camera.x, this.save.currentAct, this.camera.levelLength);
+    drawProps(ctx, camX, this.save.currentAct, this.camera.levelLength);
 
     ctx.save();
-    ctx.translate(-Math.floor(this.camera.x), 0);
+    ctx.translate(-camX, 0);
 
     // интерактивы: двери/метро/самокат/такси + маркер, пока не использованы (world space)
     for (const it of act.interactables) {

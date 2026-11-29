@@ -141,7 +141,7 @@ function band(
   spacing: number,
   draw: (i: number, x: number) => void,
 ): void {
-  const off = camX * factor;
+  const off = Math.floor(camX * factor); // целочисленный параллакс — без 1px-мерцания
   const first = Math.floor(off / spacing) - 1;
   const count = Math.ceil(320 / spacing) + 2;
   for (let i = first; i < first + count; i++) draw(i, i * spacing - off);
@@ -277,13 +277,12 @@ function farBuilding(ctx: CanvasRenderingContext2D, i: number, x: number, act: n
     rect(ctx, x, HORIZON - hgt - 2, w, 2, col);
   }
 
-  // редкие окна — стабильные по (здание, ряд); к центру свет «холодеет»
-  for (let wy = HORIZON - hgt + 4; wy < HORIZON - 6; wy += 8) {
-    for (let wx = x + 3; wx < x + w - 3; wx += 7) {
-      const lit = hash(i * 131 + wy * 7 + wx);
-      if (lit < 1 / p.litEvery / 3) rect(ctx, wx, wy, 2, 3, pal.windowLit);
-      else if (lit < 0.5) rect(ctx, wx, wy, 2, 3, pal.windowDim);
-    }
+  // редкие светящиеся окна — 2–4 шт на здание (дальний план тёмный, без сетки)
+  const litCount = 2 + Math.floor(hash(i * 29 + 7) * 3);
+  for (let k = 0; k < litCount; k++) {
+    const wx = x + 3 + Math.floor(hash(i * 131 + k * 17) * (w - 6));
+    const wy = HORIZON - hgt + 4 + Math.floor(hash(i * 71 + k * 31) * (hgt - 10));
+    rect(ctx, wx, wy, 2, 3, hash(i * 13 + k) < 0.6 ? pal.windowLit : pal.windowDim);
   }
 }
 
@@ -660,7 +659,7 @@ function drawLandmarks(
 /** Дом уличной стены: узнаваемая советская панелька (швы, балконы, подъезд). */
 function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act: number): void {
   const pal = actPalette(act);
-  const w = 64 + Math.floor(hash(wx + 3) * 32); // 64..96 — секция панельки
+  const w = 58 + Math.floor(hash(wx + 3) * 30); // 58..88 — влезает в слот 92 без наложения
   const hgt = 104 + Math.floor(hash(wx * 3 + act * 71) * 40); // 104..144
   const col = pal.near[Math.floor(hash(wx + 7) * pal.near.length)];
   const seam = pal.groundBottom;
@@ -755,7 +754,7 @@ function drawStreetWall(
   buildings: readonly BuildingSprite[] | undefined,
 ): void {
   if (act === 2 || act === 5 || act === 6) return;
-  const SLOT = 76;
+  const SLOT = 92;
   for (let wx = Math.floor((camX - 80) / SLOT) * SLOT; wx < camX + 384; wx += SLOT) {
     // не перекрывать лэндмарки конфига
     const clash = buildings?.some((b) => wx + SLOT > b.x - 14 && wx < b.x + 68);
