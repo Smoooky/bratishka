@@ -668,94 +668,54 @@ function drawLandmarks(
 
 // ---- Стена улицы (1× слой): дома между лэндмарками, всё из seed ----
 
-/** Дом уличной стены: узнаваемая советская панелька (швы, балконы, подъезд). */
+/** Ларёк: корпус с витриной-прилавком и вывеской. */
+function kiosk(ctx: CanvasRenderingContext2D, sx: number, w: number, pal: ActPalette): void {
+  rect(ctx, sx, HORIZON - 18, w, 18, pal.near[1]); // корпус
+  rect(ctx, sx - 1, HORIZON - 21, w + 2, 3, '#3a2a20'); // крыша-навес
+  rect(ctx, sx - 1, HORIZON - 21, w + 2, 1, C.snowGround); // снег
+  rect(ctx, sx + 4, HORIZON - 11, w - 8, 7, pal.windowLit); // витрина
+  rect(ctx, sx + 4, HORIZON - 11, w - 8, 1, '#8a5a30'); // прилавок
+  rect(ctx, sx + 3, HORIZON - 15, w - 6, 2, pal.neon); // вывеска
+  rect(ctx, sx + 5, HORIZON - 14, w - 10, 1, pal.windowDim);
+}
+
+/** Магазин: низкий фасад с витриной, дверью и вывеской. */
+function shopFront(ctx: CanvasRenderingContext2D, sx: number, w: number, pal: ActPalette): void {
+  rect(ctx, sx, HORIZON - 24, w, 24, pal.near[0]); // корпус
+  rect(ctx, sx, HORIZON - 24, w, 2, '#8a5a30'); // карниз
+  rect(ctx, sx, HORIZON - 24, w, 1, C.snowGround); // снег
+  rect(ctx, sx + 3, HORIZON - 14, w - 14, 10, pal.windowLit); // витрина
+  rect(ctx, sx + 3, HORIZON - 14, w - 14, 1, pal.neon);
+  rect(ctx, sx + w - 10, HORIZON - 11, 7, 11, '#0a0e18'); // дверь
+  rect(ctx, sx + w - 9, HORIZON - 10, 5, 10, '#241a10');
+  rect(ctx, sx + w - 7, HORIZON - 6, 1, 1, pal.warm); // ручка
+  rect(ctx, sx + 3, HORIZON - 20, w - 6, 3, pal.neon); // вывеска
+  rect(ctx, sx + 5, HORIZON - 19, w - 10, 1, pal.windowDim);
+}
+
+/** Остановка: крыша на опорах, стеклянная стенка, знак «А», скамейка. */
+function busStop(ctx: CanvasRenderingContext2D, sx: number, w: number): void {
+  rect(ctx, sx, HORIZON - 20, w, 3, '#3a4a5a'); // крыша
+  rect(ctx, sx + 1, HORIZON - 21, w - 2, 1, C.snowGround);
+  rect(ctx, sx + 3, HORIZON - 4, 1, 4, '#3a4a5a'); // опоры
+  rect(ctx, sx + w - 4, HORIZON - 4, 1, 4, '#3a4a5a');
+  rect(ctx, sx + 5, HORIZON - 13, w - 10, 9, '#16202e'); // стеклянная стенка
+  rect(ctx, sx + 5, HORIZON - 13, w - 10, 1, '#2a3350');
+  rect(ctx, sx + Math.floor(w / 2) - 4, HORIZON - 18, 8, 6, '#8a2a2a'); // знак «А»
+  sign(ctx, sx + Math.floor(w / 2) - 2, HORIZON - 17, 'А', '#dfe6e9', 5);
+  rect(ctx, sx + Math.floor(w / 2) - 6, HORIZON - 4, 12, 2, '#5a3f20'); // скамейка
+  rect(ctx, sx + Math.floor(w / 2) - 5, HORIZON - 2, 1, 2, '#3a2a18');
+  rect(ctx, sx + Math.floor(w / 2) + 4, HORIZON - 2, 1, 2, '#3a2a18');
+}
+
+/** Передний план: невысокие ларьки/магазины/остановки (высокие дома — в среднем слое). */
 function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act: number): void {
   const pal = actPalette(act);
-  const w = 58 + Math.floor(hash(wx + 3) * 30); // 58..88 — влезает в слот 92 без наложения
-  const hgt = 104 + Math.floor(hash(wx * 3 + act * 71) * 40); // 104..144
-  const col = pal.near[Math.floor(hash(wx + 7) * pal.near.length)];
-  const seam = pal.groundBottom;
-
-  // фасад
-  rect(ctx, sx, HORIZON - hgt, w, hgt, col);
-  // снежная крыша + парапет
-  rect(ctx, sx, HORIZON - hgt, w, 3, C.snowGround);
-  rect(ctx, sx, HORIZON - hgt + 3, w, 1, seam);
-
-  // этажи и сетка окон
-  const floors = 5 + Math.floor(hash(wx + 13) * 3); // 5..7 этажей
-  const floorH = hgt / floors;
-  const cols = 3 + Math.floor(hash(wx + 11) * 2); // 3..4 окна в секции
-  const winW = 9;
-  const winH = 11;
-  const gapX = (w - 12 - cols * winW) / Math.max(1, cols - 1);
-
-  // горизонтальные межэтажные швы
-  for (let f = 0; f <= floors; f++) {
-    rect(ctx, sx, Math.floor(HORIZON - hgt + f * floorH), w, 1, seam);
-  }
-  // вертикальные межпанельные швы (через каждые 2 окна)
-  for (let c = 2; c < cols; c += 2) {
-    const vx = Math.floor(sx + 6 + c * (winW + gapX) - 1);
-    rect(ctx, vx, HORIZON - hgt, 1, hgt, seam);
-  }
-
-  // подъезд: столбец с дверью и светящейся лестничной клеткой
-  const entCol = Math.floor(hash(wx * 7 + 19) * cols);
-
-  for (let f = 0; f < floors; f++) {
-    for (let c = 0; c < cols; c++) {
-      const lx = Math.floor(sx + 6 + c * (winW + gapX));
-      const ly = Math.floor(HORIZON - hgt + f * floorH + 4);
-      if (f === 0 && c === entCol) continue; // место подъезда
-      const lit = hash(wx * 17 + f * 5 + c * 13);
-      rect(ctx, lx, ly, winW, winH, seam); // рама
-      rect(ctx, lx + 1, ly + 1, winW - 2, winH - 2, lit < 0.4 ? pal.windowLit : pal.windowDim);
-      if (lit >= 0.4 && lit < 0.5) rect(ctx, lx + 1, ly + 1, winW - 2, 1, pal.warm); // тёплая рама
-      // балкон — характерная деталь панелек
-      if (hash(wx * 31 + f * 11 + c * 3) < 0.45) {
-        rect(ctx, lx - 1, ly + winH, winW + 2, 1, seam); // плита
-        rect(ctx, lx - 1, ly + winH + 1, 1, 2, seam); // опора
-        rect(ctx, lx + winW, ly + winH + 1, 1, 2, seam);
-      }
-    }
-  }
-
-  // подъезд: дверь + козырёк + лестничная клетка (светящаяся полоса вверх)
-  const dx = Math.floor(sx + 6 + entCol * (winW + gapX));
-  rect(ctx, dx, HORIZON - 15, winW, 15, seam); // проём
-  rect(ctx, dx + 1, HORIZON - 14, winW - 2, 14, '#2a2018'); // дверь
-  rect(ctx, dx + winW - 3, HORIZON - 8, 1, 1, pal.warm); // ручка
-  rect(ctx, dx - 2, HORIZON - 18, winW + 4, 3, seam); // козырёк
-  rect(ctx, dx - 2, HORIZON - 15, winW + 4, 1, '#8a5a30');
-  const lx2 = dx + winW + 1;
-  for (let f = 1; f < floors; f++) {
-    const ly = Math.floor(HORIZON - hgt + f * floorH + 4);
-    rect(ctx, lx2, ly, 2, winH - 2, hash(wx * 3 + f) < 0.55 ? pal.windowLit : pal.windowDim);
-  }
-
-  // торцевая мозаика (цветная полоса) — узнаваемая деталь панелек
-  if (hash(wx * 53 + 3) < 0.4) {
-    const mx = hash(wx * 47) < 0.5 ? sx + 1 : sx + w - 3;
-    rect(ctx, mx, HORIZON - hgt + 3, 2, hgt - 3, pal.neon);
-    for (let my = HORIZON - hgt + 5; my < HORIZON - 4; my += 7) {
-      rect(ctx, mx, my, 2, 3, hash(wx + my) < 0.5 ? pal.warm : pal.windowDim);
-    }
-  }
-
-  // сосульки (зимние акты)
-  if (act <= 1) {
-    for (let gx = sx + 2; gx < sx + w - 2; gx += 4) {
-      if (hash(wx + gx) < 0.5) rect(ctx, gx, HORIZON - hgt + 3, 1, 2 + (hash(gx) < 0.4 ? 1 : 0), '#cfe0ee');
-    }
-  }
-
-  // акт 0: гирлянда по карнизу
-  if (act === 0 && hash(wx * 29) < 0.5) {
-    for (let gx = sx + 3; gx < sx + w - 3; gx += 5) {
-      rect(ctx, gx, HORIZON - hgt + 4, 1, 1, (gx & 4) === 0 ? pal.warm : pal.neon);
-    }
-  }
+  const w = 28 + Math.floor(hash(wx + 5) * 18); // 28..46
+  const kind = Math.floor(hash(wx * 7 + 3) * 3);
+  if (kind === 0) kiosk(ctx, sx, w, pal);
+  else if (kind === 1) shopFront(ctx, sx, w, pal);
+  else busStop(ctx, sx, w);
 }
 
 /** Сплошная уличная стена между лэндмарками (только уличные акты). */
@@ -766,13 +726,13 @@ function drawStreetWall(
   buildings: readonly BuildingSprite[] | undefined,
 ): void {
   if (act === 2 || act === 5 || act === 6) return;
-  const SLOT = 92;
-  for (let wx = Math.floor((camX - 80) / SLOT) * SLOT; wx < camX + 384; wx += SLOT) {
+  const SLOT = 60; // плотный ряд ларьков/магазинов/остановок
+  for (let wx = Math.floor((camX - 60) / SLOT) * SLOT; wx < camX + 384; wx += SLOT) {
     // не перекрывать лэндмарки конфига
     const clash = buildings?.some((b) => wx + SLOT > b.x - 14 && wx < b.x + 68);
     if (clash) continue;
     // редкие пропуски — проулки/дворы
-    if (hash(wx * 3 + act) < 0.15) continue;
+    if (hash(wx * 3 + act) < 0.18) continue;
     streetHouse(ctx, wx, wx - camX, act);
   }
 }
