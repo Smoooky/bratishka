@@ -101,3 +101,11 @@ export const ACT_PALETTES: ActPalette[] = [
 export function actPalette(act: number): ActPalette {
   return ACT_PALETTES[Math.max(0, Math.min(6, Math.floor(act)))] ?? ACT_PALETTES[0];
 }
+
+/** Уличные акты с проезжей частью (метро/набережная/пентхаус — без дороги). */
+export function isStreetAct(act: number): boolean {
+  return act === 0 || act === 1 || act === 3 || act === 4;
+}
+
+/** Полоса дороги по Y: выше — проезжая часть, ниже — тротуар. */
+export const ROAD_Y = 136;

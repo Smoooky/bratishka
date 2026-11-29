@@ -53,6 +53,7 @@ import {
   type SettingsState,
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
+import { isStreetAct, ROAD_Y } from './gfx/palette';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -825,8 +826,8 @@ class Game {
     }
 
     const act = ACTS[this.save.currentAct];
-    // Акт IV: проезжая часть (верхние y) — быстрее, но опаснее (docs/16 §5.3)
-    const onRoad = this.save.currentAct === 4 && this.courier.state.y < 132;
+    // Проезжая часть (уличные акты): выше ROAD_Y — быстрее, но под колёса (docs/16 §5.3)
+    const onRoad = isStreetAct(this.save.currentAct) && this.courier.state.y < ROAD_Y;
     this.courier.vehicleMult = this.save.vehicle ? VEHICLE_SPEED[this.save.vehicle] : onRoad ? 1.25 : 1;
     this.courier.sprinting = this.input.isDown('SPRINT');
     if (this.dodgeCooldown > 0) this.dodgeCooldown--;
@@ -902,25 +903,20 @@ class Game {
     this.camera.follow(this.courier.state.x);
     if (this.cameraLockX !== null) this.camera.x = this.cameraLockX;
 
-    // Акт IV: машины на проезжей части — таран −20 HP (docs/16 §5.3)
-    if (this.save.currentAct === 4) {
-      if (onRoad) {
-        this.carTimer -= dt;
-        if (this.carTimer <= 0) {
-          this.roadCars.push({
-            x: this.camera.x + VIEW_W + 30,
-            y: Math.min(128, Math.max(116, this.courier.state.y)),
-            vx: -280,
-          });
-          this.audio.playSfx('suv_pass');
-          this.carTimer = 2.5 + Math.random() * 1.5;
-        }
-      } else {
-        this.carTimer = Math.max(this.carTimer, 0.5);
+    // Машины на проезжей части: амбиентный трафик; сбивают, только если на дороге
+    if (isStreetAct(this.save.currentAct)) {
+      this.carTimer -= dt;
+      if (this.carTimer <= 0) {
+        this.roadCars.push({
+          x: this.camera.x + VIEW_W + 30,
+          y: ROAD_Y - 8 + (Math.random() < 0.5 ? 0 : 6),
+          vx: -260 - Math.floor(Math.random() * 60),
+        });
+        this.carTimer = 2 + Math.random() * 1.8;
       }
       for (const car of this.roadCars) car.x += car.vx * dt;
       this.roadCars = this.roadCars.filter((c) => c.x > this.camera.x - 80);
-      if (!this.combat.isInvulnerable('courier') && this.courier.state.z <= 12) {
+      if (onRoad && !this.combat.isInvulnerable('courier') && this.courier.state.z <= 12) {
         const hitCar = this.roadCars.find(
           (c) => Math.abs(c.x - this.courier.state.x) < 14 && Math.abs(c.y - this.courier.state.y) < 10,
         );
@@ -1504,7 +1500,7 @@ class Game {
         drawText(ctx, 'Смена: доставь 3 заказа (жёлтые метки > E)', 6, 18, 'left', '#dfe6e9');
         drawText(ctx, 'C — уклон · Q — еда · Shift — бег', 6, 28, 'left', '#aeb6bd');
       }
-      if (this.save.currentAct === 4) {
+      if (isStreetAct(this.save.currentAct)) {
         drawText(ctx, 'Проезжая часть (верх) быстрее — смотри под колёса', 6, 18, 'left', '#aeb6bd');
       }
     }
@@ -1619,15 +1615,18 @@ class Game {
       ctx.fillRect(t.x - 1, t.y - 6, 2, 2); // блик-подсказка
     }
 
-    // машины на проезжей части (Акт IV)
+    // машины на проезжей части — амбиентный трафик, едут влево
     for (const car of this.roadCars) {
-      ctx.fillStyle = '#1a2230';
-      ctx.fillRect(car.x - 12, car.y - 10, 24, 10);
+      const body = (Math.floor(car.x / 40) & 1) === 0 ? '#2a3a4a' : '#3a2a2a';
+      ctx.fillStyle = body;
+      ctx.fillRect(car.x - 12, car.y - 10, 24, 10); // кузов
       ctx.fillStyle = '#0d1326';
-      ctx.fillRect(car.x - 8, car.y - 13, 14, 4);
-      ctx.fillStyle = '#ffd166'; // фары (машина едет влево)
+      ctx.fillRect(car.x - 8, car.y - 13, 14, 4); // кабина
+      ctx.fillStyle = '#ffd166'; // фары (слева, по ходу)
       ctx.fillRect(car.x - 13, car.y - 7, 2, 2);
       ctx.fillRect(car.x - 13, car.y - 3, 2, 2);
+      ctx.fillStyle = '#c0392b'; // задние габариты
+      ctx.fillRect(car.x + 11, car.y - 7, 1, 2);
     }
 
     // сущности: тень + спрайт, сортировка по глубине (y)

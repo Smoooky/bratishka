@@ -8,7 +8,7 @@ import { drawCourierSprite, drawAllySprite } from './sprites/courier';
 import { drawEnemySprite } from './sprites/enemies';
 import { drawBossSprite } from './sprites/bosses';
 import { drawCivilianSprite } from './sprites/civilians';
-import { actPalette, type ActPalette } from './palette';
+import { actPalette, isStreetAct, ROAD_Y, type ActPalette } from './palette';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
 
 export const C = {
@@ -548,19 +548,20 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
     if (r < 0.78) rect(ctx, wx - camX, HORIZON, 8, r < 0.4 ? 2 : 1, r < 0.5 ? C.snowGround : '#aab6c2');
   }
 
-  // проезжая часть Акта IV (верхняя полоса y<132): асфальт темнее + разметка
-  if (act === 4) {
-    rect(ctx, 0, HORIZON + 2, 320, 20, '#0e131c');
+  // проезжая часть (уличные акты): асфальт + разметка; полоса деревьев выше неё
+  const walkTop = isStreetAct(act) ? ROAD_Y : HORIZON + 2;
+  if (isStreetAct(act)) {
+    rect(ctx, 0, ROAD_Y - 16, 320, 16, '#0e131c'); // асфальт
     for (let wx = Math.floor(camX / 26) * 26; wx < camX + 346; wx += 26) {
-      rect(ctx, wx - camX, HORIZON + 11, 10, 1, '#3a4358'); // прерывистая разметка
+      rect(ctx, wx - camX, ROAD_Y - 8, 10, 1, '#3a4358'); // прерывистая разметка
     }
-    rect(ctx, 0, HORIZON + 21, 320, 1, '#3a4358'); // бордюр
+    rect(ctx, 0, ROAD_Y - 1, 320, 1, '#3a4358'); // бордюр
   }
 
   // швы тротуарной плитки (мировые) + сугробы у домов + затёртый снег
   for (let wx = Math.floor(camX / 32) * 32; wx < camX + 352; wx += 32) {
     const sx = wx - camX;
-    rect(ctx, sx, act === 4 ? HORIZON + 22 : HORIZON + 2, 1, act === 4 ? 50 : 70, 'rgba(10,14,24,0.6)');
+    rect(ctx, sx, walkTop, 1, 180 - walkTop, 'rgba(10,14,24,0.6)');
   }
   // пятна затёртого снега/грязи в плоскости ходьбы — оживляют низ кадра
   for (let wx = Math.floor(camX / 26) * 26; wx < camX + 346; wx += 26) {
@@ -568,7 +569,7 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
     const r = hash(i * 11 + act * 7);
     if (r < 0.4) {
       const sx = wx - camX + Math.floor(r * 40);
-      const sy = HORIZON + 14 + Math.floor(hash(i * 5) * 48);
+      const sy = walkTop + 12 + Math.floor(hash(i * 5) * 40);
       rect(ctx, sx, sy, 3 + Math.floor(r * 10), 2, r < 0.15 ? '#3a4358' : pal.windowDim);
     }
   }
@@ -656,92 +657,86 @@ function drawLandmarks(
 
 // ---- Стена улицы (1× слой): дома между лэндмарками, всё из seed ----
 
-/** Дом уличной стены: фасад/окна/вход — детали из seed, всё детерминировано. */
+/** Дом уличной стены: узнаваемая советская панелька (швы, балконы, подъезд). */
 function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act: number): void {
   const pal = actPalette(act);
-  const w = 60 + Math.floor(hash(wx + 3) * 34); // 60..94
-  const hgt = 96 + Math.floor(hash(wx * 3 + act * 71) * 48); // 96..144 — в 4–6 раз выше персонажа (~25px)
+  const w = 64 + Math.floor(hash(wx + 3) * 32); // 64..96 — секция панельки
+  const hgt = 104 + Math.floor(hash(wx * 3 + act * 71) * 40); // 104..144
   const col = pal.near[Math.floor(hash(wx + 7) * pal.near.length)];
-  const dark = pal.groundBottom;
+  const seam = pal.groundBottom;
 
-  // фасад + цоколь
+  // фасад
   rect(ctx, sx, HORIZON - hgt, w, hgt, col);
-  rect(ctx, sx, HORIZON - 3, w, 3, dark);
-
-  // крыша: снежная шапка + парапет + (иногда) труба/вентшахта
+  // снежная крыша + парапет
   rect(ctx, sx, HORIZON - hgt, w, 3, C.snowGround);
-  rect(ctx, sx, HORIZON - hgt + 3, w, 1, dark);
-  const roof = hash(wx * 31 + 5);
-  if (roof < 0.3) {
-    rect(ctx, sx + 8, HORIZON - hgt - 5, 4, 5, dark); // труба
-    rect(ctx, sx + 7, HORIZON - hgt - 6, 6, 1, C.snowGround);
-  } else if (roof < 0.5) {
-    rect(ctx, sx + Math.floor(w / 2) - 3, HORIZON - hgt - 3, 6, 3, dark); // вентшахта
+  rect(ctx, sx, HORIZON - hgt + 3, w, 1, seam);
+
+  // этажи и сетка окон
+  const floors = 5 + Math.floor(hash(wx + 13) * 3); // 5..7 этажей
+  const floorH = hgt / floors;
+  const cols = 3 + Math.floor(hash(wx + 11) * 2); // 3..4 окна в секции
+  const winW = 9;
+  const winH = 11;
+  const gapX = (w - 12 - cols * winW) / Math.max(1, cols - 1);
+
+  // горизонтальные межэтажные швы
+  for (let f = 0; f <= floors; f++) {
+    rect(ctx, sx, Math.floor(HORIZON - hgt + f * floorH), w, 1, seam);
   }
+  // вертикальные межпанельные швы (через каждые 2 окна)
+  for (let c = 2; c < cols; c += 2) {
+    const vx = Math.floor(sx + 6 + c * (winW + gapX) - 1);
+    rect(ctx, vx, HORIZON - hgt, 1, hgt, seam);
+  }
+
+  // подъезд: столбец с дверью и светящейся лестничной клеткой
+  const entCol = Math.floor(hash(wx * 7 + 19) * cols);
+
+  for (let f = 0; f < floors; f++) {
+    for (let c = 0; c < cols; c++) {
+      const lx = Math.floor(sx + 6 + c * (winW + gapX));
+      const ly = Math.floor(HORIZON - hgt + f * floorH + 4);
+      if (f === 0 && c === entCol) continue; // место подъезда
+      const lit = hash(wx * 17 + f * 5 + c * 13);
+      rect(ctx, lx, ly, winW, winH, seam); // рама
+      rect(ctx, lx + 1, ly + 1, winW - 2, winH - 2, lit < 0.4 ? pal.windowLit : pal.windowDim);
+      if (lit >= 0.4 && lit < 0.5) rect(ctx, lx + 1, ly + 1, winW - 2, 1, pal.warm); // тёплая рама
+      // балкон — характерная деталь панелек
+      if (hash(wx * 31 + f * 11 + c * 3) < 0.45) {
+        rect(ctx, lx - 1, ly + winH, winW + 2, 1, seam); // плита
+        rect(ctx, lx - 1, ly + winH + 1, 1, 2, seam); // опора
+        rect(ctx, lx + winW, ly + winH + 1, 1, 2, seam);
+      }
+    }
+  }
+
+  // подъезд: дверь + козырёк + лестничная клетка (светящаяся полоса вверх)
+  const dx = Math.floor(sx + 6 + entCol * (winW + gapX));
+  rect(ctx, dx, HORIZON - 15, winW, 15, seam); // проём
+  rect(ctx, dx + 1, HORIZON - 14, winW - 2, 14, '#2a2018'); // дверь
+  rect(ctx, dx + winW - 3, HORIZON - 8, 1, 1, pal.warm); // ручка
+  rect(ctx, dx - 2, HORIZON - 18, winW + 4, 3, seam); // козырёк
+  rect(ctx, dx - 2, HORIZON - 15, winW + 4, 1, '#8a5a30');
+  const lx2 = dx + winW + 1;
+  for (let f = 1; f < floors; f++) {
+    const ly = Math.floor(HORIZON - hgt + f * floorH + 4);
+    rect(ctx, lx2, ly, 2, winH - 2, hash(wx * 3 + f) < 0.55 ? pal.windowLit : pal.windowDim);
+  }
+
+  // торцевая мозаика (цветная полоса) — узнаваемая деталь панелек
+  if (hash(wx * 53 + 3) < 0.4) {
+    const mx = hash(wx * 47) < 0.5 ? sx + 1 : sx + w - 3;
+    rect(ctx, mx, HORIZON - hgt + 3, 2, hgt - 3, pal.neon);
+    for (let my = HORIZON - hgt + 5; my < HORIZON - 4; my += 7) {
+      rect(ctx, mx, my, 2, 3, hash(wx + my) < 0.5 ? pal.warm : pal.windowDim);
+    }
+  }
+
   // сосульки (зимние акты)
   if (act <= 1) {
     for (let gx = sx + 2; gx < sx + w - 2; gx += 4) {
       if (hash(wx + gx) < 0.5) rect(ctx, gx, HORIZON - hgt + 3, 1, 2 + (hash(gx) < 0.4 ? 1 : 0), '#cfe0ee');
     }
-  }
-
-  // окна: рама + подоконник + (иногда) балкон; окно ~9×11 — соразмерно персонажу
-  const rows = Math.max(3, Math.min(6, Math.floor((hgt - 18) / 18)));
-  const rowH = (hgt - 18) / rows;
-  const cols = 3 + Math.floor(hash(wx + 11) * 3); // 3..5
-  const winW = 11;
-  const winH = 13;
-  const gapX = (w - 14 - cols * winW) / Math.max(1, cols - 1);
-  for (let rr = 0; rr < rows; rr++) {
-    for (let c = 0; c < cols; c++) {
-      const lx = sx + 7 + c * (winW + gapX);
-      const ly = HORIZON - hgt + 9 + rr * rowH;
-      const lit = hash(wx * 17 + rr * 5 + c * 13);
-      rect(ctx, lx, ly, winW, winH, dark); // рама
-      rect(ctx, lx + 1, ly + 1, 9, 11, lit < 0.4 ? pal.windowLit : pal.windowDim);
-      if (lit >= 0.4 && lit < 0.5) rect(ctx, lx + 1, ly + 1, 9, 1, pal.warm); // тёплая верхняя рама
-      rect(ctx, lx - 1, ly + winH, winW + 2, 1, dark); // подоконник
-      rect(ctx, lx - 1, ly + winH, winW + 2, 1, '#8fa0b4');
-      if (rr === rows - 1 && hash(wx * 13 + c * 7) < 0.3) {
-        rect(ctx, lx - 1, ly + winH + 2, winW + 2, 1, dark); // балкон
-        rect(ctx, lx - 1, ly + winH + 3, 1, 1, dark);
-        rect(ctx, lx + winW, ly + winH + 3, 1, 1, dark);
-      }
-    }
-  }
-
-  // низ: дверь / витрина / арка + деталь над ней
-  const feat = hash(wx * 7 + 19);
-  if (feat < 0.3) {
-    rect(ctx, sx + 5, HORIZON - 20, 12, 20, dark); // проём
-    rect(ctx, sx + 6, HORIZON - 19, 10, 19, '#3a2a20'); // дверь
-    rect(ctx, sx + 8, HORIZON - 15, 4, 5, pal.windowLit); // окошко
-    rect(ctx, sx + 14, HORIZON - 9, 1, 1, pal.warm); // ручка
-    rect(ctx, sx + 4, HORIZON - 23, 14, 3, '#3a2a20'); // навес
-    rect(ctx, sx + 4, HORIZON - 20, 14, 1, '#8a5a30');
-  } else if (feat < 0.55) {
-    rect(ctx, sx + 4, HORIZON - 15, w - 8, 13, hash(wx * 23) < 0.6 ? pal.windowLit : pal.windowDim); // витрина
-    rect(ctx, sx + 4, HORIZON - 15, w - 8, 1, pal.neon);
-    if (hash(wx * 41) < 0.5) {
-      rect(ctx, sx + 6, HORIZON - 19, 14, 3, pal.neon); // вывеска
-      rect(ctx, sx + 7, HORIZON - 18, 12, 1, pal.windowDim);
-    }
-  } else if (feat < 0.7) {
-    rect(ctx, sx + Math.floor(w / 2) - 7, HORIZON - 18, 14, 18, '#05070d'); // арка
-    rect(ctx, sx + Math.floor(w / 2) - 7, HORIZON - 18, 14, 1, pal.near[1]);
-  }
-
-  // фасадный декор: кондиционер / водосточка / вентрешётка
-  const deco = hash(wx * 53 + 3);
-  if (deco < 0.25) {
-    rect(ctx, sx + w - 9, HORIZON - hgt + 9, 6, 4, dark); // кондиционер
-    rect(ctx, sx + w - 9, HORIZON - hgt + 9, 6, 1, '#8fa0b4');
-  } else if (deco < 0.5) {
-    rect(ctx, sx + 3, HORIZON - hgt + 6, 1, hgt - 9, dark); // водосточка
-    rect(ctx, sx + 3, HORIZON - hgt + 6, 1, 3, '#8fa0b4');
-  } else if (deco < 0.65) {
-    rect(ctx, sx + 5, HORIZON - 13, 7, 4, dark); // вентрешётка
-    for (let v = 0; v < 3; v++) rect(ctx, sx + 6, HORIZON - 12 + v, 5, 1, '#0a0e18');
   }
 
   // акт 0: гирлянда по карнизу
@@ -915,16 +910,42 @@ function planter(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   rect(ctx, x + 5, y - 9, 1, 1, C.lampGlow);
 }
 
+/** Голое зимнее дерево (полоса между домами и дорогой). */
+function streetTree(ctx: CanvasRenderingContext2D, x: number, baseY: number, seed: number): void {
+  const h = 24 + Math.floor(hash(seed) * 14); // 24..38
+  const trunkH = Math.floor(h * 0.42);
+  rect(ctx, x - 1, baseY - trunkH, 2, trunkH, '#141a28'); // ствол
+  let cy = baseY - trunkH;
+  let spread = 3;
+  while (cy > baseY - h) {
+    rect(ctx, x - spread, cy, spread * 2, 1, '#141a28'); // ярус ветвей
+    if (hash(seed + cy) < 0.5) rect(ctx, x - spread, cy - 4, 1, 4, '#141a28');
+    if (hash(seed + cy + 1) < 0.5) rect(ctx, x + spread - 1, cy - 4, 1, 4, '#141a28');
+    cy -= 4;
+    spread += 1;
+  }
+  // снежные шапки на ветвях
+  rect(ctx, x - spread + 1, cy + 2, (spread - 1) * 2, 1, C.snowGround);
+}
+
 /**
  * Уличные предметы акта: фонари + детерминированные пропсы по слотам.
  * Рисуется ДО сущностей (предметы — за плоскостью ходьбы).
  */
 export function drawProps(ctx: CanvasRenderingContext2D, camX: number, act: number, length: number): void {
-  // фонари с вариацией высоты
+  // полоса деревьев между домами и дорогой
+  if (isStreetAct(act)) {
+    for (let wx = Math.floor((camX - 20) / 44) * 44; wx < camX + 340; wx += 44) {
+      if (hash(wx * 3 + 1) < 0.22) continue; // пропуски
+      streetTree(ctx, wx - camX + Math.floor(hash(wx) * 12), 116, wx * 7 + 3);
+    }
+  }
+
+  // фонари на тротуаре (ниже проезжей части)
   for (let wx = 140; wx < length; wx += 260) {
     const sx = wx - camX;
     if (sx < -24 || sx > 344) continue;
-    drawLamp(ctx, sx, 112); // у края тротуара, перед зданиями
+    drawLamp(ctx, sx, isStreetAct(act) ? 140 : 112);
   }
 
   const SLOT = 90;
