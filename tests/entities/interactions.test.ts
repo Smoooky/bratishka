@@ -3,20 +3,21 @@ import { resolveBump } from '../../src/entities/interactions';
 import { MOUNTED_CAN_FIGHT, VEHICLE_SPEED, isVehicleKind } from '../../src/entities/Vehicle';
 
 describe('resolveBump', () => {
-  it('извиниться — нейтрально', () => {
+  it('извиниться — нейтрально, без реакции', () => {
     const out = resolveBump('apologize');
     expect(out.karma).toBe(0);
     expect(out.heat).toBe(0);
-    expect(out.knockdown).toBe(false);
+    expect(out.response).toBeNull();
   });
 
-  it('сражаться — -10 кармы, +1 розыск, дроп', () => {
+  it('сражаться — -10 кармы, +1 розыск, случайная реакция', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 50; i++) seen.add(resolveBump('fight').response!);
+    expect(seen.has('fight')).toBe(true);
+    expect(seen.has('flee')).toBe(true);
     const out = resolveBump('fight');
     expect(out.karma).toBe(-10);
     expect(out.heat).toBe(1);
-    expect(out.knockdown).toBe(true);
-    expect(out.money).toBeGreaterThanOrEqual(2000);
-    expect(out.money).toBeLessThanOrEqual(5000);
   });
 });
 

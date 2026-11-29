@@ -6,10 +6,13 @@ const WALK_SPEED = 0.4; // px/кадр
 const PANIC_SPEED = 1.2;
 const PX_PER_FRAME = 60;
 
-/** Прохожий (docs/02 §6): гуляет, паникует при бое, падает от удара. */
+/** Прохожий (docs/02 §6): гуляет, паникует при бое, при конфликте — дерётся или убегает. */
 export class Civilian extends Actor {
   aiState: CivilianState = 'walk';
+  /** Агрессивен после конфликта: гонится за игроком и бьёт. */
+  hostile = false;
   private dir: 1 | -1;
+  private attackCooldown = 0;
 
   constructor(id: string, x: number, y: number, dir: 1 | -1 = 1) {
     super({ id, kind: 'civilian', x, y, hp: 1, anim: 'walk' });
@@ -30,6 +33,40 @@ export class Civilian extends Actor {
       this.state.vy = 0;
     }
     this.update(dt);
+  }
+
+  /** Убегает от игрока (после «сражаться», если прохожий решил не драться). */
+  flee(): void {
+    if (!this.alive) return;
+    this.aiState = 'panic';
+    this.state.vx = -this.dir * PANIC_SPEED * PX_PER_FRAME;
+    this.state.vy = 0;
+  }
+
+  /**
+   * Агрессивное поведение: преследует игрока, бьёт при контакте.
+   * Возвращает true, когда атака готова (кулдаун ~1.2 c).
+   */
+  updateHostile(dt: number, playerX: number, playerY: number): boolean {
+    if (!this.alive || this.aiState === 'down') return false;
+    this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    const dx = playerX - this.state.x;
+    const dy = playerY - this.state.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    if (dist > 14) {
+      this.state.vx = (dx / dist) * PANIC_SPEED * PX_PER_FRAME;
+      this.state.vy = (dy / dist) * PANIC_SPEED * PX_PER_FRAME;
+      this.state.facing = dx >= 0 ? 1 : -1;
+    } else {
+      this.state.vx = 0;
+      this.state.vy = 0;
+      if (this.attackCooldown <= 0) {
+        this.attackCooldown = 1.2;
+        return true;
+      }
+    }
+    this.update(dt);
+    return false;
   }
 
   /** Удар: падение + дроп денег (docs/02 §6.2). */

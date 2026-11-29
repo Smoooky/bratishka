@@ -24,4 +24,24 @@ describe('Civilian', () => {
     expect(drop).toBeGreaterThanOrEqual(2000);
     expect(drop).toBeLessThanOrEqual(5000);
   });
+
+  it('агрессивный: догоняет и бьёт с кулдауном', () => {
+    const c = new Civilian('c1', 0, 150);
+    c.hostile = true;
+    // далеко — бежит к игроку
+    expect(c.updateHostile(1 / 60, 100, 150)).toBe(false);
+    expect(c.state.vx).toBeGreaterThan(0);
+    // вплотную — атака готова
+    const near = new Civilian('c2', 100, 150);
+    near.hostile = true;
+    expect(near.updateHostile(1 / 60, 102, 150)).toBe(true);
+    expect(near.updateHostile(1 / 60, 102, 150)).toBe(false); // кулдаун
+  });
+
+  it('flee убегает от игрока', () => {
+    const c = new Civilian('c1', 0, 150);
+    c.flee();
+    expect(c.aiState).toBe('panic');
+    expect(c.state.vx).toBeLessThan(0);
+  });
 });

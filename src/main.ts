@@ -696,11 +696,13 @@ class Game {
           ...this.save,
           karma: Math.max(-100, Math.min(100, this.save.karma + out.karma)),
           policeHeat: Math.min(3, this.save.policeHeat + out.heat),
-          money: this.save.money + out.money,
         };
-        if (out.knockdown) {
+        if (choice === 'fight') {
           const near = this.civilians.find((c) => c.alive && Math.abs(c.state.x - this.courier.state.x) < 20);
-          near?.knock();
+          if (near) {
+            if (out.response === 'fight') near.hostile = true; // лезет в драку
+            else near.flee(); // убегает
+          }
           this.shake = Math.max(this.shake, 4);
         }
         this.bumpCooldown = 10;
@@ -1021,6 +1023,12 @@ class Game {
       // heat=3 — улицы пустеют; heat≥2 — прохожие разбегаются (docs/16 §7.2)
       if (this.save.policeHeat >= 3) {
         c.alive = false;
+        continue;
+      }
+      // агрессивный прохожий после конфликта: преследует и бьёт
+      if (c.hostile && c.alive) {
+        if (c.updateHostile(dt, this.courier.state.x, this.courier.state.y)) this.damagePlayer(4);
+        c.bounce(0, act.length - 16);
         continue;
       }
       c.updateAI(dt, combatNear || this.save.policeHeat >= 2);

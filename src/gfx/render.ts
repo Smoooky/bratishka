@@ -962,16 +962,23 @@ export function drawProps(ctx: CanvasRenderingContext2D, camX: number, act: numb
 
 // ---- Объекты мира: интерактивы, разбиваемые, еда ----
 
-/** Метка-ромбик над интерактивом (пульс). */
+/** Метка над интерактивом: крупный золотой шеврон ▼ с пульсирующим ореолом. */
 function marker(ctx: CanvasRenderingContext2D, x: number, y: number, time: number): void {
   const p = 0.5 + 0.5 * Math.sin(time * 4);
-  ctx.globalAlpha = 0.55 + 0.45 * p;
-  ctx.fillStyle = C.windowLit;
-  const my = Math.floor(y - 26 - p * 2);
-  ctx.fillRect(x - 1, my, 2, 2);
-  ctx.fillRect(x - 2, my + 1, 4, 2);
-  ctx.fillRect(x - 1, my + 3, 2, 2);
+  const my = Math.floor(y - 26 - p * 3);
+  // мягкий ореол-подсветка
+  ctx.globalAlpha = 0.28 + 0.24 * p;
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(x - 6, my - 2, 12, 11);
   ctx.globalAlpha = 1;
+  // шеврон вниз — белый с золотым центром
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - 3, my, 7, 2);
+  ctx.fillRect(x - 2, my + 2, 5, 2);
+  ctx.fillRect(x - 1, my + 4, 3, 2);
+  ctx.fillRect(x, my + 6, 1, 1);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(x - 1, my + 1, 3, 2);
 }
 
 /** Визуал интерактива по id (дверь/метро/самокат/такси) + пульс-маркер (если active). */
