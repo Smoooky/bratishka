@@ -208,6 +208,8 @@ class Game {
   private bumpSelected = 0;
   private arrestCooldown = 0;
   private bumpCooldown = 0;
+  /** Розыск 3: таймер подкрепления полиции. */
+  private policeReinforceTimer = 6;
   /** Достижения, открытые в этой сессии; новые показываются тостом. */
   private unlockedAchievements: string[] = [];
   private achievementToast = '';
@@ -1077,6 +1079,16 @@ class Game {
     // волна зачищена — отпускаем камеру (docs/16 §5.2)
     if (this.cameraLockX !== null && this.enemies.length === 0 && (!this.boss || !this.boss.alive)) {
       this.cameraLockX = null;
+    }
+
+    // Розыск 3: полиция накатывает — постоянное подкрепление (отбиться нельзя, только бежать/взятка)
+    if (this.save.policeHeat === 3 && this.mode === 'play') {
+      this.policeReinforceTimer -= dt;
+      if (this.policeReinforceTimer <= 0 && this.enemies.length < 6) {
+        this.enemies.push(new Enemy(`police_swarm_${Math.floor(this.time * 60)}`, 'PPS', this.courier.state.x + 300, this.courier.state.y));
+        this.policeReinforceTimer = 8;
+        this.audio.playSfx('police_sirens');
+      }
     }
     if (this.boss && !this.boss.alive) {
       const type = this.boss.spec.type;

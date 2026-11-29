@@ -64,7 +64,7 @@ describe('Enemy', () => {
       ['GOPNIK', 35, 8],
       ['DRUNK', 30, 6],
       ['COLLECTOR', 55, 12],
-      ['PPS', 65, 14],
+      ['PPS', 90, 18],
       ['CLUB_GUARD', 80, 16],
       ['BRIGADIER', 100, 18],
     ];

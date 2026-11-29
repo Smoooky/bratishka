@@ -53,11 +53,12 @@ export class KarmaSystem {
   }
 }
 
-/** DYNAMIC_BY_HEAT: сколько ППС спавнить по Розыску (docs/07 §9). */
+/** DYNAMIC_BY_HEAT: сколько ППС спавнить по Розыску (docs/07 §9). При 3 — штурм. */
 export function dynamicSpawn(heat: number): number {
   if (heat <= 0) return 0;
   if (heat === 1) return 1;
-  return 2;
+  if (heat === 2) return 2;
+  return 4;
 }
 
 /** Выбор концовки (docs/06 §6): тёмная при Карме ≤ −20 ИЛИ Розыске 3. */

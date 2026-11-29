@@ -58,7 +58,7 @@ describe('KarmaSystem', () => {
     expect(dynamicSpawn(0)).toBe(0);
     expect(dynamicSpawn(1)).toBe(1);
     expect(dynamicSpawn(2)).toBe(2);
-    expect(dynamicSpawn(3)).toBe(2);
+    expect(dynamicSpawn(3)).toBe(4); // штурм при максимальном розыске
   });
 
   it('концовка: тёмная приоритетнее светлой при розыске 3', () => {
