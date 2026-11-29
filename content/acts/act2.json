@@ -3,48 +3,95 @@
   "title": "АКТ II. МЕТРО",
   "tutorial": false,
   "length": 4500,
-  "walkBoundsY": [120, 162],
+  "walkBoundsY": [
+    120,
+    162
+  ],
   "musicTrack": "bgm_metro",
   "buildings": [],
   "interactables": [
-    { "id": "SERVICE_GATE", "x": 700 }
+    {
+      "id": "SERVICE_GATE",
+      "x": 700,
+      "y": 108
+    }
   ],
   "waves": [
     {
       "triggerX": 1000,
       "lockCamera": true,
       "spawns": [
-        { "type": "COLLECTOR", "offsetX": 320, "y": 128 },
-        { "type": "COLLECTOR", "offsetX": 345, "y": 150 }
+        {
+          "type": "COLLECTOR",
+          "offsetX": 320,
+          "y": 128
+        },
+        {
+          "type": "COLLECTOR",
+          "offsetX": 345,
+          "y": 150
+        }
       ]
     },
     {
       "triggerX": 2500,
       "lockCamera": true,
       "spawns": [
-        { "type": "COLLECTOR", "offsetX": 320, "y": 126 },
-        { "type": "COLLECTOR", "offsetX": 340, "y": 148 }
+        {
+          "type": "COLLECTOR",
+          "offsetX": 320,
+          "y": 126
+        },
+        {
+          "type": "COLLECTOR",
+          "offsetX": 340,
+          "y": 148
+        }
       ]
     },
     {
       "triggerX": 3250,
       "lockCamera": true,
       "spawns": [
-        { "type": "DYNAMIC_BY_HEAT", "offsetX": 330, "y": 132 }
+        {
+          "type": "DYNAMIC_BY_HEAT",
+          "offsetX": 330,
+          "y": 132
+        }
       ]
     },
     {
       "triggerX": 3950,
       "lockCamera": true,
       "spawns": [
-        { "type": "BOSS_TORPEDA", "offsetX": 340, "y": 132 }
+        {
+          "type": "BOSS_TORPEDA",
+          "offsetX": 340,
+          "y": 132
+        }
       ]
     }
   ],
   "zones": [
-    { "id": "ESCALATOR", "x": 450, "w": 240 },
-    { "id": "WAGON", "x": 1900, "w": 320 },
-    { "id": "PLATFORM_EXIT", "x": 4150, "w": 280 },
-    { "id": "SECRET_SERVICE", "x": 2900, "w": 140 }
+    {
+      "id": "ESCALATOR",
+      "x": 450,
+      "w": 240
+    },
+    {
+      "id": "WAGON",
+      "x": 1900,
+      "w": 320
+    },
+    {
+      "id": "PLATFORM_EXIT",
+      "x": 4150,
+      "w": 280
+    },
+    {
+      "id": "SECRET_SERVICE",
+      "x": 2900,
+      "w": 140
+    }
   ]
 }

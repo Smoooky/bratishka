@@ -3,64 +3,172 @@
   "title": "АКТ I. ЮЖНОЕ БУТОВО",
   "tutorial": false,
   "length": 6000,
-  "walkBoundsY": [114, 168],
+  "walkBoundsY": [
+    114,
+    168
+  ],
   "musicTrack": "bgm_district_night",
   "buildings": [
-    { "x": 35, "sprite": "shop_chaikhana", "hasChristmasTree": true },
-    { "x": 1200, "sprite": "panel_house", "hasChristmasTree": true },
-    { "x": 3900, "sprite": "shop_pawnshop", "hasChristmasTree": false },
-    { "x": 4600, "sprite": "panel_house", "hasChristmasTree": true },
-    { "x": 5600, "sprite": "metro_entrance", "hasChristmasTree": true }
+    {
+      "x": 35,
+      "sprite": "shop_chaikhana",
+      "hasChristmasTree": true
+    },
+    {
+      "x": 1200,
+      "sprite": "panel_house",
+      "hasChristmasTree": true
+    },
+    {
+      "x": 3900,
+      "sprite": "shop_pawnshop",
+      "hasChristmasTree": false
+    },
+    {
+      "x": 4600,
+      "sprite": "panel_house",
+      "hasChristmasTree": true
+    },
+    {
+      "x": 5600,
+      "sprite": "metro_entrance",
+      "hasChristmasTree": true
+    }
   ],
   "interactables": [
-    { "id": "CHAIKHANA", "x": 105, "dialogId": "dlg_ali_start" },
-    { "id": "PLOV_DELIVERY", "x": 700, "dialogId": "dlg_plov_delivery" },
-    { "id": "ALLEY_DEALER", "x": 1600, "dialogId": "dlg_alley_dealer" },
-    { "id": "YARD_BIKE", "x": 2100 },
-    { "id": "TAXI", "x": 2600, "dialogId": "dlg_stuck_taxi" },
-    { "id": "PAWNSHOP", "x": 3900, "dialogId": "dlg_pawnshop" },
-    { "id": "METRO_ENTRANCE", "x": 5600 }
+    {
+      "id": "CHAIKHANA",
+      "x": 105,
+      "dialogId": "dlg_ali_start",
+      "y": 108
+    },
+    {
+      "id": "PLOV_DELIVERY",
+      "x": 700,
+      "dialogId": "dlg_plov_delivery",
+      "y": 108
+    },
+    {
+      "id": "ALLEY_DEALER",
+      "x": 1600,
+      "dialogId": "dlg_alley_dealer",
+      "y": 108
+    },
+    {
+      "id": "YARD_BIKE",
+      "x": 2100,
+      "y": 126
+    },
+    {
+      "id": "TAXI",
+      "x": 2600,
+      "dialogId": "dlg_stuck_taxi",
+      "y": 126
+    },
+    {
+      "id": "PAWNSHOP",
+      "x": 3900,
+      "dialogId": "dlg_pawnshop",
+      "y": 108
+    },
+    {
+      "id": "METRO_ENTRANCE",
+      "x": 5600,
+      "y": 108
+    }
   ],
   "waves": [
     {
       "triggerX": 900,
       "spawns": [
-        { "type": "GOPNIK", "offsetX": 330, "y": 124 },
-        { "type": "GOPNIK", "offsetX": 345, "y": 150 }
+        {
+          "type": "GOPNIK",
+          "offsetX": 330,
+          "y": 124
+        },
+        {
+          "type": "GOPNIK",
+          "offsetX": 345,
+          "y": 150
+        }
       ]
     },
     {
       "triggerX": 2000,
       "spawns": [
-        { "type": "DRUNK", "offsetX": 330, "y": 146 },
-        { "type": "PICKPOCKET", "offsetX": 360, "y": 130 }
+        {
+          "type": "DRUNK",
+          "offsetX": 330,
+          "y": 146
+        },
+        {
+          "type": "PICKPOCKET",
+          "offsetX": 360,
+          "y": 130
+        }
       ]
     },
     {
       "triggerX": 3200,
       "spawns": [
-        { "type": "COLLECTOR", "offsetX": 330, "y": 130 },
-        { "type": "GOPNIK", "offsetX": 350, "y": 150 },
-        { "type": "GOPNIK", "offsetX": 365, "y": 120 }
+        {
+          "type": "COLLECTOR",
+          "offsetX": 330,
+          "y": 130
+        },
+        {
+          "type": "GOPNIK",
+          "offsetX": 350,
+          "y": 150
+        },
+        {
+          "type": "GOPNIK",
+          "offsetX": 365,
+          "y": 120
+        }
       ]
     },
     {
       "triggerX": 4500,
       "spawns": [
-        { "type": "DYNAMIC_BY_HEAT", "offsetX": 330, "y": 126 },
-        { "type": "GOPNIK", "offsetX": 350, "y": 148 }
+        {
+          "type": "DYNAMIC_BY_HEAT",
+          "offsetX": 330,
+          "y": 126
+        },
+        {
+          "type": "GOPNIK",
+          "offsetX": 350,
+          "y": 148
+        }
       ]
     },
     {
       "triggerX": 5300,
       "spawns": [
-        { "type": "COLLECTOR", "offsetX": 330, "y": 140 },
-        { "type": "COLLECTOR", "offsetX": 350, "y": 124 }
+        {
+          "type": "COLLECTOR",
+          "offsetX": 330,
+          "y": 140
+        },
+        {
+          "type": "COLLECTOR",
+          "offsetX": 350,
+          "y": 124
+        }
       ]
     }
   ],
   "zones": [
-    { "id": "ALLEY", "x": 1560, "w": 120 },
-    { "id": "COURTYARD_SECRET", "x": 2100, "w": 160 }
+    {
+      "id": "ALLEY",
+      "x": 1560,
+      "w": 120
+    },
+    {
+      "id": "COURTYARD_SECRET",
+      "x": 2100,
+      "w": 160
+    }
   ]
 }

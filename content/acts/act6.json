@@ -3,26 +3,57 @@
   "title": "АКТ VI. МОСКВА-СИТИ",
   "tutorial": false,
   "length": 3000,
-  "walkBoundsY": [114, 168],
+  "walkBoundsY": [
+    114,
+    168
+  ],
   "musicTrack": "bgm_85",
   "buildings": [],
   "interactables": [
-    { "id": "ROOF_RAILING", "x": 2650 }
+    {
+      "id": "ROOF_RAILING",
+      "x": 2650,
+      "y": 108
+    }
   ],
   "waves": [
     {
       "triggerX": 2350,
       "lockCamera": true,
       "spawns": [
-        { "type": "BOSS_BERGMAN", "offsetX": 360, "y": 132 },
-        { "type": "CLUB_GUARD", "offsetX": 300, "y": 124 },
-        { "type": "CLUB_GUARD", "offsetX": 320, "y": 148 }
+        {
+          "type": "BOSS_BERGMAN",
+          "offsetX": 360,
+          "y": 132
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 300,
+          "y": 124
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 320,
+          "y": 148
+        }
       ]
     }
   ],
   "zones": [
-    { "id": "ELEVATOR_DOORS", "x": 350, "w": 220 },
-    { "id": "ENDINGS", "x": 2750, "w": 200 },
-    { "id": "SECRET_TERRACE", "x": 1650, "w": 140 }
+    {
+      "id": "ELEVATOR_DOORS",
+      "x": 350,
+      "w": 220
+    },
+    {
+      "id": "ENDINGS",
+      "x": 2750,
+      "w": 200
+    },
+    {
+      "id": "SECRET_TERRACE",
+      "x": 1650,
+      "w": 140
+    }
   ]
 }

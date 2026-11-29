@@ -3,30 +3,73 @@
   "title": "АКТ III. СТАРЫЙ АРБАТ",
   "tutorial": false,
   "length": 3000,
-  "walkBoundsY": [114, 168],
+  "walkBoundsY": [
+    114,
+    168
+  ],
   "musicTrack": "bgm_arbat_old",
   "buildings": [
-    { "x": 250, "sprite": "shop_chaikhana", "hasChristmasTree": true },
-    { "x": 1100, "sprite": "shop_pawnshop", "hasChristmasTree": true },
-    { "x": 1900, "sprite": "panel_house", "hasChristmasTree": false },
-    { "x": 2600, "sprite": "shop_chaikhana", "hasChristmasTree": true }
+    {
+      "x": 250,
+      "sprite": "shop_chaikhana",
+      "hasChristmasTree": true
+    },
+    {
+      "x": 1100,
+      "sprite": "shop_pawnshop",
+      "hasChristmasTree": true
+    },
+    {
+      "x": 1900,
+      "sprite": "panel_house",
+      "hasChristmasTree": false
+    },
+    {
+      "x": 2600,
+      "sprite": "shop_chaikhana",
+      "hasChristmasTree": true
+    }
   ],
   "interactables": [
-    { "id": "YARD_STASH", "x": 920 }
+    {
+      "id": "YARD_STASH",
+      "x": 920,
+      "y": 108
+    }
   ],
   "waves": [
     {
       "triggerX": 2650,
       "lockCamera": true,
       "spawns": [
-        { "type": "BOSS_BODYGUARD", "offsetX": 340, "y": 132 }
+        {
+          "type": "BOSS_BODYGUARD",
+          "offsetX": 340,
+          "y": 132
+        }
       ]
     }
   ],
   "zones": [
-    { "id": "CROWD", "x": 420, "w": 260 },
-    { "id": "ARCH", "x": 1500, "w": 200 },
-    { "id": "YARD_SECRET_1", "x": 850, "w": 180 },
-    { "id": "YARD_SECRET_2", "x": 2100, "w": 180 }
+    {
+      "id": "CROWD",
+      "x": 420,
+      "w": 260
+    },
+    {
+      "id": "ARCH",
+      "x": 1500,
+      "w": 200
+    },
+    {
+      "id": "YARD_SECRET_1",
+      "x": 850,
+      "w": 180
+    },
+    {
+      "id": "YARD_SECRET_2",
+      "x": 2100,
+      "w": 180
+    }
   ]
 }

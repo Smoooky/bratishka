@@ -207,37 +207,38 @@ function panelHouse(ctx: CanvasRenderingContext2D, x: number, w: number, h: numb
 function landmark(ctx: CanvasRenderingContext2D, x: number, sprite: string, hasTree: boolean, pal: ActPalette): void {
   switch (sprite) {
     case 'shop_chaikhana': {
-      rect(ctx, x, HORIZON - 24, 44, 24, pal.near[0]);
-      awning(ctx, x, HORIZON - 18, 44, pal);
-      rect(ctx, x + 4, HORIZON - 11, 14, 8, pal.windowDim);
-      rect(ctx, x + 24, HORIZON - 11, 16, 8, pal.windowLit);
-      sign(ctx, x + 5, HORIZON - 24, 'ЧАЙХАНА', pal.neon);
-      if (hasTree) tree(ctx, x + 50, HORIZON, pal);
+      rect(ctx, x, HORIZON - 46, 48, 46, pal.near[0]);
+      awning(ctx, x, HORIZON - 30, 48, pal);
+      rect(ctx, x + 5, HORIZON - 22, 15, 14, pal.windowDim);
+      rect(ctx, x + 26, HORIZON - 22, 17, 14, pal.windowLit);
+      rect(ctx, x + 5, HORIZON - 22, 15, 1, pal.neon);
+      sign(ctx, x + 5, HORIZON - 46, 'ЧАЙХАНА', pal.neon);
+      if (hasTree) tree(ctx, x + 54, HORIZON, pal);
       break;
     }
     case 'shop_pawnshop': {
-      rect(ctx, x, HORIZON - 28, 44, 28, pal.mid[0]);
-      sign(ctx, x + 4, HORIZON - 28, 'ЛОМБАРД', pal.neon);
-      for (let wy = HORIZON - 19; wy < HORIZON - 5; wy += 7) {
-        rect(ctx, x + 4, wy, 36, 4, pal.windowDim);
-        for (let wx = x + 6; wx < x + 38; wx += 5) rect(ctx, wx, wy, 1, 4, pal.mid[1]);
+      rect(ctx, x, HORIZON - 48, 48, 48, pal.mid[0]);
+      sign(ctx, x + 4, HORIZON - 48, 'ЛОМБАРД', pal.neon);
+      for (let wy = HORIZON - 36; wy < HORIZON - 8; wy += 8) {
+        rect(ctx, x + 5, wy, 38, 5, pal.windowDim);
+        for (let wx = x + 7; wx < x + 41; wx += 6) rect(ctx, wx, wy, 1, 5, pal.mid[1]);
       }
       if (hasTree) tree(ctx, x - 8, HORIZON, pal);
       break;
     }
     case 'panel_house': {
-      panelHouse(ctx, x, 40, 70, hasTree, pal);
+      panelHouse(ctx, x, 44, 92, hasTree, pal);
       break;
     }
     case 'metro_entrance': {
-      rect(ctx, x, HORIZON - 18, 38, 18, pal.mid[0]);
-      rect(ctx, x + 5, HORIZON - 12, 28, 12, '#05070d');
-      sign(ctx, x + 13, HORIZON - 18, 'М', '#c0392b', 8);
-      if (hasTree) tree(ctx, x + 42, HORIZON, pal);
+      rect(ctx, x, HORIZON - 30, 42, 30, pal.mid[0]);
+      rect(ctx, x + 6, HORIZON - 24, 30, 24, '#05070d');
+      sign(ctx, x + 15, HORIZON - 30, 'М', '#c0392b', 9);
+      if (hasTree) tree(ctx, x + 46, HORIZON, pal);
       break;
     }
     default: {
-      panelHouse(ctx, x, 40, 64, hasTree, pal);
+      panelHouse(ctx, x, 44, 88, hasTree, pal);
     }
   }
 }
@@ -656,7 +657,7 @@ function drawLandmarks(
 function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act: number): void {
   const pal = actPalette(act);
   const w = 40 + Math.floor(hash(wx + 3) * 18);
-  const hgt = 28 + Math.floor(hash(wx * 3 + act * 71) * 26);
+  const hgt = 70 + Math.floor(hash(wx * 3 + act * 71) * 44); // 70..114 — выше персонажа (~50px)
   const col = pal.near[Math.floor(hash(wx + 7) * pal.near.length)];
   const dark = pal.groundBottom;
 
@@ -682,13 +683,14 @@ function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act:
     }
   }
 
-  // окна: рама + подоконник + (иногда) балкон
-  const rows = hgt > 42 ? 2 : 1;
+  // окна: рама + подоконник + (иногда) балкон; ряды распределены по высоте фасада
+  const rows = Math.max(2, Math.min(5, Math.floor((hgt - 12) / 16)));
+  const rowH = (hgt - 12) / rows;
   const cols = 2 + Math.floor(hash(wx + 11) * 3);
   for (let rr = 0; rr < rows; rr++) {
     for (let c = 0; c < cols; c++) {
       const lx = sx + 5 + Math.round(c * ((w - 12) / Math.max(1, cols - 1))) - 3;
-      const ly = HORIZON - hgt + 7 + rr * 12;
+      const ly = HORIZON - hgt + 8 + rr * rowH;
       const lit = hash(wx * 17 + rr * 5 + c * 13);
       // рама
       rect(ctx, lx, ly, 6, 7, dark);
@@ -1004,18 +1006,20 @@ export function drawInteractable(
     sign(ctx, sx - 3, y - 25, 'М', '#dfe6e9', 7);
     rect(ctx, sx - 5, y - 27, 10, 1, C.snowGround);
   } else {
-    // дверь с тёплым светом и венком
-    rect(ctx, sx - 5, y - 16, 10, 16, '#10152a');
-    rect(ctx, sx - 4, y - 15, 8, 14, '#241a10');
-    rect(ctx, sx - 3, y - 13, 6, 4, C.windowLit); // свет в окошке
-    rect(ctx, sx + 2, y - 7, 1, 1, C.lampGlow); // ручка
+    // дверной проём с навесом и венком — стоит у основания здания
+    rect(ctx, sx - 7, y - 22, 14, 3, '#3a2a20'); // навес
+    rect(ctx, sx - 7, y - 19, 14, 1, '#8a5a30');
+    rect(ctx, sx - 6, y - 19, 12, 19, '#0a0e18'); // проём
+    rect(ctx, sx - 5, y - 18, 10, 18, '#241a10'); // дверь
+    rect(ctx, sx - 3, y - 15, 6, 5, C.windowLit); // свет в окошке
+    rect(ctx, sx + 3, y - 9, 1, 1, C.lampGlow); // ручка
     // венок
-    rect(ctx, sx - 1, y - 12, 2, 1, '#1e5a30');
-    rect(ctx, sx - 2, y - 11, 1, 1, '#1e5a30');
-    rect(ctx, sx + 1, y - 11, 1, 1, '#1e5a30');
-    rect(ctx, sx - 1, y - 11, 1, 1, '#c0392b');
+    rect(ctx, sx - 1, y - 11, 2, 1, '#1e5a30');
+    rect(ctx, sx - 2, y - 10, 1, 1, '#1e5a30');
+    rect(ctx, sx + 1, y - 10, 1, 1, '#1e5a30');
+    rect(ctx, sx - 1, y - 10, 1, 1, '#c0392b');
     // коврик снега у порога
-    rect(ctx, sx - 5, y, 10, 1, C.snowGround);
+    rect(ctx, sx - 6, y, 12, 1, C.snowGround);
   }
   if (active) marker(ctx, sx, y, time);
 }

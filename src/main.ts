@@ -1584,7 +1584,7 @@ class Game {
       const sx = it.x - Math.floor(this.camera.x);
       if (sx < -30 || sx > 350) continue;
       const active = !!it.dialogId && !this.openedDialogs.has(it.dialogId);
-      drawInteractable(ctx, it.x, it.y ?? 132, it.id, this.time, active);
+      drawInteractable(ctx, it.x, it.y ?? 108, it.id, this.time, active);
     }
 
     // мандарины

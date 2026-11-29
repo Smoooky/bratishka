@@ -3,26 +3,87 @@
   "title": "АКТ 0. ОБЫЧНАЯ СМЕНА",
   "tutorial": true,
   "length": 2800,
-  "walkBoundsY": [114, 168],
+  "walkBoundsY": [
+    114,
+    168
+  ],
   "musicTrack": "bgm_shift",
   "buildings": [
-    { "x": 35, "sprite": "shop_chaikhana", "hasChristmasTree": true },
-    { "x": 700, "sprite": "panel_house", "hasChristmasTree": false },
-    { "x": 1500, "sprite": "panel_house", "hasChristmasTree": true },
-    { "x": 2300, "sprite": "panel_house", "hasChristmasTree": false }
+    {
+      "x": 35,
+      "sprite": "shop_chaikhana",
+      "hasChristmasTree": true
+    },
+    {
+      "x": 700,
+      "sprite": "panel_house",
+      "hasChristmasTree": false
+    },
+    {
+      "x": 1500,
+      "sprite": "panel_house",
+      "hasChristmasTree": true
+    },
+    {
+      "x": 2300,
+      "sprite": "panel_house",
+      "hasChristmasTree": false
+    }
   ],
   "interactables": [
-    { "id": "CHAIKHANA", "x": 105, "dialogId": "dlg_act0_food" },
-    { "id": "ORDER1_DOOR", "x": 600, "dialogId": "dlg_act0_order1" },
-    { "id": "ORDER2_DOOR", "x": 1400, "dialogId": "dlg_act0_order2" },
-    { "id": "SCOOTER", "x": 1700, "dialogId": "dlg_act0_scooter" },
-    { "id": "ORDER3_DOOR", "x": 2400, "dialogId": "dlg_act0_order3" }
+    {
+      "id": "CHAIKHANA",
+      "x": 105,
+      "dialogId": "dlg_act0_food",
+      "y": 108
+    },
+    {
+      "id": "ORDER1_DOOR",
+      "x": 600,
+      "dialogId": "dlg_act0_order1",
+      "y": 108
+    },
+    {
+      "id": "ORDER2_DOOR",
+      "x": 1400,
+      "dialogId": "dlg_act0_order2",
+      "y": 108
+    },
+    {
+      "id": "SCOOTER",
+      "x": 1700,
+      "dialogId": "dlg_act0_scooter",
+      "y": 126
+    },
+    {
+      "id": "ORDER3_DOOR",
+      "x": 2400,
+      "dialogId": "dlg_act0_order3",
+      "y": 108
+    }
   ],
   "waves": [
-    { "triggerX": 940, "spawns": [{ "type": "DRUNK", "offsetX": 20, "y": 145 }] }
+    {
+      "triggerX": 940,
+      "spawns": [
+        {
+          "type": "DRUNK",
+          "offsetX": 20,
+          "y": 145
+        }
+      ]
+    }
   ],
   "zones": [
-    { "id": "COURTYARD", "x": 950, "w": 200 },
-    { "id": "SECRET_YARD", "x": 2050, "w": 160 }
+    {
+      "id": "COURTYARD",
+      "x": 950,
+      "w": 200
+    },
+    {
+      "id": "SECRET_YARD",
+      "x": 2050,
+      "w": 160
+    }
   ]
 }

@@ -3,55 +3,130 @@
   "title": "АКТ V. НАБЕРЕЖНАЯ",
   "tutorial": false,
   "length": 4500,
-  "walkBoundsY": [114, 168],
+  "walkBoundsY": [
+    114,
+    168
+  ],
   "musicTrack": "bgm_embankment",
   "buildings": [],
   "interactables": [
-    { "id": "SERVICE_GATE", "x": 3000 }
+    {
+      "id": "SERVICE_GATE",
+      "x": 3000,
+      "y": 108
+    }
   ],
   "waves": [
     {
       "triggerX": 800,
       "lockCamera": true,
       "spawns": [
-        { "type": "CLUB_GUARD", "offsetX": 320, "y": 124 },
-        { "type": "CLUB_GUARD", "offsetX": 338, "y": 146 },
-        { "type": "CLUB_GUARD", "offsetX": 352, "y": 120 }
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 320,
+          "y": 124
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 338,
+          "y": 146
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 352,
+          "y": 120
+        }
       ]
     },
     {
       "triggerX": 2450,
       "lockCamera": true,
       "spawns": [
-        { "type": "CLUB_GUARD", "offsetX": 320, "y": 126 },
-        { "type": "CLUB_GUARD", "offsetX": 338, "y": 148 },
-        { "type": "CLUB_GUARD", "offsetX": 352, "y": 122 }
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 320,
+          "y": 126
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 338,
+          "y": 148
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 352,
+          "y": 122
+        }
       ]
     },
     {
       "triggerX": 3600,
       "lockCamera": true,
       "spawns": [
-        { "type": "CLUB_GUARD", "offsetX": 310, "y": 124 },
-        { "type": "CLUB_GUARD", "offsetX": 326, "y": 148 },
-        { "type": "CLUB_GUARD", "offsetX": 342, "y": 120 },
-        { "type": "CLUB_GUARD", "offsetX": 358, "y": 144 },
-        { "type": "BRIGADIER", "offsetX": 340, "y": 132 }
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 310,
+          "y": 124
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 326,
+          "y": 148
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 342,
+          "y": 120
+        },
+        {
+          "type": "CLUB_GUARD",
+          "offsetX": 358,
+          "y": 144
+        },
+        {
+          "type": "BRIGADIER",
+          "offsetX": 340,
+          "y": 132
+        }
       ]
     },
     {
       "triggerX": 4250,
       "lockCamera": true,
       "spawns": [
-        { "type": "BOSS_BRIDGE", "offsetX": 340, "y": 132 }
+        {
+          "type": "BOSS_BRIDGE",
+          "offsetX": 340,
+          "y": 132
+        }
       ]
     }
   ],
   "zones": [
-    { "id": "EMBANKMENT_1", "x": 500, "w": 240 },
-    { "id": "INJURED_MAN", "x": 1600, "w": 220 },
-    { "id": "EMBANKMENT_2", "x": 2200, "w": 240 },
-    { "id": "EMBANKMENT_3", "x": 3300, "w": 240 },
-    { "id": "SECRET_PIER", "x": 4050, "w": 140 }
+    {
+      "id": "EMBANKMENT_1",
+      "x": 500,
+      "w": 240
+    },
+    {
+      "id": "INJURED_MAN",
+      "x": 1600,
+      "w": 220
+    },
+    {
+      "id": "EMBANKMENT_2",
+      "x": 2200,
+      "w": 240
+    },
+    {
+      "id": "EMBANKMENT_3",
+      "x": 3300,
+      "w": 240
+    },
+    {
+      "id": "SECRET_PIER",
+      "x": 4050,
+      "w": 140
+    }
   ]
 }
