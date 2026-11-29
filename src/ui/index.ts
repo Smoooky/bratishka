@@ -16,3 +16,4 @@ export { renderGallery } from './MemoryGallery';
 export type { MemoryEntry } from './MemoryGallery';
 export { renderPhone } from './Phone';
 export type { PhoneState } from './Phone';
+export { renderArrest, renderBump, renderAchievements } from './Overlays';

@@ -75,4 +75,13 @@ describe('Целостность контента (авто-QA)', () => {
       expect(a.waves.length + a.interactables.length, `акт ${a.actId} пуст`).toBeGreaterThan(0);
     }
   });
+
+  it('в каждом акте есть секретная зона с наградой (docs/16 §5.5)', () => {
+    for (const a of acts) {
+      expect(
+        a.zones.some((z) => /SECRET|STASH/.test(z.id)),
+        `акт ${a.actId} — нет зоны *_SECRET`,
+      ).toBe(true);
+    }
+  });
 });

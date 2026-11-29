@@ -105,6 +105,23 @@ describe('Boss', () => {
     expect(damage).toBe(0);
   });
 
+  it('витрина Бергмана: осколки бьют зоной 60 px', () => {
+    const b = new Boss('b1', 'BOSS_BERGMAN', 0, 0);
+    // fourth attack в фазе 1 — glass: прогоняем первые три (12/18/15 кадров)
+    let sawAOE = false;
+    let glassDamage = 0;
+    for (let i = 0; i < 240; i++) {
+      // держим игрока на 55 px — вне обычного радиуса 28+8
+      b.updateAI(1 / 60, 55, 0, true);
+      if (b.glassAOE) {
+        sawAOE = true;
+        glassDamage = Math.max(glassDamage, b.attackDamage());
+      }
+    }
+    expect(sawAOE).toBe(true);
+    expect(glassDamage).toBe(18); // урон осколков из BOSS_DEFS
+  });
+
   it('все боссы заданы', () => {
     for (const t of Object.keys(BOSS_DEFS)) {
       expect(BOSS_DEFS[t as keyof typeof BOSS_DEFS].hp).toBeGreaterThan(0);

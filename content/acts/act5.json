@@ -51,6 +51,7 @@
     { "id": "EMBANKMENT_1", "x": 500, "w": 240 },
     { "id": "INJURED_MAN", "x": 1600, "w": 220 },
     { "id": "EMBANKMENT_2", "x": 2200, "w": 240 },
-    { "id": "EMBANKMENT_3", "x": 3300, "w": 240 }
+    { "id": "EMBANKMENT_3", "x": 3300, "w": 240 },
+    { "id": "SECRET_PIER", "x": 4050, "w": 140 }
   ]
 }

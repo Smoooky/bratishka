@@ -203,7 +203,9 @@ export class Boss extends Actor {
       if (this.timer <= 0) {
         // Проверка дистанции ОБЯЗАТЕЛЬНА для всех атак (docs/16 §4):
         // игрок, отошедший во время замаха, не получает урон.
-        this.activeHit = dist <= ATTACK_RANGE + 8;
+        // Осколки витрины — зона радиусом 60 px (docs/16 §4.6).
+        const range = this.currentAttack?.id === 'glass' ? 60 : ATTACK_RANGE + 8;
+        this.activeHit = dist <= range;
         this.phaseState = 'active';
         this.timer = this.currentAttack?.recovery ?? 40;
       }
@@ -248,6 +250,11 @@ export class Boss extends Actor {
     return this.phaseState === 'active' && this.currentAttack && this.activeHit
       ? this.currentAttack.damage
       : 0;
+  }
+
+  /** Активная фаза разбития витрины — осколки бьют зоной (docs/16 §4.6). */
+  get glassAOE(): boolean {
+    return this.phaseState === 'active' && this.currentAttack?.id === 'glass';
   }
 
   shouldSummon(): boolean {

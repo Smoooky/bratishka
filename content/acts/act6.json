@@ -22,6 +22,7 @@
   ],
   "zones": [
     { "id": "ELEVATOR_DOORS", "x": 350, "w": 220 },
-    { "id": "ENDINGS", "x": 2750, "w": 200 }
+    { "id": "ENDINGS", "x": 2750, "w": 200 },
+    { "id": "SECRET_TERRACE", "x": 1650, "w": 140 }
   ]
 }

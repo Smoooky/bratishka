@@ -47,6 +47,7 @@
     { "id": "FIRST_WAVE", "x": 450, "w": 220 },
     { "id": "ROUTE_SWITCH_1", "x": 1300, "w": 150 },
     { "id": "ROUTE_SWITCH_2", "x": 2400, "w": 150 },
-    { "id": "ROUTE_SWITCH_3", "x": 3300, "w": 150 }
+    { "id": "ROUTE_SWITCH_3", "x": 3300, "w": 150 },
+    { "id": "SECRET_COURT", "x": 4550, "w": 140 }
   ]
 }

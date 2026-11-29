@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultSaveState } from '../../src/contracts/save-state';
 import {
   renderActSelect,
+  renderAchievements,
+  renderArrest,
+  renderBump,
   renderChoices,
   renderDeath,
   renderDialogBox,
@@ -57,6 +60,13 @@ describe('UI-рендер (smoke): только fillRect/fillText, без DOM', 
     renderHint(ctx, 'Двигайся: ← →');
     renderGallery(ctx, [{ id: 'mem_box', title: 'Первая смена', seen: false }], 0);
     renderPhone(ctx, { title: 'КУРЬЕР', lines: ['Заказ #1', 'Адрес: Южное Бутово'] });
+    renderArrest(ctx, 'ЗАДЕРЖАНИЕ', [
+      { id: 'bribe', label: 'Взятка — 5000 ₽', available: false },
+      { id: 'surrender', label: 'Сдаться', available: true },
+      { id: 'resist', label: 'Сопротивляться', available: true },
+    ], 1);
+    renderBump(ctx, 1);
+    renderAchievements(ctx, ['first_delivery'], 0);
 
     expect(true).toBe(true);
   });

@@ -20,6 +20,9 @@ import { DialogSystem } from './systems/DialogSystem';
 import { QuestSystem } from './systems/QuestSystem';
 import { TimerSystem } from './systems/TimerSystem';
 import { KarmaSystem, dynamicSpawn, isRageUnlocked, resolveEnding } from './systems/KarmaSystem';
+import { arrestOptions, resolveArrest, type ArrestChoice } from './systems/Arrest';
+import { evaluateAchievements, ACHIEVEMENTS as ACHIEVEMENTS_CACHE } from './systems/Achievements';
+import { resolveBump, type BumpChoice } from './entities/interactions';
 import { MemorySystem } from './systems/MemorySystem';
 import { firstUsableItem, ITEM_EFFECTS } from './systems/Items';
 import { CutscenePlayer } from './systems/Cutscene';
@@ -37,8 +40,15 @@ import {
   renderEnding,
   renderPause,
   renderSettings,
+  renderActSelect,
+  renderGallery,
+  renderPhone,
+  renderArrest,
+  renderBump,
+  renderAchievements,
   typewriter,
   drawText,
+  formatMoney,
   type SettingsState,
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
@@ -54,7 +64,33 @@ import act5Raw from '../content/acts/act5.json';
 import act6Raw from '../content/acts/act6.json';
 import objectsRaw from '../content/objects.json';
 
-type Mode = 'title' | 'play' | 'pause' | 'dialog' | 'cutscene' | 'death' | 'gameover' | 'ending';
+type Mode =
+  | 'title'
+  | 'play'
+  | 'pause'
+  | 'dialog'
+  | 'cutscene'
+  | 'death'
+  | 'gameover'
+  | 'ending'
+  | 'arrest'
+  | 'bump'
+  | 'actselect'
+  | 'achievements'
+  | 'gallery'
+  | 'phone';
+
+/** Пункты главного меню. */
+const TITLE_ITEMS = ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'ВЫБОР АКТА', 'ДОСТИЖЕНИЯ', 'ВОСПОМИНАНИЯ', 'НАСТРОЙКИ'];
+/** Флаги завершения предыдущего акта — для разблокировки «Выбора акта». */
+const ACT_CLEAR_FLAGS: Record<number, string> = {
+  1: 'act0_done',
+  2: 'act1_collector_beaten',
+  3: 'act2_done',
+  4: 'act3_done',
+  5: 'act4_done',
+  6: 'act5_done',
+};
 
 /** Скорость печати реплик, символов/сек (typewriter). */
 const DIALOG_CPS = 50;
@@ -140,6 +176,21 @@ class Game {
   private hurtTimer = 0;
   /** Заблокированная камера на время волны (docs/16 §5.2). */
   private cameraLockX: number | null = null;
+  /** Режим, из которого открыт подэкран (возврат по ESC). */
+  private returnMode: Mode = 'title';
+  /** Выбор в подэкранах (галерея/достижения/выбор акта). */
+  private subSelected = 0;
+  /** Задержание/столкновение. */
+  private arrestSelected = 0;
+  private bumpSelected = 0;
+  private arrestCooldown = 0;
+  private bumpCooldown = 0;
+  /** Достижения, открытые в этой сессии; новые показываются тостом. */
+  private unlockedAchievements: string[] = [];
+  private achievementToast = '';
+  private achievementToastTimer = 0;
+  /** Воспоминание, чья кат-сцена сейчас идёт (для бонуса при просмотре). */
+  private currentMemoryId: string | null = null;
   /** Секретные зоны с уже выданной наградой (docs/16 §5.5). */
   private rewardedZones = new Set<string>();
   /** Поднимаемые метательные предметы на земле (docs/16 §6.3). */
@@ -180,6 +231,7 @@ class Game {
     for (let i = 0; i < 70; i++) {
       this.snow.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, vy: 8 + Math.random() * 18, wind: 2 + Math.random() * 6 });
     }
+    this.unlockedAchievements = evaluateAchievements(this.save);
     this.bindInput();
   }
 
@@ -311,14 +363,44 @@ class Game {
     }
     this.timer.start(this.save.timeMinutes);
     this.saves.save(this.save);
+    this.syncAchievements();
     const mem = this.memory.tryTrigger(this.save, n, { type: 'auto' });
     if (mem) this.openMemory(mem.id);
+  }
+
+  /** Открыть подэкран из меню/паузы (ESC возвращает обратно). */
+  private openSub(mode: Mode): void {
+    this.returnMode = this.mode;
+    this.mode = mode;
+    this.subSelected = 0;
+    this.audio.playSfx('ui');
+  }
+
+  /** Доступность акта в «Выборе акта». */
+  private isActUnlocked(n: number): boolean {
+    if (n === 0 || this.save.completed || this.save.currentAct >= n) return true;
+    const flag = ACT_CLEAR_FLAGS[n];
+    return flag ? this.save.flags[flag] === true : false;
+  }
+
+  /** Проверить новые достижения и показать тост. */
+  private syncAchievements(): void {
+    const now = evaluateAchievements(this.save);
+    const fresh = now.find((id) => !this.unlockedAchievements.includes(id));
+    if (fresh) {
+      const a = ACHIEVEMENTS_CACHE.find((x) => x.id === fresh);
+      this.achievementToast = a ? `ДОСТИЖЕНИЕ: ${a.title}` : 'ДОСТИЖЕНИЕ';
+      this.achievementToastTimer = 3;
+      this.audio.playSfx('cash');
+    }
+    this.unlockedAchievements = now;
   }
 
   private openMemory(id: string): void {
     const scene = this.memory.get(id);
     if (!scene) return;
     this.cutscene = new CutscenePlayer(scene.lines);
+    this.currentMemoryId = id;
     this.mode = 'cutscene';
   }
 
@@ -368,6 +450,7 @@ class Game {
     const res = this.dialogs.choose(this.save, this.dialog.nodeId, choice.id);
     this.save = res.save;
     this.dialog = null;
+    this.syncAchievements();
     if (res.next) this.openDialog(res.next);
     else this.mode = 'play';
   }
@@ -379,6 +462,7 @@ class Game {
     this.save = this.dialogs.complete(this.save, this.dialog.nodeId);
     this.dialog = null;
     this.mode = 'play';
+    this.syncAchievements();
     this.runOnEnd(onEnd);
   }
 
@@ -439,17 +523,23 @@ class Game {
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 30);
     if (this.rageFlash > 0) this.rageFlash = Math.max(0, this.rageFlash - dt);
     if (this.tutorialTimer > 0) this.tutorialTimer = Math.max(0, this.tutorialTimer - dt);
+    if (this.arrestCooldown > 0) this.arrestCooldown = Math.max(0, this.arrestCooldown - dt);
+    if (this.bumpCooldown > 0) this.bumpCooldown = Math.max(0, this.bumpCooldown - dt);
+    if (this.achievementToastTimer > 0) this.achievementToastTimer = Math.max(0, this.achievementToastTimer - dt);
 
     if (this.mode === 'title') {
       if (this.titleScreen === 'main') {
         if (this.input.wasPressed('UP')) this.titleSelected = Math.max(0, this.titleSelected - 1);
-        if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(2, this.titleSelected + 1);
+        if (this.input.wasPressed('DOWN')) this.titleSelected = Math.min(TITLE_ITEMS.length - 1, this.titleSelected + 1);
         if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('ATTACK')) {
           this.audio.unlock();
           this.music.unlock();
           this.audio.playSfx('ui');
           if (this.titleSelected === 0) this.newGame();
           else if (this.titleSelected === 1) this.continueGame();
+          else if (this.titleSelected === 2) this.openSub('actselect');
+          else if (this.titleSelected === 3) this.openSub('achievements');
+          else if (this.titleSelected === 4) this.openSub('gallery');
           else {
             this.titleScreen = 'settings';
             this.settingsSelected = 0;
@@ -484,11 +574,13 @@ class Game {
       }
     } else if (this.mode === 'pause') {
       if (this.input.wasPressed('UP')) this.pauseSelected = Math.max(0, this.pauseSelected - 1);
-      if (this.input.wasPressed('DOWN')) this.pauseSelected = Math.min(1, this.pauseSelected + 1);
+      if (this.input.wasPressed('DOWN')) this.pauseSelected = Math.min(3, this.pauseSelected + 1);
       if (this.input.wasPressed('PAUSE') || this.input.wasPressed('CANCEL')) {
         this.mode = 'play';
       } else if (this.input.wasPressed('CONFIRM')) {
         if (this.pauseSelected === 0) this.mode = 'play';
+        else if (this.pauseSelected === 1) this.openSub('gallery');
+        else if (this.pauseSelected === 2) this.openSub('phone');
         else {
           this.mode = 'title';
           this.titleScreen = 'main';
@@ -500,6 +592,11 @@ class Game {
     } else if (this.mode === 'cutscene') {
       if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('INTERACT')) {
         if (this.cutscene && this.cutscene.advance() === null) {
+          if (this.currentMemoryId) {
+            this.save = this.memory.view(this.save, this.currentMemoryId); // бонус один раз (docs/08)
+            this.currentMemoryId = null;
+            this.syncAchievements();
+          }
           this.cutscene = null;
           this.mode = 'play';
         }
@@ -521,6 +618,75 @@ class Game {
       if (this.input.wasPressed('CONFIRM')) {
         this.mode = 'title';
         this.titleSelected = 0;
+      }
+    } else if (this.mode === 'actselect') {
+      if (this.input.wasPressed('UP')) this.subSelected = Math.max(0, this.subSelected - 1);
+      if (this.input.wasPressed('DOWN')) this.subSelected = Math.min(6, this.subSelected + 1);
+      if (this.input.wasPressed('CONFIRM') && this.isActUnlocked(this.subSelected)) {
+        const n = this.subSelected;
+        this.save = { ...this.save, currentAct: n, timeMinutes: n === 0 ? 1345 : this.save.timeMinutes };
+        this.loadAct(n);
+        this.mode = 'play';
+        this.audio.playSfx('ui');
+      } else if (this.input.wasPressed('CANCEL')) {
+        this.mode = 'title';
+        this.titleSelected = 2;
+      }
+    } else if (this.mode === 'achievements') {
+      if (this.input.wasPressed('UP')) this.subSelected = Math.max(0, this.subSelected - 1);
+      if (this.input.wasPressed('DOWN')) this.subSelected = Math.min(ACHIEVEMENTS_CACHE.length - 1, this.subSelected + 1);
+      if (this.input.wasPressed('CANCEL') || this.input.wasPressed('CONFIRM')) this.mode = this.returnMode;
+    } else if (this.mode === 'gallery') {
+      const n = this.memory.all().length;
+      if (this.input.wasPressed('UP')) this.subSelected = Math.max(0, this.subSelected - 1);
+      if (this.input.wasPressed('DOWN')) this.subSelected = Math.min(n - 1, this.subSelected + 1);
+      if (this.input.wasPressed('CANCEL') || this.input.wasPressed('CONFIRM')) this.mode = this.returnMode;
+    } else if (this.mode === 'phone') {
+      if (this.input.wasPressed('CANCEL') || this.input.wasPressed('CONFIRM')) this.mode = this.returnMode;
+    } else if (this.mode === 'arrest') {
+      const opts = arrestOptions(this.save);
+      if (this.input.wasPressed('UP') || this.input.wasPressed('DOWN')) {
+        const dir = this.input.wasPressed('DOWN') ? 1 : -1;
+        for (let k = 1; k <= opts.length; k++) {
+          const next = (this.arrestSelected + dir * k + opts.length) % opts.length;
+          if (opts[next].available) {
+            this.arrestSelected = next;
+            break;
+          }
+        }
+      }
+      if (this.input.wasPressed('CONFIRM') && opts[this.arrestSelected]?.available) {
+        const res = resolveArrest(this.save, opts[this.arrestSelected].id as ArrestChoice);
+        this.save = res.save;
+        this.audio.playSfx(res.sfx);
+        this.arrestCooldown = 12;
+        for (let i = 0; i < res.spawnPolice; i++) {
+          this.enemies.push(new Enemy(`arrest_${i}`, 'PPS', this.courier.state.x + 80 + i * 24, this.courier.state.y));
+        }
+        this.mode = 'play';
+      } else if (this.input.wasPressed('CANCEL')) {
+        this.arrestCooldown = 12;
+        this.mode = 'play';
+      }
+    } else if (this.mode === 'bump') {
+      if (this.input.wasPressed('UP')) this.bumpSelected = 0;
+      if (this.input.wasPressed('DOWN')) this.bumpSelected = 1;
+      if (this.input.wasPressed('CONFIRM') || this.input.wasPressed('CANCEL')) {
+        const choice: BumpChoice = this.bumpSelected === 0 ? 'apologize' : 'fight';
+        const out = resolveBump(choice);
+        this.save = {
+          ...this.save,
+          karma: Math.max(-100, Math.min(100, this.save.karma + out.karma)),
+          policeHeat: Math.min(3, this.save.policeHeat + out.heat),
+          money: this.save.money + out.money,
+        };
+        if (out.knockdown) {
+          const near = this.civilians.find((c) => c.alive && Math.abs(c.state.x - this.courier.state.x) < 20);
+          near?.knock();
+          this.shake = Math.max(this.shake, 4);
+        }
+        this.bumpCooldown = 10;
+        this.mode = 'play';
       }
     }
 
@@ -785,7 +951,14 @@ class Game {
     if (this.boss) {
       this.boss.updateAI(dt, this.courier.state.x, this.courier.state.y, true);
       const dmg = this.boss.attackDamage();
-      if (dmg > 0) this.damagePlayer(dmg);
+      if (dmg > 0) {
+        // осколки витрины: зона + стеклянный звук (docs/16 §4.6)
+        if (this.boss.glassAOE) {
+          this.spawnHit(this.boss.state.x + this.boss.state.facing * 20, this.boss.state.y - 14, '#9fd8e8', 10);
+          this.audio.playSfx('glass_break');
+        }
+        this.damagePlayer(dmg);
+      }
     }
     this.combat.tick();
 
@@ -834,6 +1007,46 @@ class Game {
       }
       c.updateAI(dt, combatNear || this.save.policeHeat >= 2);
       c.bounce(0, act.length - 16);
+    }
+
+    // задержание: ППС догнал при розыске ≥1 (общая механика для всех актов)
+    if (
+      this.save.policeHeat >= 1 &&
+      this.arrestCooldown <= 0 &&
+      this.attackLock <= 0 &&
+      !this.pendingMove &&
+      this.mode === 'play'
+    ) {
+      const cop = this.enemies.find(
+        (e) =>
+          e.type === 'PPS' && e.alive &&
+          Math.abs(e.state.x - this.courier.state.x) < 32 &&
+          Math.abs(e.state.y - this.courier.state.y) < 12,
+      );
+      if (cop) {
+        this.mode = 'arrest';
+        const first = arrestOptions(this.save).findIndex((o) => o.available);
+        this.arrestSelected = first < 0 ? 1 : first;
+        this.audio.playSfx('siren');
+      }
+    }
+
+    // задел прохожего на бегу/транспорте — развилка «извиниться/сражаться»
+    if (
+      this.mode === 'play' &&
+      this.bumpCooldown <= 0 &&
+      (this.courier.isSprinting() || !!this.save.vehicle) &&
+      Math.abs(this.courier.state.vx) > 10
+    ) {
+      const civ = this.civilians.find(
+        (c) =>
+          c.alive && Math.abs(c.state.x - this.courier.state.x) < 14 &&
+          Math.abs(c.state.y - this.courier.state.y) < 12,
+      );
+      if (civ) {
+        this.mode = 'bump';
+        this.bumpSelected = 0;
+      }
     }
 
     if (!this.drunkAfterOpened && this.enemies.some((e) => e.type === 'DRUNK' && !e.alive)) {
@@ -1180,7 +1393,7 @@ class Game {
         ctx.fillStyle = 'rgba(6, 8, 15, 0.45)';
         ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       }
-      renderTitle(ctx, ['НОВАЯ ИГРА', 'ПРОДОЛЖИТЬ', 'НАСТРОЙКИ'], this.titleSelected, !!this.menuBg, this.time);
+      renderTitle(ctx, TITLE_ITEMS, this.titleSelected, !!this.menuBg, this.time);
       renderHint(ctx, 'выбор · ENTER — старт', true);
       this.renderSnow(ctx);
       return;
@@ -1205,7 +1418,7 @@ class Game {
     renderHUD(ctx, this.save);
 
     if (this.mode === 'pause') {
-      renderPause(ctx, ['ПРОДОЛЖИТЬ', 'В МЕНЮ'], this.pauseSelected);
+      renderPause(ctx, ['ПРОДОЛЖИТЬ', 'ВОСПОМИНАНИЯ', 'ТЕЛЕФОН', 'В МЕНЮ'], this.pauseSelected);
     }
 
     if (this.mode === 'play') {
@@ -1252,6 +1465,49 @@ class Game {
     if (this.mode === 'ending') {
       renderEnding(ctx, this.save.ending ?? 'neutral');
       renderHint(ctx, 'ENTER — в меню', true);
+    }
+    if (this.mode === 'actselect') {
+      renderActSelect(
+        ctx,
+        ACTS.map((a) => ({ act: a.actId, title: a.title, unlocked: this.isActUnlocked(a.actId) })),
+        this.subSelected,
+      );
+      renderHint(ctx, 'ENTER — выбрать · ESC — назад', true);
+    }
+    if (this.mode === 'achievements') {
+      renderAchievements(ctx, this.unlockedAchievements, this.subSelected);
+    }
+    if (this.mode === 'gallery') {
+      renderGallery(
+        ctx,
+        this.memory.all().map((m) => ({ id: m.id, title: m.title, seen: this.save.memories.includes(m.id) })),
+        this.subSelected,
+      );
+      renderHint(ctx, 'ESC — назад', true);
+    }
+    if (this.mode === 'phone') {
+      renderPhone(ctx, {
+        title: 'КУРЬЕР · СМЕНА',
+        lines: [
+          `Акт ${this.save.currentAct}: ${ACTS[this.save.currentAct].title}`,
+          `Деньги: ${formatMoney(this.save.money)} ₽`,
+          `Карма: ${this.save.karma} · Розыск: ${this.save.policeHeat}/3`,
+          `Воспоминаний: ${this.save.memories.length}/7`,
+          `Достижений: ${this.unlockedAchievements.length}/${ACHIEVEMENTS_CACHE.length}`,
+        ],
+      });
+      renderHint(ctx, 'ESC — назад', true);
+    }
+    if (this.mode === 'arrest') {
+      renderArrest(ctx, 'ЗАДЕРЖАНИЕ', arrestOptions(this.save), this.arrestSelected);
+    }
+    if (this.mode === 'bump') {
+      renderBump(ctx, this.bumpSelected);
+    }
+    if (this.achievementToastTimer > 0) {
+      ctx.globalAlpha = Math.min(1, this.achievementToastTimer);
+      drawText(ctx, this.achievementToast, VIEW_W / 2, 24, 'center', '#ffd166');
+      ctx.globalAlpha = 1;
     }
 
     // отсечка акта — титульная карточка

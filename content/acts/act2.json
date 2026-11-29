@@ -44,6 +44,7 @@
   "zones": [
     { "id": "ESCALATOR", "x": 450, "w": 240 },
     { "id": "WAGON", "x": 1900, "w": 320 },
-    { "id": "PLATFORM_EXIT", "x": 4150, "w": 280 }
+    { "id": "PLATFORM_EXIT", "x": 4150, "w": 280 },
+    { "id": "SECRET_SERVICE", "x": 2900, "w": 140 }
   ]
 }
