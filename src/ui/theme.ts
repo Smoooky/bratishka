@@ -4,6 +4,7 @@
  */
 
 export { VIEW_W, VIEW_H } from '../core/Camera';
+import { drawPixText } from './pixelfont';
 
 export const COLORS = {
   bg: '#06080f',
@@ -21,14 +22,11 @@ export const COLORS = {
   hunger: '#e59838',
 } as const;
 
-/** Моноширинный 8px, Pixelify Sans — пиксельный, с кириллицей (docs/04 §6.10). */
-export const FONT = '8px "Pixelify Sans", monospace';
+/** Ширина глифа растрового шрифта (5px + 1px зазор). */
+export const CHAR_W = 6;
+export const LINE_H = 8;
 
-/** Приблизительная ширина глифа 8px моноширинного — для переноса строк. */
-export const CHAR_W = 5;
-export const LINE_H = 9;
-
-/** Текст с выравниванием (fillText). */
+/** Текст с выравниванием — растровый шрифт (чёткий, моноширинный). */
 export function drawText(
   ctx: CanvasRenderingContext2D,
   str: string,
@@ -37,11 +35,8 @@ export function drawText(
   align: CanvasTextAlign,
   color: string,
 ): void {
-  ctx.fillStyle = color;
-  ctx.font = FONT;
-  ctx.textAlign = align;
-  ctx.textBaseline = 'top';
-  ctx.fillText(str, x, y);
+  const a: 'left' | 'center' | 'right' = align === 'right' || align === 'end' ? 'right' : align === 'center' ? 'center' : 'left';
+  drawPixText(ctx, str, x, y, a, color);
 }
 
 /** Прямоугольная рамка (панель + бордюр) через fillRect. */

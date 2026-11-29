@@ -50,6 +50,7 @@ import {
   renderAchievements,
   typewriter,
   drawText,
+  drawPixText,
   formatMoney,
   COLORS,
   type SettingsState,
@@ -1786,14 +1787,8 @@ class Game {
       ctx.globalAlpha = Math.min(1, this.actCardTimer / 0.5);
       ctx.fillStyle = '#06080f';
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      ctx.fillStyle = '#ff7b00';
-      ctx.font = '10px "Pixelify Sans", monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(ACTS[this.save.currentAct].title, VIEW_W / 2, VIEW_H / 2 - 6);
-      ctx.fillStyle = '#dfe6e9';
-      ctx.font = '8px "Pixelify Sans", monospace';
-      ctx.fillText('Москва · новогодняя ночь', VIEW_W / 2, VIEW_H / 2 + 8);
-      ctx.textAlign = 'left';
+      drawText(ctx, ACTS[this.save.currentAct].title, VIEW_W / 2, VIEW_H / 2 - 8, 'center', '#ff7b00');
+      drawText(ctx, 'МОСКВА · НОВОГОДНЯЯ НОЧЬ', VIEW_W / 2, VIEW_H / 2 + 6, 'center', '#dfe6e9');
       ctx.globalAlpha = 1;
     }
 
@@ -2039,15 +2034,11 @@ class Game {
 
     // всплывающие «+N ₽»
     if (this.moneyPopups.length > 0) {
-      ctx.font = '8px "Pixelify Sans", monospace';
-      ctx.textAlign = 'center';
       for (const m of this.moneyPopups) {
         ctx.globalAlpha = Math.min(1, m.life);
-        ctx.fillStyle = m.color;
-        ctx.fillText(m.text, m.x, m.y);
+        drawPixText(ctx, m.text, m.x, m.y, 'center', m.color);
       }
       ctx.globalAlpha = 1;
-      ctx.textAlign = 'left';
     }
 
     ctx.restore(); // мир

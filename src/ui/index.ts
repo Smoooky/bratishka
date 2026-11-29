@@ -1,4 +1,5 @@
 export * from './theme';
+export { drawPixText, pixTextWidth, PIX_CHAR_W, PIX_CHAR_H } from './pixelfont';
 export { render as renderHUD, minutesToClock, starCount, formatMoney } from './HUD';
 export {
   render as renderDialogBox,

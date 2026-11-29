@@ -9,6 +9,7 @@ import { drawEnemySprite } from './sprites/enemies';
 import { drawBossSprite } from './sprites/bosses';
 import { drawCivilianSprite } from './sprites/civilians';
 import { actPalette, isStreetAct, ROAD_Y, type ActPalette } from './palette';
+import { drawPixText } from '../ui/pixelfont';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
 
 export const C = {
@@ -148,15 +149,9 @@ function band(
   for (let i = first; i < first + count; i++) draw(i, i * spacing - off);
 }
 
-/** Текстовая вывеска (пиксельный моноширинный шрифт). */
+/** Текстовая вывеска (растровый шрифт, масштаб 1..2). */
 function sign(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, size = 6): void {
-  ctx.save();
-  ctx.font = `${size}px "Pixelify Sans", monospace`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = color;
-  ctx.fillText(text, Math.floor(x), Math.floor(y));
-  ctx.restore();
+  drawPixText(ctx, text, x, y, 'left', color, size >= 8 ? 2 : 1);
 }
 
 /** Наряженная ёлка (тёмная хвоя + тёплые/неоновые огни). */
