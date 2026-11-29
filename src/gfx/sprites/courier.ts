@@ -4,7 +4,7 @@ import { drawRig, type PoseName, type Rig } from './rig';
 /** Палитра курьера: тёмная куртка, оранжевый короб — фирменный силуэт. */
 export const COURIER_RIG: Rig = {
   palette: {
-    face: '#3a2a20',
+    face: '#c8a06a',
     headwear: '#0e1526',
     torso: '#1b2740',
     trim: '#dfe6e9',
@@ -20,7 +20,7 @@ export const COURIER_RIG: Rig = {
 /** Тимур (союзник в Акте VI) — светлая куртка без короба. */
 export const TIMUR_RIG: Rig = {
   palette: {
-    face: '#3a2a20',
+    face: '#c8a06a',
     headwear: '#4a3a5a',
     torso: '#4a5a7a',
     trim: '#ffd166',
