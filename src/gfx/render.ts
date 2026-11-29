@@ -1059,21 +1059,41 @@ export function drawInteractable(
     rect(ctx, sx - 5, y - 26, 10, 8, '#8a2a2a');
     sign(ctx, sx - 3, y - 25, 'М', '#dfe6e9', 7);
     rect(ctx, sx - 5, y - 27, 10, 1, C.snowGround);
+  } else if (/GATE/.test(id)) {
+    // служебные ворота (металлические створки)
+    rect(ctx, sx - 12, y - 18, 24, 18, '#2a3444');
+    rect(ctx, sx - 11, y - 16, 10, 16, '#3a4a5a');
+    rect(ctx, sx, y - 16, 10, 16, '#3a4a5a');
+    rect(ctx, sx - 1, y - 16, 1, 16, '#0a0e18'); // шов
+    rect(ctx, sx - 12, y - 20, 24, 2, '#4a5a6a'); // верхняя балка
+    rect(ctx, sx - 12, y - 21, 24, 1, C.snowGround);
+  } else if (/RAILING/.test(id)) {
+    // ограждение террасы крыши
+    rect(ctx, sx - 18, y - 5, 36, 2, '#3a4558');
+    rect(ctx, sx - 18, y - 3, 36, 1, '#2a3444');
+    for (let gx = sx - 16; gx < sx + 18; gx += 4) rect(ctx, gx, y - 7, 1, 4, '#3a4558');
+  } else if (/STASH/.test(id)) {
+    // ящик-схрон во дворе
+    rect(ctx, sx - 8, y - 10, 16, 10, '#5a3f20');
+    rect(ctx, sx - 8, y - 10, 16, 1, '#8a6a40');
+    rect(ctx, sx - 1, y - 10, 2, 10, '#3a2a18');
+    rect(ctx, sx - 8, y - 11, 16, 1, C.snowGround);
   } else {
-    // дверной проём с навесом и венком — стоит у основания здания
-    rect(ctx, sx - 7, y - 22, 14, 3, '#3a2a20'); // навес
-    rect(ctx, sx - 7, y - 19, 14, 1, '#8a5a30');
-    rect(ctx, sx - 6, y - 19, 12, 19, '#0a0e18'); // проём
-    rect(ctx, sx - 5, y - 18, 10, 18, '#241a10'); // дверь
-    rect(ctx, sx - 3, y - 15, 6, 5, C.windowLit); // свет в окошке
-    rect(ctx, sx + 3, y - 9, 1, 1, C.lampGlow); // ручка
-    // венок
-    rect(ctx, sx - 1, y - 11, 2, 1, '#1e5a30');
-    rect(ctx, sx - 2, y - 10, 1, 1, '#1e5a30');
-    rect(ctx, sx + 1, y - 10, 1, 1, '#1e5a30');
-    rect(ctx, sx - 1, y - 10, 1, 1, '#c0392b');
-    // коврик снега у порога
-    rect(ctx, sx - 6, y, 12, 1, C.snowGround);
+    // низкое строение-вход на переднем плане: корпус + дверь + окно
+    const w = 32;
+    const h = 22;
+    rect(ctx, sx - w / 2, y - h, w, h, '#1b2340'); // корпус
+    rect(ctx, sx - w / 2, y - h, w, 2, '#8a6a40'); // карниз
+    rect(ctx, sx - w / 2, y - h, w, 1, C.snowGround); // снег на крыше
+    rect(ctx, sx - w / 2 + 3, y - 14, 7, 8, '#2a3350'); // окно
+    rect(ctx, sx - w / 2 + 4, y - 13, 3, 4, C.windowLit); // свет в окне
+    // дверь
+    rect(ctx, sx - 6, y - 18, 12, 18, '#0a0e18'); // проём
+    rect(ctx, sx - 5, y - 17, 10, 17, '#241a10'); // дверь
+    rect(ctx, sx - 3, y - 13, 4, 4, C.windowLit); // окошко
+    rect(ctx, sx + 3, y - 8, 1, 1, C.lampGlow); // ручка
+    rect(ctx, sx - 7, y - 20, 14, 2, '#3a2a20'); // козырёк
+    rect(ctx, sx - w / 2, y, w, 1, C.snowGround); // снег у порога
   }
   if (active) marker(ctx, sx, y, time);
 }
