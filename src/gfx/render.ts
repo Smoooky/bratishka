@@ -664,9 +664,17 @@ function drawLandmarks(
 
 // ---- Стена улицы (1× слой): дома между лэндмарками, всё из seed ----
 
+/** Тёмная кромка строения (слева/справа/снизу) — отделяет передний план от фона. */
+function edge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
+  rect(ctx, x, y, 1, h, color);
+  rect(ctx, x + w - 1, y, 1, h, color);
+  rect(ctx, x, y + h - 1, w, 1, color);
+}
+
 /** Ларёк: корпус с витриной-прилавком и вывеской. */
 function kiosk(ctx: CanvasRenderingContext2D, sx: number, w: number, pal: ActPalette): void {
   rect(ctx, sx, HORIZON - 18, w, 18, pal.near[1]); // корпус
+  edge(ctx, sx, HORIZON - 18, w, 18, pal.groundBottom); // кромка
   rect(ctx, sx - 1, HORIZON - 21, w + 2, 3, '#3a2a20'); // крыша-навес
   rect(ctx, sx - 1, HORIZON - 21, w + 2, 1, C.snowGround); // снег
   rect(ctx, sx + 4, HORIZON - 11, w - 8, 7, pal.windowLit); // витрина
@@ -678,6 +686,7 @@ function kiosk(ctx: CanvasRenderingContext2D, sx: number, w: number, pal: ActPal
 /** Магазин: низкий фасад с витриной, дверью и вывеской. */
 function shopFront(ctx: CanvasRenderingContext2D, sx: number, w: number, pal: ActPalette): void {
   rect(ctx, sx, HORIZON - 24, w, 24, pal.near[0]); // корпус
+  edge(ctx, sx, HORIZON - 24, w, 24, pal.groundBottom); // кромка
   rect(ctx, sx, HORIZON - 24, w, 2, '#8a5a30'); // карниз
   rect(ctx, sx, HORIZON - 24, w, 1, C.snowGround); // снег
   rect(ctx, sx + 3, HORIZON - 14, w - 14, 10, pal.windowLit); // витрина
@@ -708,6 +717,7 @@ function busStop(ctx: CanvasRenderingContext2D, sx: number, w: number): void {
 function smallBuilding(ctx: CanvasRenderingContext2D, sx: number, w: number, pal: ActPalette, seed: number): void {
   const h = 44;
   rect(ctx, sx, HORIZON - h, w, h, pal.near[2]); // корпус
+  edge(ctx, sx, HORIZON - h, w, h, pal.groundBottom); // кромка
   rect(ctx, sx, HORIZON - h, w, 2, '#8a6a40'); // карниз
   rect(ctx, sx, HORIZON - h, w, 1, C.snowGround); // снег
   // номер дома
