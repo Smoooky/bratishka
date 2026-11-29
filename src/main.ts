@@ -49,6 +49,7 @@ import {
   typewriter,
   drawText,
   formatMoney,
+  COLORS,
   type SettingsState,
 } from './ui';
 import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
@@ -1394,6 +1395,42 @@ class Game {
     ctx.fillStyle = '#0d1326';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
+    // подэкраны меню — рисуются без игрового мира (курьер может быть ещё не создан)
+    if (this.mode === 'actselect' || this.mode === 'achievements' || this.mode === 'gallery' || this.mode === 'phone') {
+      if (this.mode === 'actselect') {
+        renderActSelect(
+          ctx,
+          ACTS.map((a) => ({ act: a.actId, title: a.title, unlocked: this.isActUnlocked(a.actId) })),
+          this.subSelected,
+        );
+        renderHint(ctx, 'ENTER — выбрать · ESC — назад', true);
+      } else if (this.mode === 'achievements') {
+        renderAchievements(ctx, this.unlockedAchievements, this.subSelected);
+      } else if (this.mode === 'gallery') {
+        renderGallery(
+          ctx,
+          this.memory.all().map((m) => ({ id: m.id, title: m.title, seen: this.save.memories.includes(m.id) })),
+          this.subSelected,
+        );
+        renderHint(ctx, 'ESC — назад', true);
+      } else {
+        ctx.fillStyle = COLORS.bg;
+        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+        renderPhone(ctx, {
+          title: 'КУРЬЕР · СМЕНА',
+          lines: [
+            `Акт ${this.save.currentAct}: ${ACTS[this.save.currentAct].title}`,
+            `Деньги: ${formatMoney(this.save.money)} ₽`,
+            `Карма: ${this.save.karma} · Розыск: ${this.save.policeHeat}/3`,
+            `Воспоминаний: ${this.save.memories.length}/7`,
+            `Достижений: ${this.unlockedAchievements.length}/${ACHIEVEMENTS_CACHE.length}`,
+          ],
+        });
+        renderHint(ctx, 'ESC — назад', true);
+      }
+      return;
+    }
+
     if (this.mode === 'title') {
       if (this.titleScreen === 'settings') {
         renderSettings(ctx, this.settings, this.settingsSelected);
@@ -1482,38 +1519,6 @@ class Game {
     if (this.mode === 'ending') {
       renderEnding(ctx, this.save.ending ?? 'neutral');
       renderHint(ctx, 'ENTER — в меню', true);
-    }
-    if (this.mode === 'actselect') {
-      renderActSelect(
-        ctx,
-        ACTS.map((a) => ({ act: a.actId, title: a.title, unlocked: this.isActUnlocked(a.actId) })),
-        this.subSelected,
-      );
-      renderHint(ctx, 'ENTER — выбрать · ESC — назад', true);
-    }
-    if (this.mode === 'achievements') {
-      renderAchievements(ctx, this.unlockedAchievements, this.subSelected);
-    }
-    if (this.mode === 'gallery') {
-      renderGallery(
-        ctx,
-        this.memory.all().map((m) => ({ id: m.id, title: m.title, seen: this.save.memories.includes(m.id) })),
-        this.subSelected,
-      );
-      renderHint(ctx, 'ESC — назад', true);
-    }
-    if (this.mode === 'phone') {
-      renderPhone(ctx, {
-        title: 'КУРЬЕР · СМЕНА',
-        lines: [
-          `Акт ${this.save.currentAct}: ${ACTS[this.save.currentAct].title}`,
-          `Деньги: ${formatMoney(this.save.money)} ₽`,
-          `Карма: ${this.save.karma} · Розыск: ${this.save.policeHeat}/3`,
-          `Воспоминаний: ${this.save.memories.length}/7`,
-          `Достижений: ${this.unlockedAchievements.length}/${ACHIEVEMENTS_CACHE.length}`,
-        ],
-      });
-      renderHint(ctx, 'ESC — назад', true);
     }
     if (this.mode === 'arrest') {
       renderArrest(ctx, 'ЗАДЕРЖАНИЕ', arrestOptions(this.save), this.arrestSelected);

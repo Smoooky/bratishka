@@ -43,7 +43,7 @@ export function renderTitle(
   ctx.font = FONT;
   ctx.fillStyle = COLORS.dim;
   ctx.fillText('новогодняя ночь', 196, 58);
-  renderMenuList(ctx, items, selected, 100, time);
+  renderMenuList(ctx, items, selected, 84, time);
 }
 
 /** Пауза поверх игры (T4-06). */
