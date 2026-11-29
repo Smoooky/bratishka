@@ -104,6 +104,12 @@ const ACT_OBJECTIVE: Record<number, string> = {
   5: 'Дойди до моста у Москва-Сити',
   6: 'Поднимись на 85-й этаж — спаси брата',
 };
+/** Музыка по актам (файлы .ogg в public/assets/audio/music). Добавляются по мере готовности. */
+const ACT_MUSIC_FILE: Partial<Record<number, string>> = {
+  0: 'bgm_shift.ogg',
+  1: 'bgm_shift.ogg',
+  2: 'bgm_shift.ogg',
+};
 
 /** Скорость печати реплик, символов/сек (typewriter). */
 const DIALOG_CPS = 50;
@@ -393,6 +399,10 @@ class Game {
     this.timer.start(this.save.timeMinutes);
     this.saves.save(this.save);
     this.syncAchievements();
+    // музыка акта (зацикленно); если трека нет — тишина
+    this.audio.stopMusic();
+    const track = ACT_MUSIC_FILE[n];
+    if (track) this.audio.playMusic(`${import.meta.env.BASE_URL}assets/audio/music/${track}`);
     const mem = this.memory.tryTrigger(this.save, n, { type: 'auto' });
     if (mem) this.openMemory(mem.id);
   }
@@ -649,6 +659,7 @@ class Game {
           this.settingsSelected = 0;
           this.mode = 'title';
         } else {
+          this.audio.stopMusic();
           this.mode = 'title';
           this.titleScreen = 'main';
           this.titleSelected = 0;
