@@ -1,7 +1,14 @@
 /**
  * Пиксельный рендер-слой (без внешних ассетов).
  * Всё рисуется fillRect'ами в палитре ночного города, масштаб «пикселя» = 2px.
+ * Персонажи — из частей тела (src/gfx/sprites/*).
  */
+
+import { drawCourierSprite, drawAllySprite } from './sprites/courier';
+import { drawEnemySprite } from './sprites/enemies';
+import { drawBossSprite } from './sprites/bosses';
+import { drawCivilianSprite } from './sprites/civilians';
+import type { EnemyType, BossType } from '../entities/enemyDefs';
 
 export const C = {
   skyTop: '#060912',
@@ -37,74 +44,6 @@ export const C = {
   bossDefault: '#7a4a20',
 };
 
-const P = 2; // масштаб пикселя
-
-function px(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
-  ctx.fillStyle = color;
-  ctx.fillRect(Math.floor(x) * P, Math.floor(y) * P, Math.ceil(w) * P, Math.ceil(h) * P);
-}
-
-/** Рисуем персонажа в «пиксельной» сетке; origin = ступни по центру, y вверх отрицательный. */
-function body(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  torso: string,
-  legColor: string,
-  opts: {
-    hood?: string;
-    face?: string;
-    cap?: string;
-    helmet?: boolean;
-    coat?: boolean;
-    shield?: boolean;
-    bat?: boolean;
-    box?: boolean;
-    bob?: number;
-    step?: number;
-    /** Hit-flash: перекрыть все цвета силуэта (docs/16 §1.3). */
-    tint?: string;
-  } = {},
-): void {
-  const step = opts.step ?? 0;
-  const bob = opts.bob ?? 0;
-  const legSwing = Math.sin(step) * 1.5;
-  const tint = opts.tint;
-  const col = (c: string): string => tint ?? c;
-
-  // ноги
-  px(ctx, -3, -8 + legSwing * -1 + bob, 3, 8, col(legColor));
-  px(ctx, 1, -8 + legSwing + bob, 3, 8, col(legColor));
-
-  // короб на спине (слева при взгляде вправо)
-  if (opts.box) {
-    px(ctx, -w / 2 - 2, -h + 3 + bob, 4, 6, col(C.box));
-    px(ctx, -w / 2 - 2, -h + 4 + bob, 4, 1, col(C.strap));
-  }
-
-  // торс
-  px(ctx, -4, -h + 3 + bob, 8, h - 8, col(torso));
-  if (opts.coat) px(ctx, -5, -h + 3 + bob, 10, h - 8, col(torso));
-
-  // голова/капюшон/шлем/кепка
-  if (opts.helmet) {
-    px(ctx, -3, -h - 4 + bob, 7, 6, col(C.pps));
-    px(ctx, -2, -h - 3 + bob, 5, 1, col('#8894c4'));
-  } else if (opts.cap) {
-    px(ctx, -3, -h - 3 + bob, 7, 3, col(opts.cap));
-    px(ctx, -2, -h + 0 + bob, 5, 4, col(C.courierFace ?? '#3a2a20'));
-  } else {
-    px(ctx, -3, -h - 3 + bob, 6, 5, col(opts.hood ?? torso));
-    px(ctx, 1, -h - 1 + bob, 2, 2, col(opts.face ?? '#0a0c12'));
-  }
-
-  // щит (перед, справа)
-  if (opts.shield) px(ctx, 4, -h + 4 + bob, 2, h - 4, col('#3a4a80'));
-
-  // бита
-  if (opts.bat) px(ctx, 5, -h + 5 + bob, 6, 2, col('#7a5a30'));
-}
-
 export function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number): void {
   ctx.globalAlpha = 0.28;
   ctx.fillStyle = '#000000';
@@ -114,19 +53,11 @@ export function drawShadow(ctx: CanvasRenderingContext2D, x: number, y: number, 
   ctx.globalAlpha = 1;
 }
 
-/** Поза курьера для рендера (docs/16 §2.1). */
-export type CourierPose =
-  | 'idle'
-  | 'walk'
-  | 'jab'
-  | 'straight'
-  | 'lowkick'
-  | 'swing'
-  | 'jump'
-  | 'jumpkick'
-  | 'hurt'
-  | 'dodge'
-  | 'dead';
+/** Поза курьера — алиас спрайтовой PoseName (совместимость main.ts). */
+export type { PoseName as CourierPose } from './sprites/rig';
+
+// Персонажи собираются из отдельных частей тела (src/gfx/sprites/*):
+// голова/торс/руки/ноги + снаряжение, позы из таблицы rig.poseFrame.
 
 export function drawCourier(
   ctx: CanvasRenderingContext2D,
@@ -134,57 +65,11 @@ export function drawCourier(
   y: number,
   facing: number,
   step: number,
-  pose: CourierPose,
+  pose: import('./sprites/rig').PoseName,
   flicker: boolean,
   flash?: string,
 ): void {
-  if (flicker && Math.floor(step * 8) % 2 === 0) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(facing, 1);
-
-  // смерть — лежит на снегу
-  if (pose === 'dead') {
-    px(ctx, -8, -4, 16, 4, flash ?? C.courierBody);
-    px(ctx, 6, -6, 5, 4, flash ?? C.courierHood);
-    ctx.restore();
-    return;
-  }
-
-  if (pose === 'hurt') ctx.rotate(-0.12); // отшатнулся назад
-  if (pose === 'dodge') ctx.translate(-2, 2); // приземистый уклон
-
-  const bob = pose === 'idle' ? Math.sin(step * 0.4) * 0.4 : 0;
-  const walkStep = pose === 'walk' ? step : 0;
-  body(ctx, 12, 22, C.courierBody, '#0e1526', {
-    hood: C.courierHood,
-    face: C.courierFace,
-    box: true,
-    step: walkStep,
-    bob,
-    tint: flash,
-  });
-
-  // руки/ноги/короб по позе — чтобы удар читался, а не «idle»
-  const arm = flash ?? '#c8a06a';
-  if (pose === 'jab') {
-    px(ctx, 4, -14, 7, 2, arm);
-  } else if (pose === 'straight') {
-    px(ctx, 4, -14, 10, 2, arm);
-    px(ctx, 2, -9, 2, 4, flash ?? '#0e1526'); // шаг вперёд
-  } else if (pose === 'lowkick') {
-    px(ctx, 3, -6, 10, 2, flash ?? '#0e1526');
-  } else if (pose === 'swing') {
-    px(ctx, 2, -17, 11, 3, flash ?? C.box);
-    px(ctx, 1, -14, 2, 3, flash ?? C.courierBody);
-  } else if (pose === 'jumpkick') {
-    px(ctx, 2, -8, 10, 2, flash ?? '#0e1526');
-  } else if (pose === 'hurt') {
-    px(ctx, -7, -16, 4, 2, arm);
-  } else if (pose === 'jump') {
-    px(ctx, -2, -6, 6, 2, flash ?? '#0e1526'); // поджатые ноги
-  }
-  ctx.restore();
+  drawCourierSprite(ctx, x, y, facing, step, pose, flicker, flash);
 }
 
 export function drawEnemy(
@@ -198,43 +83,9 @@ export function drawEnemy(
   hitstun: boolean,
   telegraph = false,
   flash?: string,
+  attacking = false,
 ): void {
-  if (knockedDown) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(facing, 1);
-    px(ctx, -6, -4, 12, 4, flash ?? (type === 'PPS' ? C.pps : C.gopnik));
-    ctx.restore();
-    return;
-  }
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(facing, 1);
-  const bob = hitstun ? 0 : 0;
-  const tint = flash;
-  if (type === 'PPS') {
-    body(ctx, 12, 22, C.pps, '#1a2340', { helmet: true, shield: true, step, bob, tint });
-  } else if (type === 'DRUNK') {
-    const wob = Math.sin(step * 1.7) * 1.2;
-    ctx.translate(wob, 0);
-    body(ctx, 12, 22, C.drunk, '#241a2a', { step, bob, tint });
-    px(ctx, 4, -16, 3, 4, tint ?? '#8a7a4a'); // бутылка
-  } else if (type === 'PICKPOCKET') {
-    body(ctx, 10, 20, C.pickpocket, '#1a2230', { hood: '#16202e', face: '#05070d', step, bob, tint });
-  } else if (type === 'COLLECTOR') {
-    body(ctx, 12, 22, C.collector, '#241c16', { coat: true, step, bob, tint });
-  } else if (type === 'BRIGADIER') {
-    body(ctx, 14, 24, C.brigadier, '#2a2010', { bat: true, step, bob, tint });
-  } else {
-    // GOPNIK
-    body(ctx, 12, 22, C.gopnik, '#2a1717', { cap: '#3a2020', face: '#1a0e0e', step, bob, tint });
-  }
-  // телеграф: поднятый кулак/дубинка + красный маркер (docs/16 §3, §9)
-  if (telegraph) {
-    px(ctx, 4, -17, 4, 3, tint ?? '#3a2020');
-    px(ctx, -6, -27, 12, 2, '#ff4757');
-  }
-  ctx.restore();
+  drawEnemySprite(ctx, type as EnemyType, x, y, facing, step, { knockedDown, hitstun, telegraph, attacking, flash });
 }
 
 export function drawCivilian(
@@ -245,11 +96,11 @@ export function drawCivilian(
   step: number,
   variant: number,
 ): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(facing, 1);
-  body(ctx, 12, 20, variant % 2 === 0 ? C.civA : C.civB, '#2a3240', { cap: '#3a4558', step, bob: 0 });
-  ctx.restore();
+  drawCivilianSprite(ctx, x, y, facing, step, variant);
+}
+
+export function drawAlly(ctx: CanvasRenderingContext2D, x: number, y: number, facing: number, step: number): void {
+  drawAllySprite(ctx, x, y, facing, step);
 }
 
 export function drawBoss(
@@ -261,24 +112,11 @@ export function drawBoss(
   telegraph: boolean,
   flash?: string,
   phase = 1,
+  attacking = false,
 ): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(facing, 1);
-  const enraged = type === 'BOSS_BERGMAN' && phase === 2; // снял пиджак
-  const color = flash ?? (type === 'BOSS_BERGMAN' ? (enraged ? '#5a2a3a' : C.bossBergman) : type === 'BOSS_COLLECTOR' ? C.bossCollector : C.bossDefault);
-  const h = 28;
-  // корпус крупный
-  px(ctx, -6, -h + 4, 13, h - 6, color);
-  px(ctx, -5, -h + 0, 11, 6, flash ?? '#141018');
-  // голова
-  px(ctx, -4, -h - 4, 8, 6, flash ?? '#16121c');
-  // галстук у Бергмана (в фазе 2 сорван)
-  if (type === 'BOSS_BERGMAN' && !enraged && !flash) px(ctx, -1, -h + 4, 3, 6, '#c0392b');
-  if (enraged && !flash) px(ctx, -6, -h + 4, 2, 8, '#8a6a50'); // закатанный рукав
-  if (telegraph) px(ctx, -7, -h - 8, 15, 2, '#ff4757');
-  ctx.restore();
+  drawBossSprite(ctx, type as BossType, x, y, facing, { telegraph, attacking, flash, phase });
 }
+
 
 const HORIZON = 108; // линия горизонта: здания и улица стыкуются здесь
 
@@ -289,7 +127,7 @@ export interface BuildingSprite {
   hasChristmasTree?: boolean;
 }
 
-/** 1×-примитив фона (масштаб канваса 320×180, как в старом layer/drawBackground; персонажи — через px() с P=2). */
+/** 1×-примитив фона (масштаб канваса 320×180, как в старом layer/drawBackground; персонажи — в src/gfx/sprites/). */
 function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
   ctx.fillStyle = color;
   ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w), Math.ceil(h));

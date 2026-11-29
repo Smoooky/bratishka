@@ -41,7 +41,7 @@ import {
   drawText,
   type SettingsState,
 } from './ui';
-import { drawActBackground, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
+import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
 
 import dialogsRaw from '../content/dialogs.json';
 import memoriesRaw from '../content/memories.json';
@@ -1373,6 +1373,7 @@ class Game {
             e.aiState === 'hitstun',
             e.telegraphing,
             this.settings.flashes && e.hitFlash > 0 ? e.hitFlashColor : undefined,
+            e.attackPhase === 'active',
           );
         },
       });
@@ -1392,6 +1393,7 @@ class Game {
             boss.phaseState === 'telegraph',
             this.settings.flashes && boss.hitFlash > 0 ? boss.hitFlashColor : undefined,
             boss.phase,
+            boss.phaseState === 'active',
           );
         },
       });
@@ -1402,7 +1404,7 @@ class Game {
         y: timur.state.y,
         draw: () => {
           drawShadow(ctx, timur.state.x, timur.state.y, 12);
-          drawCivilian(ctx, timur.state.x, timur.state.y, timur.state.facing, this.time * 6, 2);
+          drawAlly(ctx, timur.state.x, timur.state.y, timur.state.facing, this.time * 6);
         },
       });
     }
