@@ -8,6 +8,7 @@ import { drawCourierSprite, drawAllySprite } from './sprites/courier';
 import { drawEnemySprite } from './sprites/enemies';
 import { drawBossSprite } from './sprites/bosses';
 import { drawCivilianSprite } from './sprites/civilians';
+import { actPalette, type ActPalette } from './palette';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
 
 export const C = {
@@ -146,26 +147,6 @@ function band(
   for (let i = first; i < first + count; i++) draw(i, i * spacing - off);
 }
 
-/** Сетка окон здания. */
-function windows(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  cols: number,
-  rows: number,
-  lit: boolean,
-): void {
-  const gapX = (w - cols * 4) / (cols + 1);
-  const gapY = (h - rows * 5) / (rows + 1);
-  for (let c = 0; c < cols; c++) {
-    for (let r = 0; r < rows; r++) {
-      rect(ctx, x + gapX + c * (4 + gapX), y + gapY + r * (5 + gapY), 4, 5, lit ? C.windowLit : C.windowDim);
-    }
-  }
-}
-
 /** Текстовая вывеска (пиксельный моноширинный шрифт). */
 function sign(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, size = 6): void {
   ctx.save();
@@ -177,19 +158,19 @@ function sign(ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
   ctx.restore();
 }
 
-/** Наряженная ёлка (тёмная хвоя + тёплые огни). */
-function tree(ctx: CanvasRenderingContext2D, x: number, baseY: number): void {
+/** Наряженная ёлка (тёмная хвоя + тёплые/неоновые огни). */
+function tree(ctx: CanvasRenderingContext2D, x: number, baseY: number, pal: ActPalette): void {
   rect(ctx, x - 1, baseY - 2, 2, 2, '#7a5a30');
   rect(ctx, x - 5, baseY - 7, 10, 3, '#16202e');
   rect(ctx, x - 4, baseY - 10, 8, 3, '#16202e');
   rect(ctx, x - 3, baseY - 13, 6, 3, '#16202e');
-  rect(ctx, x - 1, baseY - 9, 1, 1, C.lampGlow);
-  rect(ctx, x, baseY - 12, 1, 1, C.box);
+  rect(ctx, x - 1, baseY - 9, 1, 1, pal.warm);
+  rect(ctx, x, baseY - 12, 1, 1, pal.neon);
 }
 
-/** Полосатый козырёк павильона. */
-function awning(ctx: CanvasRenderingContext2D, x: number, y: number, w: number): void {
-  for (let i = 0; i < w; i += 4) rect(ctx, x + i, y, 4, 3, i % 8 === 0 ? C.box : C.boxEdge);
+/** Полосатый козырёк павильона (цвета вывески акта). */
+function awning(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, pal: ActPalette): void {
+  for (let i = 0; i < w; i += 4) rect(ctx, x + i, y, 4, 3, i % 8 === 0 ? pal.neon : pal.warm);
 }
 
 /**
@@ -203,58 +184,60 @@ function hash(n: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
-/** Оттенки фасадов (вариативность стены улицы). */
-const FACADES = ['#1b2340', '#1e2748', '#182036', '#212a4a'] as const;
-const FAR_SHADES = ['#0d1326', '#0f152b', '#0b1122'] as const;
-
 /** Панелька: силуэт + окна + опциональная гирлянда. */
-function panelHouse(ctx: CanvasRenderingContext2D, x: number, w: number, h: number, garland: boolean): void {
-  rect(ctx, x, HORIZON - h, w, h, C.midBuilding);
+function panelHouse(ctx: CanvasRenderingContext2D, x: number, w: number, h: number, garland: boolean, pal: ActPalette): void {
+  rect(ctx, x, HORIZON - h, w, h, pal.mid[0]);
   const cols = Math.max(2, Math.floor(w / 11));
   const rows = Math.max(3, Math.floor((h - 10) / 13));
-  windows(ctx, x + 3, HORIZON - h + 5, w - 6, h - 10, cols, rows, true);
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
+      const lx = x + 3 + c * ((w - 6) / cols);
+      const ly = HORIZON - h + 5 + r * 13;
+      rect(ctx, lx, ly, 4, 5, hash(x * 7 + r * 13 + c) < 0.4 ? pal.windowLit : pal.windowDim);
+    }
+  }
   if (garland) {
     for (let r = 0; r < rows; r++) {
-      rect(ctx, x + 2, HORIZON - h + 5 + r * 13, 1, 2, ((r + x) & 1) === 0 ? C.lampGlow : C.box);
+      rect(ctx, x + 2, HORIZON - h + 5 + r * 13, 1, 2, ((r + x) & 1) === 0 ? pal.warm : pal.neon);
     }
   }
 }
 
 /** Прорисовка одной достопримечательности по типу спрайта (ActConfig.buildings). */
-function landmark(ctx: CanvasRenderingContext2D, x: number, sprite: string, hasTree: boolean): void {
+function landmark(ctx: CanvasRenderingContext2D, x: number, sprite: string, hasTree: boolean, pal: ActPalette): void {
   switch (sprite) {
     case 'shop_chaikhana': {
-      rect(ctx, x, HORIZON - 24, 44, 24, C.nearBuilding);
-      awning(ctx, x, HORIZON - 18, 44);
-      rect(ctx, x + 4, HORIZON - 11, 14, 8, C.windowDim);
-      rect(ctx, x + 24, HORIZON - 11, 16, 8, C.windowLit);
-      sign(ctx, x + 5, HORIZON - 24, 'ЧАЙХАНА', C.box);
-      if (hasTree) tree(ctx, x + 50, HORIZON);
+      rect(ctx, x, HORIZON - 24, 44, 24, pal.near[0]);
+      awning(ctx, x, HORIZON - 18, 44, pal);
+      rect(ctx, x + 4, HORIZON - 11, 14, 8, pal.windowDim);
+      rect(ctx, x + 24, HORIZON - 11, 16, 8, pal.windowLit);
+      sign(ctx, x + 5, HORIZON - 24, 'ЧАЙХАНА', pal.neon);
+      if (hasTree) tree(ctx, x + 50, HORIZON, pal);
       break;
     }
     case 'shop_pawnshop': {
-      rect(ctx, x, HORIZON - 28, 44, 28, C.midBuilding);
-      sign(ctx, x + 4, HORIZON - 28, 'ЛОМБАРД', C.boxEdge);
+      rect(ctx, x, HORIZON - 28, 44, 28, pal.mid[0]);
+      sign(ctx, x + 4, HORIZON - 28, 'ЛОМБАРД', pal.neon);
       for (let wy = HORIZON - 19; wy < HORIZON - 5; wy += 7) {
-        rect(ctx, x + 4, wy, 36, 4, C.windowDim);
-        for (let wx = x + 6; wx < x + 38; wx += 5) rect(ctx, wx, wy, 1, 4, C.midBuilding);
+        rect(ctx, x + 4, wy, 36, 4, pal.windowDim);
+        for (let wx = x + 6; wx < x + 38; wx += 5) rect(ctx, wx, wy, 1, 4, pal.mid[1]);
       }
-      if (hasTree) tree(ctx, x - 8, HORIZON);
+      if (hasTree) tree(ctx, x - 8, HORIZON, pal);
       break;
     }
     case 'panel_house': {
-      panelHouse(ctx, x, 40, 70, hasTree);
+      panelHouse(ctx, x, 40, 70, hasTree, pal);
       break;
     }
     case 'metro_entrance': {
-      rect(ctx, x, HORIZON - 18, 38, 18, C.midBuilding);
-      rect(ctx, x + 5, HORIZON - 12, 28, 12, C.courierFace);
+      rect(ctx, x, HORIZON - 18, 38, 18, pal.mid[0]);
+      rect(ctx, x + 5, HORIZON - 12, 28, 12, '#05070d');
       sign(ctx, x + 13, HORIZON - 18, 'М', '#c0392b', 8);
-      if (hasTree) tree(ctx, x + 42, HORIZON);
+      if (hasTree) tree(ctx, x + 42, HORIZON, pal);
       break;
     }
     default: {
-      panelHouse(ctx, x, 40, 64, hasTree);
+      panelHouse(ctx, x, 40, 64, hasTree, pal);
     }
   }
 }
@@ -271,12 +254,12 @@ const FAR_PARAMS: Record<number, { base: number; range: number; litEvery: number
 };
 
 /** Одно дальнее здание: силуэт + крыша-деталь + редкие окна (всё из seed). */
-function farBuilding(ctx: CanvasRenderingContext2D, i: number, x: number, act: number): void {
+function farBuilding(ctx: CanvasRenderingContext2D, i: number, x: number, act: number, pal: ActPalette): void {
   const p = FAR_PARAMS[act] ?? FAR_PARAMS[0];
   const r = hash(i * 13 + act * 977);
   const w = 16 + Math.floor(hash(i * 7 + 3) * 22); // 16..38 — разная ширина
   const hgt = p.base + Math.floor(r * p.range);
-  const col = FAR_SHADES[Math.floor(hash(i * 5 + 11) * FAR_SHADES.length)];
+  const col = pal.far[Math.floor(hash(i * 5 + 11) * pal.far.length)];
   rect(ctx, x, HORIZON - hgt, w, hgt, col);
 
   // крыша: антенна / водонапорка / бортик — или ничего
@@ -290,36 +273,36 @@ function farBuilding(ctx: CanvasRenderingContext2D, i: number, x: number, act: n
     rect(ctx, x, HORIZON - hgt - 2, w, 2, col);
   }
 
-  // редкие тёплые окна — стабильные по (здание, ряд)
+  // редкие окна — стабильные по (здание, ряд); к центру свет «холодеет»
   for (let wy = HORIZON - hgt + 4; wy < HORIZON - 6; wy += 8) {
     for (let wx = x + 3; wx < x + w - 3; wx += 7) {
       const lit = hash(i * 131 + wy * 7 + wx);
-      if (lit < 1 / p.litEvery / 3) rect(ctx, wx, wy, 2, 3, C.windowLit);
-      else if (lit < 0.5) rect(ctx, wx, wy, 2, 3, C.windowDim);
+      if (lit < 1 / p.litEvery / 3) rect(ctx, wx, wy, 2, 3, pal.windowLit);
+      else if (lit < 0.5) rect(ctx, wx, wy, 2, 3, pal.windowDim);
     }
   }
 }
 
-function skylineFar(ctx: CanvasRenderingContext2D, camX: number, act: number): void {
+function skylineFar(ctx: CanvasRenderingContext2D, camX: number, act: number, pal: ActPalette): void {
   // две полосы с разным шагом — композитный нерегулярный силуэт без периодики
-  band(camX, 0.2, 30, (i, x) => farBuilding(ctx, i, x, act));
+  band(camX, 0.2, 30, (i, x) => farBuilding(ctx, i, x, act, pal));
   band(camX, 0.16, 53, (i, x) => {
     if (hash(i * 3 + 7) < 0.45) return; // пропуски — «провалы» между кварталами
     const hgt = 20 + Math.floor(hash(i * 11 + 5) * 26);
-    rect(ctx, x, HORIZON - hgt, 12 + Math.floor(hash(i * 13 + 1) * 10), hgt, C.skyLow);
+    rect(ctx, x, HORIZON - hgt, 12 + Math.floor(hash(i * 13 + 1) * 10), hgt, pal.skyLow);
   });
 }
 
-function riverFar(ctx: CanvasRenderingContext2D, camX: number): void {
+function riverFar(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   // дальний берег: Сити — плотные башни с огнями, отражение в воде
   band(camX, 0.2, 34, (i, x) => {
     if (hash(i * 7 + 3) < 0.15) return;
     const hgt = 20 + Math.floor(hash(i * 13 + 11) * 36);
     const w = 14 + Math.floor(hash(i * 5 + 1) * 16);
-    rect(ctx, x, 70 - hgt, w, hgt, ['#0d1326', '#0f152b', '#111830'][i % 3]);
+    rect(ctx, x, 70 - hgt, w, hgt, pal.far[i % pal.far.length]);
     for (let ly = 70 - hgt + 3; ly < 66; ly += 5) {
       for (let lx = x + 2; lx < x + w - 2; lx += 5) {
-        if (hash(i * 41 + ly * 3 + lx) < 0.28) rect(ctx, lx, ly, 2, 2, C.windowLit);
+        if (hash(i * 41 + ly * 3 + lx) < 0.28) rect(ctx, lx, ly, 2, 2, pal.windowLit);
       }
     }
     // отражение башни в воде — тусклый столбик под ней
@@ -327,235 +310,219 @@ function riverFar(ctx: CanvasRenderingContext2D, camX: number): void {
   });
 }
 
-function metroFar(ctx: CanvasRenderingContext2D, camX: number): void {
+function metroFar(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   band(camX, 0.2, 40, (i, x) => {
     const w = 10 + Math.floor(hash(i * 7 + 1) * 6);
-    rect(ctx, x, 32, w, HORIZON - 32, i % 2 === 0 ? C.farBuilding : '#0f152b');
-    rect(ctx, x, 32, w, 3, C.windowDim);
+    rect(ctx, x, 32, w, HORIZON - 32, i % 2 === 0 ? pal.far[0] : pal.far[1]);
+    rect(ctx, x, 32, w, 3, pal.windowDim);
   });
 }
 
 function drawFar(ctx: CanvasRenderingContext2D, camX: number, act: number): void {
-  if (act === 2) return metroFar(ctx, camX);
-  if (act === 5) return riverFar(ctx, camX);
-  return skylineFar(ctx, camX, act);
+  const pal = actPalette(act);
+  if (act === 2) return metroFar(ctx, camX, pal);
+  if (act === 5) return riverFar(ctx, camX, pal);
+  return skylineFar(ctx, camX, act, pal);
 }
 
 // ---- Средний слой (параллакс 0.55): вариативная застройка ----
 
-function cozyMid(ctx: CanvasRenderingContext2D, camX: number): void {
+function cozyMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   // акт 0: жилые кварталы — разная ширина/высота, подъезды, арки, гирлянды
   band(camX, 0.55, 66, (i, x) => {
     const w = 40 + Math.floor(hash(i * 7 + 1) * 18);
     const hgt = 50 + Math.floor(hash(i * 13 + 5) * 34);
-    rect(ctx, x, HORIZON - hgt, w, hgt, i % 2 === 0 ? C.midBuilding : '#182036');
+    rect(ctx, x, HORIZON - hgt, w, hgt, pal.mid[i % pal.mid.length]);
     const cols = 2 + Math.floor(hash(i * 3 + 2) * 3);
     const rows = Math.max(3, Math.floor((hgt - 14) / 12));
-    // окна: часть тёплых, часть тёмных — стабильно по seed
     for (let c = 0; c < cols; c++) {
       for (let r = 0; r < rows; r++) {
         const wx = x + 5 + c * ((w - 10) / cols);
         const wy = HORIZON - hgt + 6 + r * 12;
         const lit = hash(i * 211 + c * 17 + r * 31);
-        rect(ctx, wx, wy, 4, 5, lit < 0.45 ? C.windowLit : C.windowDim);
+        rect(ctx, wx, wy, 4, 5, lit < 0.45 ? pal.windowLit : pal.windowDim);
       }
     }
-    // подъезд / арка двора / спутниковая тарелка
     const feat = hash(i * 19 + 7);
     if (feat < 0.25) {
-      rect(ctx, x + Math.floor(w / 2) - 5, HORIZON - 14, 10, 14, C.courierFace); // арка
-      rect(ctx, x + Math.floor(w / 2) - 5, HORIZON - 14, 10, 1, C.nearBuilding);
+      rect(ctx, x + Math.floor(w / 2) - 5, HORIZON - 14, 10, 14, '#05070d'); // арка
+      rect(ctx, x + Math.floor(w / 2) - 5, HORIZON - 14, 10, 1, pal.near[0]);
     } else if (feat < 0.45) {
-      rect(ctx, x + 4, HORIZON - 10, 6, 10, '#10152a'); // подъезд
-      rect(ctx, x + 5, HORIZON - 8, 2, 2, C.lampGlow); // лампочка подъезда
+      rect(ctx, x + 4, HORIZON - 10, 6, 10, '#0a0e18'); // подъезд
+      rect(ctx, x + 5, HORIZON - 8, 2, 2, pal.warm); // лампочка подъезда
     }
-    if (hash(i * 23 + 3) < 0.3) rect(ctx, x + w - 8, HORIZON - hgt - 3, 4, 3, C.nearBuilding); // тарелка
+    if (hash(i * 23 + 3) < 0.3) rect(ctx, x + w - 8, HORIZON - hgt - 3, 4, 3, pal.near[1]); // тарелка
     if (i % 2 === 0) {
-      // гирлянда по фасаду
       for (let gy = HORIZON - hgt + 4; gy < HORIZON - 8; gy += 12) {
-        rect(ctx, x + 1, gy, 1, 2, (gy & 8) === 0 ? C.lampGlow : C.box);
+        rect(ctx, x + 1, gy, 1, 2, (gy & 8) === 0 ? pal.warm : pal.neon);
       }
     }
   });
 }
 
-function fencesMid(ctx: CanvasRenderingContext2D, camX: number): void {
-  // акт 1: глухие заборы с колючкой, редкие дома, гаражи
+function fencesMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   band(camX, 0.55, 58, (i, x) => {
     const r = hash(i * 13 + 3);
     if (r < 0.35) {
-      // гаражный ряд
       for (let g = 0; g < 3; g++) {
-        rect(ctx, x + g * 14, HORIZON - 14, 12, 14, g % 2 === 0 ? C.midBuilding : '#182036');
-        rect(ctx, x + g * 14 + 2, HORIZON - 10, 8, 10, '#10152a');
+        rect(ctx, x + g * 14, HORIZON - 14, 12, 14, pal.mid[g % pal.mid.length]);
+        rect(ctx, x + g * 14 + 2, HORIZON - 10, 8, 10, '#0a0e18');
       }
       return;
     }
     const hgt = 34 + Math.floor(r * 28);
-    rect(ctx, x, HORIZON - hgt, 38, hgt, i % 2 === 0 ? C.midBuilding : '#161d33');
+    rect(ctx, x, HORIZON - hgt, 38, hgt, pal.mid[i % pal.mid.length]);
     if (hash(i * 7 + 5) < 0.5) {
-      rect(ctx, x + 7, HORIZON - hgt + 7, 5, 5, C.windowDim);
-      rect(ctx, x + 22, HORIZON - hgt + 7, 5, 5, hash(i * 29) < 0.3 ? C.windowLit : C.windowDim);
+      rect(ctx, x + 7, HORIZON - hgt + 7, 5, 5, pal.windowDim);
+      rect(ctx, x + 22, HORIZON - hgt + 7, 5, 5, hash(i * 29) < 0.3 ? pal.windowLit : pal.windowDim);
     }
-    // забор с «колючкой»
-    for (let bx = x; bx < x + 38; bx += 5) rect(ctx, bx, HORIZON - hgt - 2, 2, 2, C.nearBuilding);
+    for (let bx = x; bx < x + 38; bx += 5) rect(ctx, bx, HORIZON - hgt - 2, 2, 2, pal.near[0]);
   });
 }
 
-function arbatMid(ctx: CanvasRenderingContext2D, camX: number): void {
-  // акт 3: старинные фасады — карнизы, фронтоны, тёплые витрины
+function arbatMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   band(camX, 0.55, 62, (i, x) => {
     const w = 38 + Math.floor(hash(i * 7 + 1) * 16);
     const hgt = 36 + Math.floor(hash(i * 13 + 5) * 22);
-    rect(ctx, x, HORIZON - hgt, w, hgt, i % 3 === 0 ? '#20182c' : C.midBuilding);
-    rect(ctx, x - 2, HORIZON - hgt - 2, w + 4, 2, C.nearBuilding); // карниз
-    if (hash(i * 11 + 3) < 0.4) rect(ctx, x + Math.floor(w / 2) - 4, HORIZON - hgt - 6, 8, 4, C.nearBuilding); // фронтон
-    // витрина с тёплым светом
-    rect(ctx, x + 4, HORIZON - 12, w - 8, 10, hash(i * 17) < 0.7 ? C.windowLit : C.windowDim);
-    rect(ctx, x + 4, HORIZON - 12, w - 8, 1, C.box);
-    // окна верхних этажей
+    rect(ctx, x, HORIZON - hgt, w, hgt, pal.mid[i % pal.mid.length]);
+    rect(ctx, x - 2, HORIZON - hgt - 2, w + 4, 2, pal.near[0]); // карниз
+    if (hash(i * 11 + 3) < 0.4) rect(ctx, x + Math.floor(w / 2) - 4, HORIZON - hgt - 6, 8, 4, pal.near[1]); // фронтон
+    rect(ctx, x + 4, HORIZON - 12, w - 8, 10, hash(i * 17) < 0.7 ? pal.windowLit : pal.windowDim);
+    rect(ctx, x + 4, HORIZON - 12, w - 8, 1, pal.neon);
     const rows = Math.max(1, Math.floor((hgt - 20) / 10));
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < 2 + (i % 2); c++) {
         const lit = hash(i * 31 + r * 7 + c * 13);
-        rect(ctx, x + 6 + c * 12, HORIZON - hgt + 5 + r * 10, 4, 5, lit < 0.5 ? C.windowLit : C.windowDim);
+        rect(ctx, x + 6 + c * 12, HORIZON - hgt + 5 + r * 10, 4, 5, lit < 0.5 ? pal.windowLit : pal.windowDim);
       }
     }
   });
 }
 
-function towersMid(ctx: CanvasRenderingContext2D, camX: number): void {
-  // акт 4: высотки-«книжки» разной ширины, море окон, фары внизу
+function towersMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   band(camX, 0.55, 88, (i, x) => {
     const w = 50 + Math.floor(hash(i * 7 + 1) * 24);
     const hgt = 56 + Math.floor(hash(i * 13 + 5) * 32);
-    rect(ctx, x, HORIZON - hgt, w, hgt, i % 2 === 0 ? C.midBuilding : '#182036');
-    rect(ctx, x + Math.floor(w / 2) - 2, HORIZON - hgt, 4, hgt - 10, C.skyTop); // разрез «книжки»
+    rect(ctx, x, HORIZON - hgt, w, hgt, pal.mid[i % pal.mid.length]);
+    rect(ctx, x + Math.floor(w / 2) - 2, HORIZON - hgt, 4, hgt - 10, pal.skyTop); // разрез «книжки»
     const rows = Math.max(4, Math.floor((hgt - 8) / 8));
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < Math.floor(w / 9); c++) {
         if (Math.abs(x + 6 + c * 8 - (x + Math.floor(w / 2))) < 5) continue; // разрез
         const lit = hash(i * 97 + r * 13 + c * 7);
-        if (lit < 0.55) rect(ctx, x + 6 + c * 8, HORIZON - hgt + 4 + r * 8, 3, 4, lit < 0.4 ? C.windowLit : C.windowDim);
+        if (lit < 0.55) rect(ctx, x + 6 + c * 8, HORIZON - hgt + 4 + r * 8, 3, 4, lit < 0.4 ? pal.windowLit : pal.windowDim);
       }
     }
-    // фары/задние огни потока внизу
-    if (hash(i * 3 + 1) < 0.6) rect(ctx, x + 2, HORIZON - 4, 2, 2, C.lampGlow);
+    if (hash(i * 3 + 1) < 0.6) rect(ctx, x + 2, HORIZON - 4, 2, 2, pal.warm);
     if (hash(i * 5 + 2) < 0.6) rect(ctx, x + w - 6, HORIZON - 4, 2, 2, '#c0392b');
   });
 }
 
-function riverMid(ctx: CanvasRenderingContext2D, camX: number): void {
-  // акт 5: вода — градиент + рябь + блики от огней берега
+function riverMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   const g = ctx.createLinearGradient(0, 70, 0, HORIZON);
-  g.addColorStop(0, '#141c34');
-  g.addColorStop(1, '#0a0f1e');
+  g.addColorStop(0, '#10182e');
+  g.addColorStop(1, pal.groundBottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, 70, 320, HORIZON - 70);
   band(camX, 0.55, 24, (i, x) => {
-    // рябь: горизонтальные штрихи разной длины/яркости
     const r = hash(i * 13 + 7);
     if (r < 0.62) {
       const wy = 74 + Math.floor(r * 30);
-      const col = r < 0.14 ? C.windowLit : r < 0.34 ? '#2a3a5e' : '#1a2440';
+      const col = r < 0.14 ? pal.windowLit : r < 0.34 ? '#2a3a5e' : pal.groundTop;
       rect(ctx, x, wy, 3 + Math.floor(r * 14), 1, col);
     }
   });
   band(camX, 0.55, 88, (i, x) => {
-    // фонари набережной (этот берег) + их отражение в воде
-    rect(ctx, x, 96, 2, 12, '#1c2338');
-    rect(ctx, x, 94, 2, 2, C.lampGlow);
+    rect(ctx, x, 96, 2, 12, '#101624');
+    rect(ctx, x, 94, 2, 2, pal.warm);
     rect(ctx, x, 100, 1, 6, 'rgba(255,184,77,0.35)');
-    if (hash(i * 3) < 0.4) rect(ctx, x - 6, 100, 4, 8, '#182036');
+    if (hash(i * 3) < 0.4) rect(ctx, x - 6, 100, 4, 8, pal.mid[0]);
   });
 }
 
-function penthouseMid(ctx: CanvasRenderingContext2D, camX: number): void {
-  // акт 6: стеклянное ограждение террасы с перепадами
+function penthouseMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   band(camX, 0.55, 120, (i, x) => {
-    rect(ctx, x, 90, 4, HORIZON - 90, C.nearBuilding);
-    rect(ctx, x - 2, 90, 8, 2, C.windowDim);
-    rect(ctx, x - 2, 88, 8, 1, C.windowLit);
-    if (hash(i * 7) < 0.4) rect(ctx, x + 30, 96, 14, HORIZON - 96, '#10152a'); // кадка с ёлкой
+    rect(ctx, x, 90, 4, HORIZON - 90, pal.near[0]);
+    rect(ctx, x - 2, 90, 8, 2, pal.windowDim);
+    rect(ctx, x - 2, 88, 8, 1, pal.windowLit);
+    if (hash(i * 7) < 0.4) rect(ctx, x + 30, 96, 14, HORIZON - 96, '#0a0e18'); // кадка
   });
 }
 
-function metroMid(ctx: CanvasRenderingContext2D, camX: number): void {
-  // акт 2: стена тоннеля — панели, арки свода, кабели, трубы, светильники
-  rect(ctx, 0, 40, 320, HORIZON - 40, C.midBuilding);
-  // чередующиеся панели стены (мировые, 48px)
+function metroMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
+  rect(ctx, 0, 40, 320, HORIZON - 40, pal.mid[0]);
   band(camX, 0.55, 48, (i, x) => {
-    if (i % 2 === 0) rect(ctx, x, 40, 48, HORIZON - 40, '#161e38');
-    rect(ctx, x, 40, 1, HORIZON - 40, '#0e1428'); // шов
+    if (i % 2 === 0) rect(ctx, x, 40, 48, HORIZON - 40, pal.mid[1]);
+    rect(ctx, x, 40, 1, HORIZON - 40, pal.groundBottom); // шов
   });
-  // арки свода каждые ~120px (мировые)
   band(camX, 0.55, 120, (_i, x) => {
-    rect(ctx, x, 40, 8, 6, '#10152a');
-    rect(ctx, x + 8, 46, 4, 4, '#10152a');
-    rect(ctx, x - 4, 46, 4, 4, '#10152a');
+    rect(ctx, x, 40, 8, 6, '#0a0e18');
+    rect(ctx, x + 8, 46, 4, 4, '#0a0e18');
+    rect(ctx, x - 4, 46, 4, 4, '#0a0e18');
   });
   band(camX, 0.55, 96, (i, x) => {
-    rect(ctx, x, 44, 4, HORIZON - 44, '#2a3454');
-    rect(ctx, x + 1, 48, 2, 22, C.windowDim);
-    if (hash(i * 7) < 0.5) rect(ctx, x + 30, 60, 26, 2, '#10152a'); // труба
-    if (hash(i * 11) < 0.4) rect(ctx, x + 40, 70, 8, 6, '#10152a'); // щиток
-    if (hash(i * 13) < 0.3) rect(ctx, x + 20, 78, 10, 14, '#182036'); // дверь в тоннель
+    rect(ctx, x, 44, 4, HORIZON - 44, pal.near[0]);
+    rect(ctx, x + 1, 48, 2, 22, pal.windowDim);
+    if (hash(i * 7) < 0.5) rect(ctx, x + 30, 60, 26, 2, '#0a0e18'); // труба
+    if (hash(i * 11) < 0.4) rect(ctx, x + 40, 70, 8, 6, '#0a0e18'); // щиток
+    if (hash(i * 13) < 0.3) rect(ctx, x + 20, 78, 10, 14, pal.mid[2]); // дверь в тоннель
     if (hash(i * 17) < 0.35) {
-      rect(ctx, x + 8, 58, 12, 16, '#1c2440'); // рекламный щит
+      rect(ctx, x + 8, 58, 12, 16, pal.near[1]); // рекламный щит
       rect(ctx, x + 9, 59, 10, 6, hash(i * 19) < 0.5 ? '#3a4a7a' : '#5a3a4a');
     }
   });
-  // тусклые светильники под сводом
   band(camX, 0.55, 64, (i, x) => {
-    rect(ctx, x, 46, 6, 2, hash(i * 3) < 0.7 ? C.lampGlow : C.windowDim);
-    rect(ctx, x + 1, 48, 4, 5, 'rgba(255,184,77,0.12)'); // конус света
+    rect(ctx, x, 46, 6, 2, hash(i * 3) < 0.7 ? pal.warm : pal.windowDim);
+    rect(ctx, x + 1, 48, 4, 5, 'rgba(255,184,77,0.12)');
   });
 }
 
 function drawMid(ctx: CanvasRenderingContext2D, camX: number, act: number): void {
-  if (act === 2) return metroMid(ctx, camX);
-  if (act === 5) return riverMid(ctx, camX);
-  if (act === 6) return penthouseMid(ctx, camX);
-  if (act === 1) return fencesMid(ctx, camX);
-  if (act === 3) return arbatMid(ctx, camX);
-  if (act === 4) return towersMid(ctx, camX);
-  return cozyMid(ctx, camX);
+  const pal = actPalette(act);
+  if (act === 2) return metroMid(ctx, camX, pal);
+  if (act === 5) return riverMid(ctx, camX, pal);
+  if (act === 6) return penthouseMid(ctx, camX, pal);
+  if (act === 1) return fencesMid(ctx, camX, pal);
+  if (act === 3) return arbatMid(ctx, camX, pal);
+  if (act === 4) return towersMid(ctx, camX, pal);
+  return cozyMid(ctx, camX, pal);
 }
 
 // ---- Земля / пол (горизонт 108 → низ экрана) ----
 
 function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): void {
+  const pal = actPalette(act);
   if (act === 2) {
     // платформа метро
     const g = ctx.createLinearGradient(0, HORIZON, 0, 180);
-    g.addColorStop(0, '#1c2338');
-    g.addColorStop(1, C.courierHood);
+    g.addColorStop(0, pal.groundTop);
+    g.addColorStop(1, pal.groundBottom);
     ctx.fillStyle = g;
     ctx.fillRect(0, HORIZON, 320, 72);
     // швы плитки — по мировым координатам, не «плывут»
     for (let wx = Math.floor(camX / 24) * 24; wx < camX + 344; wx += 24) {
-      rect(ctx, wx - camX, HORIZON, 1, 72, C.skyLow);
+      rect(ctx, wx - camX, HORIZON, 1, 72, pal.skyLow);
     }
-    rect(ctx, 0, HORIZON + 4, 320, 2, C.lampGlow); // линия безопасности
+    rect(ctx, 0, HORIZON + 4, 320, 2, pal.warm); // линия безопасности
     return;
   }
   if (act === 6) {
     // терраса крыши: плиты + кромка
     const g = ctx.createLinearGradient(0, HORIZON, 0, 180);
-    g.addColorStop(0, C.nearBuilding);
-    g.addColorStop(1, C.farBuilding);
+    g.addColorStop(0, pal.groundTop);
+    g.addColorStop(1, pal.groundBottom);
     ctx.fillStyle = g;
     ctx.fillRect(0, HORIZON, 320, 72);
-    rect(ctx, 0, HORIZON, 320, 2, C.midBuilding); // кромка террасы
+    rect(ctx, 0, HORIZON, 320, 2, pal.near[0]); // кромка террасы
     for (let wx = Math.floor(camX / 32) * 32; wx < camX + 352; wx += 32) {
-      rect(ctx, wx - camX, HORIZON + 2, 1, 70, '#141a2e');
+      rect(ctx, wx - camX, HORIZON + 2, 1, 70, pal.groundBottom);
     }
     return;
   }
   // улица/тротуар
   const g = ctx.createLinearGradient(0, HORIZON, 0, 180);
-  g.addColorStop(0, '#2a3348');
-  g.addColorStop(1, '#161b28');
+  g.addColorStop(0, pal.groundTop);
+  g.addColorStop(1, pal.groundBottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, HORIZON, 320, 72);
   // кромка тротуара: рваный снег по мировым координатам (не сплошная линейка)
@@ -566,7 +533,7 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
 
   // проезжая часть Акта IV (верхняя полоса y<132): асфальт темнее + разметка
   if (act === 4) {
-    rect(ctx, 0, HORIZON + 2, 320, 20, '#12161f');
+    rect(ctx, 0, HORIZON + 2, 320, 20, '#0e131c');
     for (let wx = Math.floor(camX / 26) * 26; wx < camX + 346; wx += 26) {
       rect(ctx, wx - camX, HORIZON + 11, 10, 1, '#3a4358'); // прерывистая разметка
     }
@@ -585,7 +552,7 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
     if (r < 0.4) {
       const sx = wx - camX + Math.floor(r * 40);
       const sy = HORIZON + 14 + Math.floor(hash(i * 5) * 48);
-      rect(ctx, sx, sy, 3 + Math.floor(r * 10), 2, r < 0.15 ? '#3a4358' : '#232c40');
+      rect(ctx, sx, sy, 3 + Math.floor(r * 10), 2, r < 0.15 ? '#3a4358' : pal.windowDim);
     }
   }
   for (let wx = Math.floor(camX / 90) * 90; wx < camX + 410; wx += 90) {
@@ -602,22 +569,22 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
 
 // ---- Достопримечательности (1× слой, синхронно с миром уровня) ----
 
-function escalator(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  for (let s = 0; s < 10; s++) rect(ctx, x + s * 4, y - s * 3, 4, 3, C.nearBuilding);
+function escalator(ctx: CanvasRenderingContext2D, x: number, y: number, pal: ActPalette): void {
+  for (let s = 0; s < 10; s++) rect(ctx, x + s * 4, y - s * 3, 4, 3, pal.near[0]);
 }
 
-function metroLandmarks(ctx: CanvasRenderingContext2D, camX: number): void {
+function metroLandmarks(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
   for (let wx = 80; wx < 4200; wx += 160) {
     const sx = wx - camX;
     if (sx < -20 || sx > 320) continue;
-    rect(ctx, sx, 40, 10, HORIZON - 40, C.nearBuilding);
-    rect(ctx, sx - 2, 40, 14, 3, C.windowDim);
+    rect(ctx, sx, 40, 10, HORIZON - 40, pal.near[0]);
+    rect(ctx, sx - 2, 40, 14, 3, pal.windowDim);
     sign(ctx, sx + 1, 46, 'М', '#c0392b', 6);
   }
   const ex1 = 450 - camX;
-  if (ex1 > -60 && ex1 < 320) escalator(ctx, ex1, 100);
+  if (ex1 > -60 && ex1 < 320) escalator(ctx, ex1, 100, pal);
   const ex2 = 3950 - camX;
-  if (ex2 > -60 && ex2 < 320) escalator(ctx, ex2, 100);
+  if (ex2 > -60 && ex2 < 320) escalator(ctx, ex2, 100, pal);
 }
 
 function bridge(ctx: CanvasRenderingContext2D, camX: number): void {
@@ -629,7 +596,7 @@ function bridge(ctx: CanvasRenderingContext2D, camX: number): void {
   for (let t = bx - 4; t < bx + 78; t += 6) rect(ctx, t, 74, 3, 4, '#3a4568');
   // огни моста + отражение
   for (let t = bx; t < bx + 76; t += 12) {
-    rect(ctx, t, 76, 2, 2, C.lampGlow);
+    rect(ctx, t, 76, 2, 2, '#ffb84d');
     rect(ctx, t, 84, 1, 8, 'rgba(255,184,77,0.25)');
   }
 }
@@ -641,12 +608,12 @@ function fireworks(ctx: CanvasRenderingContext2D): void {
     [150, 42],
   ];
   for (const [fx, fy] of bursts) {
-    rect(ctx, fx - 6, fy, 4, 1, C.lampGlow);
-    rect(ctx, fx + 3, fy, 4, 1, C.lampGlow);
-    rect(ctx, fx, fy - 6, 1, 4, C.lampGlow);
-    rect(ctx, fx, fy + 3, 1, 4, C.lampGlow);
-    rect(ctx, fx - 2, fy - 2, 1, 1, C.box);
-    rect(ctx, fx + 2, fy + 2, 1, 1, C.box);
+    rect(ctx, fx - 6, fy, 4, 1, '#ffb84d');
+    rect(ctx, fx + 3, fy, 4, 1, '#ffb84d');
+    rect(ctx, fx, fy - 6, 1, 4, '#ffb84d');
+    rect(ctx, fx, fy + 3, 1, 4, '#ffb84d');
+    rect(ctx, fx - 2, fy - 2, 1, 1, '#ff7b00');
+    rect(ctx, fx + 2, fy + 2, 1, 1, '#ff7b00');
   }
 }
 
@@ -656,15 +623,16 @@ function drawLandmarks(
   act: number,
   buildings: readonly BuildingSprite[] | undefined,
 ): void {
+  const pal = actPalette(act);
   if (buildings && buildings.length > 0) {
     for (const b of buildings) {
       const x = b.x - camX; // 1× слой — совпадает с мировыми координатами уровня
       if (x < -64 || x > 320) continue;
-      landmark(ctx, x, b.sprite, b.hasChristmasTree ?? false);
+      landmark(ctx, x, b.sprite, b.hasChristmasTree ?? false, pal);
     }
     return;
   }
-  if (act === 2) metroLandmarks(ctx, camX);
+  if (act === 2) metroLandmarks(ctx, camX, pal);
   else if (act === 5) bridge(ctx, camX);
   else if (act === 6) fireworks(ctx);
 }
@@ -673,14 +641,15 @@ function drawLandmarks(
 
 /** Дом уличной стены: фасад/окна/вход — детерминированы мировым x слота. */
 function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act: number): void {
+  const pal = actPalette(act);
   const r = hash(wx * 3 + act * 71);
   const w = 40 + Math.floor(hash(wx + 3) * 18);
   const hgt = 28 + Math.floor(r * 26);
-  const col = FACADES[Math.floor(hash(wx + 7) * FACADES.length)];
+  const col = pal.near[Math.floor(hash(wx + 7) * pal.near.length)];
   rect(ctx, sx, HORIZON - hgt, w, hgt, col);
   // снежная шапка крыши
   rect(ctx, sx, HORIZON - hgt, w, 2, C.snowGround);
-  // окна: 1–2 ряда, тёплые/тёмные из seed
+  // окна: 1–2 ряда, светлые/тёмные из seed
   const rows = hgt > 42 ? 2 : 1;
   const cols = 2 + Math.floor(hash(wx + 11) * 3);
   for (let rr = 0; rr < rows; rr++) {
@@ -688,25 +657,25 @@ function streetHouse(ctx: CanvasRenderingContext2D, wx: number, sx: number, act:
       const lx = sx + 5 + c * ((w - 12) / Math.max(1, cols - 1)) - 2;
       const ly = HORIZON - hgt + 6 + rr * 11;
       const lit = hash(wx * 17 + rr * 5 + c * 13);
-      rect(ctx, lx, ly, 4, 5, lit < 0.4 ? C.windowLit : C.windowDim);
-      if (lit >= 0.4 && lit < 0.5) rect(ctx, lx, ly, 4, 1, C.box); // тёплая рама
+      rect(ctx, lx, ly, 4, 5, lit < 0.4 ? pal.windowLit : pal.windowDim);
+      if (lit >= 0.4 && lit < 0.5) rect(ctx, lx, ly, 4, 1, pal.warm); // тёплая рама
     }
   }
   // низ: дверь / витрина / арка
   const feat = hash(wx * 7 + 19);
   if (feat < 0.3) {
-    rect(ctx, sx + 4, HORIZON - 9, 6, 9, '#10152a'); // дверь
-    rect(ctx, sx + 5, HORIZON - 7, 1, 1, C.lampGlow); // глазок
+    rect(ctx, sx + 4, HORIZON - 9, 6, 9, '#0a0e18'); // дверь
+    rect(ctx, sx + 5, HORIZON - 7, 1, 1, pal.warm); // глазок
   } else if (feat < 0.55) {
-    rect(ctx, sx + 3, HORIZON - 10, w - 6, 8, hash(wx * 23) < 0.6 ? C.windowLit : C.windowDim); // витрина
-    rect(ctx, sx + 3, HORIZON - 10, w - 6, 1, act === 3 ? '#c0392b' : C.box);
+    rect(ctx, sx + 3, HORIZON - 10, w - 6, 8, hash(wx * 23) < 0.6 ? pal.windowLit : pal.windowDim); // витрина
+    rect(ctx, sx + 3, HORIZON - 10, w - 6, 1, pal.neon);
   } else if (feat < 0.7) {
-    rect(ctx, sx + Math.floor(w / 2) - 5, HORIZON - 13, 10, 13, C.courierFace); // арка
+    rect(ctx, sx + Math.floor(w / 2) - 5, HORIZON - 13, 10, 13, '#05070d'); // арка
   }
   // акт 0: гирлянда по карнизу; акт 1: колючка на цоколе
   if (act === 0 && hash(wx * 29) < 0.5) {
     for (let gx = sx + 2; gx < sx + w - 2; gx += 4) {
-      rect(ctx, gx, HORIZON - hgt + 2, 1, 1, (gx & 4) === 0 ? C.lampGlow : '#c0392b');
+      rect(ctx, gx, HORIZON - hgt + 2, 1, 1, (gx & 4) === 0 ? pal.warm : pal.neon);
     }
   }
 }
@@ -730,33 +699,35 @@ function drawStreetWall(
   }
 }
 
-function drawMoon(ctx: CanvasRenderingContext2D): void {
+function drawMoon(ctx: CanvasRenderingContext2D, act: number): void {
+  const pal = actPalette(act);
   ctx.fillStyle = C.moon;
   ctx.beginPath();
   ctx.arc(270, 24, 10, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = C.skyTop;
+  ctx.fillStyle = pal.skyTop;
   ctx.beginPath();
   ctx.arc(274, 22, 9, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function drawSky(ctx: CanvasRenderingContext2D, act: number): void {
+  const pal = actPalette(act);
   if (act === 2) {
     // подземелье: тёмный свод без неба и луны
     const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
-    g.addColorStop(0, C.courierFace);
-    g.addColorStop(1, C.farBuilding);
+    g.addColorStop(0, '#05070d');
+    g.addColorStop(1, pal.far[0]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 320, HORIZON);
     return;
   }
   const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
-  g.addColorStop(0, C.skyTop);
-  g.addColorStop(1, C.skyLow);
+  g.addColorStop(0, pal.skyTop);
+  g.addColorStop(1, pal.skyLow);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 320, HORIZON);
-  drawMoon(ctx);
+  drawMoon(ctx, act);
 }
 
 /** Фон конкретного акта: уникальные силуэты на параллакс-слоях + достопримечательности из buildings. */
