@@ -10,7 +10,7 @@ export function renderHint(ctx: CanvasRenderingContext2D, text: string, subtle =
     const aw = 20;
     const tw = text.length * CHAR_W;
     const x = Math.floor((VIEW_W - (aw + 6 + tw)) / 2);
-    ctx.font = '10px monospace';
+    ctx.font = '10px "Pixelify Sans", monospace';
     ctx.fillStyle = COLORS.accent;
     ctx.fillText(arrows, x, VIEW_H - 14);
     ctx.font = FONT;

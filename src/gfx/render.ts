@@ -151,7 +151,7 @@ function band(
 /** Текстовая вывеска (пиксельный моноширинный шрифт). */
 function sign(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, color: string, size = 6): void {
   ctx.save();
-  ctx.font = `${size}px monospace`;
+  ctx.font = `${size}px "Pixelify Sans", monospace`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = color;

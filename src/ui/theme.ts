@@ -21,8 +21,8 @@ export const COLORS = {
   hunger: '#e59838',
 } as const;
 
-/** Моноширинный 8px (docs/04 §6.10). */
-export const FONT = '8px monospace';
+/** Моноширинный 8px, Pixelify Sans — пиксельный, с кириллицей (docs/04 §6.10). */
+export const FONT = '8px "Pixelify Sans", monospace';
 
 /** Приблизительная ширина глифа 8px моноширинного — для переноса строк. */
 export const CHAR_W = 5;

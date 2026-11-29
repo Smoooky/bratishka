@@ -37,7 +37,7 @@ export function renderTitle(
   // логотип: крупно, справа, без рамки (без save/restore — только fillText, docs/03 §1)
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.font = '14px monospace';
+  ctx.font = '14px "Pixelify Sans", monospace';
   ctx.fillStyle = COLORS.accent;
   ctx.fillText('БРАТИШКА', 196, 40);
   ctx.font = FONT;

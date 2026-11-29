@@ -1787,11 +1787,11 @@ class Game {
       ctx.fillStyle = '#06080f';
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.fillStyle = '#ff7b00';
-      ctx.font = '10px monospace';
+      ctx.font = '10px "Pixelify Sans", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(ACTS[this.save.currentAct].title, VIEW_W / 2, VIEW_H / 2 - 6);
       ctx.fillStyle = '#dfe6e9';
-      ctx.font = '8px monospace';
+      ctx.font = '8px "Pixelify Sans", monospace';
       ctx.fillText('Москва · новогодняя ночь', VIEW_W / 2, VIEW_H / 2 + 8);
       ctx.textAlign = 'left';
       ctx.globalAlpha = 1;
@@ -2039,7 +2039,7 @@ class Game {
 
     // всплывающие «+N ₽»
     if (this.moneyPopups.length > 0) {
-      ctx.font = '8px monospace';
+      ctx.font = '8px "Pixelify Sans", monospace';
       ctx.textAlign = 'center';
       for (const m of this.moneyPopups) {
         ctx.globalAlpha = Math.min(1, m.life);
