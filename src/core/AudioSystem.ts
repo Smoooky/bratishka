@@ -63,6 +63,7 @@ export class AudioSystem {
   private musicGain: GainNode | null = null;
   private muted = false;
   private dialogActive = false;
+  private musicEl: HTMLAudioElement | null = null;
 
   /** Инициализация по первому жесту (политика браузеров, docs/04 §5). */
   unlock(): void {
@@ -81,6 +82,7 @@ export class AudioSystem {
   setMuted(m: boolean): void {
     this.muted = m;
     this.applyMaster();
+    if (m) this.musicEl?.pause();
   }
 
   setDialogActive(active: boolean): void {
@@ -95,13 +97,22 @@ export class AudioSystem {
     this.synth(preset);
   }
 
-  /** Музыка: заглушка до продакшна треков (T6-03 пост-13.12). */
-  playMusic(_track: string): void {
-    // Реализация — после появления .ogg-треков (docs/03 §6.5).
+  /** Проигрывать зацикленный музыкальный трек (.ogg). */
+  playMusic(url: string): void {
+    if (this.muted) return;
+    this.stopMusic();
+    const el = new Audio(url);
+    el.loop = true;
+    el.volume = 0.6;
+    el.play().catch(() => undefined); // autoplay: сработает после первого жеста
+    this.musicEl = el;
   }
 
   stopMusic(): void {
-    // Пусто: источников нет.
+    if (this.musicEl) {
+      this.musicEl.pause();
+      this.musicEl = null;
+    }
   }
 
   private synth(p: SfxPreset): void {

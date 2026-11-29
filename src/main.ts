@@ -540,6 +540,8 @@ class Game {
       this.openDialog(node);
     } else if (hook === 'ending_screen') {
       this.mode = 'ending';
+      // финальный трек «00:00» — зацикленно (docs/03 §6.5)
+      this.audio.playMusic(`${import.meta.env.BASE_URL}assets/audio/music/bgm_00.ogg`);
     }
   }
 
@@ -698,6 +700,7 @@ class Game {
       }
     } else if (this.mode === 'ending') {
       if (this.input.wasPressed('CONFIRM')) {
+        this.audio.stopMusic();
         this.mode = 'title';
         this.titleSelected = 0;
       }
