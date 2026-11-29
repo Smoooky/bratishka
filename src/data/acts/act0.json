@@ -1,0 +1,54 @@
+{
+  "actId": 0,
+  "title": "АКТ 0. ОБЫЧНАЯ СМЕНА",
+  "tutorial": true,
+  "length": 2400,
+  "walkBoundsY": [114, 168],
+  "musicTrack": "bgm_district_night",
+  "startX": 60,
+  "buildings": [
+    { "x": 0, "sprite": "panel_entrance", "label": "ПОДЪЕЗД 1", "width": 150 },
+    { "x": 270, "sprite": "panel_entrance", "label": "ПОДЪЕЗД 2", "width": 150, "hasChristmasTree": false },
+    { "x": 500, "sprite": "courtyard_arch", "label": "ДВОР", "width": 140 },
+    { "x": 830, "sprite": "panel_entrance", "label": "ПОДЪЕЗД 5", "width": 150 },
+    { "x": 1080, "sprite": "shop_chaikhana", "label": "ЧАЙХАНА", "width": 130, "hasChristmasTree": true },
+    { "x": 1580, "sprite": "shop_shawarma", "label": "ШАУРМА", "width": 110 },
+    { "x": 1860, "sprite": "panel_block", "label": "ДОМ 9", "width": 160, "hasChristmasTree": true },
+    { "x": 2170, "sprite": "panel_entrance", "label": "ДОМ 7", "width": 150 }
+  ],
+  "interactables": [
+    { "id": "ORDER1_DOOR", "x": 330, "y": 118, "dialogId": "dlg_act0_order1", "label": "Подъезд 2", "hideWhen": "flag:act0_order1_done" },
+    { "id": "ORDER2_DOOR", "x": 890, "y": 118, "dialogId": "dlg_act0_order2", "label": "Подъезд 5", "requires": "flag:act0_order1_done", "hideWhen": "flag:act0_order2_done" },
+    { "id": "CHAIKHANA", "x": 1140, "y": 118, "dialogId": "dlg_act0_food", "label": "Чайхана", "hideWhen": "flag:act0_food_bought" },
+    { "id": "SCOOTER", "x": 1270, "y": 150, "dialogId": "dlg_act0_scooter", "label": "Самокат", "hideWhen": "flag:act0_scooter_taken" },
+    { "id": "ORDER3_DOOR", "x": 2240, "y": 118, "dialogId": "dlg_act0_order3", "label": "Дом 7", "requires": "flag:act0_order2_done", "hideWhen": "flag:act0_order3_done" }
+  ],
+  "waves": [
+    {
+      "id": "drunk",
+      "lockCamera": true,
+      "spawns": [{ "type": "DRUNK", "offsetX": 90, "y": 142 }],
+      "onClear": "dlg_act0_drunk_after"
+    }
+  ],
+  "triggers": [
+    { "id": "SHIFT_START", "x": [0, 2400], "dialogId": "dlg_act0_start", "requires": "not flag:act0_started" },
+    { "id": "COURTYARD", "x": [520, 600], "dialogId": "dlg_act0_drunk", "requires": "not flag:act0_drunk_met" },
+    { "id": "SHIFT_END", "x": [1080, 1220], "dialogId": "dlg_act0_finale", "requires": "flag:act0_order3_done && not flag:act0_done" }
+  ],
+  "objectives": [
+    { "text": "Заказ 1: документы → подъезд 2", "target": "ORDER1_DOOR", "doneWhen": "flag:act0_order1_done" },
+    { "text": "Заказ 2: горячая еда → подъезд 5", "target": "ORDER2_DOOR", "doneWhen": "flag:act0_order2_done" },
+    { "text": "Перекусить в чайхане «У Али»", "target": "CHAIKHANA", "doneWhen": "flag:act0_food_visited" },
+    { "text": "Самокат: аренда 100 ₽", "target": "SCOOTER", "doneWhen": "flag:act0_scooter_visited" },
+    { "text": "Заказ 3: дальний адрес → дом 7", "target": "ORDER3_DOOR", "doneWhen": "flag:act0_order3_done" },
+    { "text": "Вернуться к чайхане", "target": 1150, "doneWhen": "flag:act0_done" }
+  ],
+  "hints": [
+    { "id": "move", "text": "{move} — идти, {sprint} — бежать" },
+    { "id": "interact", "text": "{interact} — говорить, отдать заказ" },
+    { "id": "combat", "text": "{punch} — серия, {box} — короб, {jump} — прыжок" },
+    { "id": "hunger", "text": "Еда лечит HP и голод. Голодный не может бежать" },
+    { "id": "transport", "text": "{interact} — сесть/слезть. Верхом не дерутся" }
+  ]
+}
