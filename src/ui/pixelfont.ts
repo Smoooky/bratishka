@@ -118,7 +118,7 @@ export function pixTextWidth(text: string, scale = 1): number {
   return Math.max(0, text.length * PIX_CHAR_W * scale - 1);
 }
 
-/** Рисовать растровый текст (пиксель = scale канвас-пикселей; small — на ряд ниже). */
+/** Рисовать растровый текст (пиксель = scale канвас-пикселей). */
 export function drawPixText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -127,18 +127,16 @@ export function drawPixText(
   align: 'left' | 'center' | 'right',
   color: string,
   scale = 1,
-  small = false,
 ): void {
   const t = text.toUpperCase();
   const total = pixTextWidth(t, scale);
   let cx = align === 'right' ? x - total : align === 'center' ? x - Math.floor(total / 2) : x;
   cx = Math.floor(cx);
   ctx.fillStyle = color;
-  const rows = small ? 6 : PIX_CHAR_H;
   for (const ch of t) {
     const g = glyphOf(ch);
     if (g) {
-      for (let r = 0; r < rows; r++) {
+      for (let r = 0; r < PIX_CHAR_H; r++) {
         const row = g[r];
         for (let c = 0; c < 5; c++) {
           if (row[c] === '#') ctx.fillRect(cx + c * scale, y + r * scale, scale, scale);

@@ -81,9 +81,11 @@ export function render(ctx: CanvasRenderingContext2D, state: DialogBoxState): vo
 
   const tx = px + ps + 4;
   const ty = y + 15;
-  const lines = wrapText(visible, 60);
+  // ширина текста: от tx до правого края рамки минус отступ (в глифах по CHAR_W px)
+  const maxChars = Math.max(12, Math.floor((x + w - 6 - tx) / CHAR_W));
+  const lines = wrapText(visible, maxChars);
   for (let i = 0; i < lines.length; i++) {
-    drawText(ctx, lines[i], tx, ty + i * LINE_H, 'left', COLORS.text, true);
+    drawText(ctx, lines[i], tx, ty + i * LINE_H, 'left', COLORS.text);
   }
 
   // Подсказка «▼» в конце, когда typewriter завершён.
