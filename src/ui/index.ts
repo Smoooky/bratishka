@@ -8,7 +8,7 @@ export {
   speakerColor,
 } from './DialogBox';
 export type { DialogBoxState } from './DialogBox';
-export { menuCursor, renderTitle, renderPause, renderSettings, renderActSelect } from './Menus';
+export { menuCursor, renderTitle, renderPause, renderSettings, renderActSelect, renderControls, CONTROLS_ROWS } from './Menus';
 export type { ActEntry, SettingsState } from './Menus';
 export { renderDeath, renderGameOverTimer, renderEnding } from './Screens';
 export { renderHint } from './Tutorial';

@@ -74,6 +74,7 @@ export function renderSettings(
     `Громкость      ${settings.volume}`,
     `Тряска экрана  ${settings.screenShake ? 'ВКЛ' : 'ВЫКЛ'}`,
     `Вспышки        ${settings.flashes ? 'ВКЛ' : 'ВЫКЛ'}`,
+    'Управление',
     'Назад',
   ];
   const itemH = 12;
@@ -101,6 +102,34 @@ export function renderActSelect(
     const color = a.unlocked ? (isSel ? COLORS.accent : COLORS.text) : COLORS.dim;
     drawText(ctx, (isSel ? '▶ ' : '  ') + label, VIEW_W / 2, 40 + i * itemH, 'center', color);
   }
+}
+
+/** Строки экрана «Управление». */
+export const CONTROLS_ROWS: readonly string[] = [
+  'Движение — WASD / стрелки',
+  'Удар — Z · Короб — X · Прыжок — Space',
+  'Уклон — C · Бег — Shift',
+  'Еда — Q · Действие — E',
+  'Задания — Tab · Пауза — Esc',
+];
+
+/** Экран управления (Esc → Настройки → Управление). */
+export function renderControls(ctx: CanvasRenderingContext2D, selected: number): void {
+  ctx.fillStyle = COLORS.bg;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  drawText(ctx, 'УПРАВЛЕНИЕ', VIEW_W / 2, 24, 'center', COLORS.accent);
+  for (let i = 0; i < CONTROLS_ROWS.length; i++) {
+    const isSel = i === selected;
+    drawText(
+      ctx,
+      (isSel ? '▶ ' : '  ') + CONTROLS_ROWS[i],
+      VIEW_W / 2,
+      52 + i * 14,
+      'center',
+      isSel ? COLORS.accent : COLORS.text,
+    );
+  }
+  drawText(ctx, 'ESC — назад', VIEW_W / 2, VIEW_H - 12, 'center', COLORS.dim);
 }
 
 function renderMenuList(

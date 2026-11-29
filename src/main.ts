@@ -41,6 +41,8 @@ import {
   renderPause,
   renderSettings,
   renderActSelect,
+  renderControls,
+  CONTROLS_ROWS,
   renderGallery,
   renderPhone,
   renderArrest,
@@ -93,6 +95,15 @@ const ACT_CLEAR_FLAGS: Record<number, string> = {
   5: 'act4_done',
   6: 'act5_done',
 };
+/** Цель акта (журнал заданий). */
+const ACT_OBJECTIVE: Record<number, string> = {
+  1: 'Доберись до метро (Решала, ломбард)',
+  2: 'Прорвись через метро к «Арбатской»',
+  3: 'Пересеки Старый Арбат — найди посредника',
+  4: 'Прорвись через Новый Арбат',
+  5: 'Дойди до моста у Москва-Сити',
+  6: 'Поднимись на 85-й этаж — спаси брата',
+};
 
 /** Скорость печати реплик, символов/сек (typewriter). */
 const DIALOG_CPS = 50;
@@ -134,9 +145,11 @@ class Game {
 
   private save: SaveState = createDefaultSaveState();
   private mode: Mode = 'title';
-  private titleScreen: 'main' | 'settings' = 'main';
+  private titleScreen: 'main' | 'settings' | 'controls' = 'main';
+  private settingsReturn: 'title' | 'pause' = 'title';
   private settings: SettingsState = { volume: 100, screenShake: true, flashes: true };
   private settingsSelected = 0;
+  private questsOpen = false;
   private pauseSelected = 0;
   private camera!: Camera;
   private courier!: Courier;
@@ -395,6 +408,21 @@ class Game {
     return flag ? this.save.flags[flag] === true : false;
   }
 
+  /** Цели текущего акта для журнала заданий. */
+  private objectives(): string[] {
+    if (this.save.currentAct === 0) {
+      const t = Math.max(0, Math.ceil(this.orderDeadline));
+      const late = this.orderDeadline <= 0;
+      const mm = Math.floor(t / 60);
+      const ss = String(t % 60).padStart(2, '0');
+      return [
+        `Доставь 3 заказа: ${this.deliveriesDone}/3`,
+        `Доставка: ${mm}:${ss}${late ? ' — опоздание!' : ''}`,
+      ];
+    }
+    return [ACT_OBJECTIVE[this.save.currentAct] ?? `Акт ${this.save.currentAct}`];
+  }
+
   /** Проверить новые достижения и показать тост. */
   private syncAchievements(): void {
     const now = evaluateAchievements(this.save);
@@ -557,10 +585,18 @@ class Game {
             this.settingsSelected = 0;
           }
         }
+      } else if (this.titleScreen === 'controls') {
+        // экран управления: листание списка, ESC — назад в настройки
+        if (this.input.wasPressed('UP')) this.settingsSelected = Math.max(0, this.settingsSelected - 1);
+        if (this.input.wasPressed('DOWN')) this.settingsSelected = Math.min(CONTROLS_ROWS.length - 1, this.settingsSelected + 1);
+        if (this.input.wasPressed('CANCEL') || this.input.wasPressed('CONFIRM')) {
+          this.titleScreen = 'settings';
+          this.settingsSelected = 3;
+        }
       } else {
         // настройки
         if (this.input.wasPressed('UP')) this.settingsSelected = Math.max(0, this.settingsSelected - 1);
-        if (this.input.wasPressed('DOWN')) this.settingsSelected = Math.min(3, this.settingsSelected + 1);
+        if (this.input.wasPressed('DOWN')) this.settingsSelected = Math.min(4, this.settingsSelected + 1);
         if (this.input.wasPressed('LEFT') || this.input.wasPressed('RIGHT')) {
           const dir = this.input.wasPressed('RIGHT') ? 1 : -1;
           if (this.settingsSelected === 0) {
@@ -572,9 +608,17 @@ class Game {
             this.settings = { ...this.settings, flashes: !this.settings.flashes };
           }
         }
-        if (this.input.wasPressed('CANCEL') || (this.input.wasPressed('CONFIRM') && this.settingsSelected === 3)) {
-          this.titleScreen = 'main';
-          this.titleSelected = 2;
+        if (this.input.wasPressed('CONFIRM') && this.settingsSelected === 3) {
+          this.titleScreen = 'controls';
+          this.settingsSelected = 0;
+        } else if (this.input.wasPressed('CANCEL') || (this.input.wasPressed('CONFIRM') && this.settingsSelected === 4)) {
+          if (this.settingsReturn === 'pause') {
+            this.mode = 'pause';
+            this.settingsReturn = 'title';
+          } else {
+            this.titleScreen = 'main';
+            this.titleSelected = 5;
+          }
         }
       }
     } else if (this.mode === 'play') {
@@ -586,14 +630,19 @@ class Game {
       }
     } else if (this.mode === 'pause') {
       if (this.input.wasPressed('UP')) this.pauseSelected = Math.max(0, this.pauseSelected - 1);
-      if (this.input.wasPressed('DOWN')) this.pauseSelected = Math.min(3, this.pauseSelected + 1);
+      if (this.input.wasPressed('DOWN')) this.pauseSelected = Math.min(4, this.pauseSelected + 1);
       if (this.input.wasPressed('PAUSE') || this.input.wasPressed('CANCEL')) {
         this.mode = 'play';
       } else if (this.input.wasPressed('CONFIRM')) {
         if (this.pauseSelected === 0) this.mode = 'play';
         else if (this.pauseSelected === 1) this.openSub('gallery');
         else if (this.pauseSelected === 2) this.openSub('phone');
-        else {
+        else if (this.pauseSelected === 3) {
+          this.titleScreen = 'settings';
+          this.settingsReturn = 'pause';
+          this.settingsSelected = 0;
+          this.mode = 'title';
+        } else {
           this.mode = 'title';
           this.titleScreen = 'main';
           this.titleSelected = 0;
@@ -836,6 +885,8 @@ class Game {
     }
 
     const act = ACTS[this.save.currentAct];
+    // журнал заданий (Tab)
+    if (this.input.wasPressed('QUESTS')) this.questsOpen = !this.questsOpen;
     // Проезжая часть (уличные акты): выше ROAD_Y — быстрее, но под колёса (docs/16 §5.3)
     const onRoad = isStreetAct(this.save.currentAct) && this.courier.state.y < ROAD_Y;
     this.courier.vehicleMult = this.save.vehicle ? VEHICLE_SPEED[this.save.vehicle] : onRoad ? 1.25 : 1;
@@ -1486,7 +1537,12 @@ class Game {
     if (this.mode === 'title') {
       if (this.titleScreen === 'settings') {
         renderSettings(ctx, this.settings, this.settingsSelected);
-        renderHint(ctx, '←→ — менять · ESC — назад', true);
+        renderHint(ctx, '←→ — менять · ENTER — управление · ESC — назад', true);
+        this.renderSnow(ctx);
+        return;
+      }
+      if (this.titleScreen === 'controls') {
+        renderControls(ctx, this.settingsSelected);
         this.renderSnow(ctx);
         return;
       }
@@ -1524,7 +1580,7 @@ class Game {
     renderHUD(ctx, this.save);
 
     if (this.mode === 'pause') {
-      renderPause(ctx, ['ПРОДОЛЖИТЬ', 'ВОСПОМИНАНИЯ', 'ТЕЛЕФОН', 'В МЕНЮ'], this.pauseSelected);
+      renderPause(ctx, ['ПРОДОЛЖИТЬ', 'ВОСПОМИНАНИЯ', 'ТЕЛЕФОН', 'НАСТРОЙКИ', 'В МЕНЮ'], this.pauseSelected);
     }
 
     if (this.mode === 'play') {
@@ -1540,27 +1596,28 @@ class Game {
       if (this.heldItem) renderHint(ctx, 'X — бросить предмет');
       else if (nearThrowable) renderHint(ctx, 'E — поднять предмет');
       else if (near) renderHint(ctx, 'E — взаимодействовать');
-      else if (this.tutorialTimer > 0 && this.tutorialText) renderHint(ctx, this.tutorialText);
-      if (this.save.currentAct === 0) {
-        drawText(ctx, 'Смена: доставь 3 заказа (жёлтые метки > E)', 6, 18, 'left', '#dfe6e9');
-        drawText(ctx, 'C — уклон · Q — еда · Shift — бег', 6, 28, 'left', '#aeb6bd');
-        // статус заказов + таймер доставки
-        drawText(ctx, `Заказы: ${this.deliveriesDone}/3`, 6, 40, 'left', '#dfe6e9');
-        const t = Math.max(0, Math.ceil(this.orderDeadline));
-        const late = this.orderDeadline <= 0;
-        const mm = Math.floor(t / 60);
-        const ss = String(t % 60).padStart(2, '0');
-        drawText(
-          ctx,
-          `Доставка: ${mm}:${ss}${late ? ' — опоздание!' : ''}`,
-          6,
-          50,
-          'left',
-          late ? '#ff4757' : '#ffd166',
-        );
-      }
-      if (isStreetAct(this.save.currentAct)) {
-        drawText(ctx, 'Проезжая часть (верх) быстрее — смотри под колёса', 6, 18, 'left', '#aeb6bd');
+
+      // журнал заданий: значок коробки → раскрывается по Tab
+      const obj = this.objectives();
+      if (this.questsOpen) {
+        const w = 158;
+        const h = 16 + obj.length * 10;
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = COLORS.panel;
+        ctx.fillRect(4, 20, w, h);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = COLORS.border;
+        ctx.fillRect(4, 20, w, 1);
+        ctx.fillRect(4, 20 + h - 1, w, 1);
+        drawText(ctx, 'ЗАДАНИЯ', 8, 23, 'left', COLORS.accent);
+        for (let i = 0; i < obj.length; i++) drawText(ctx, obj[i], 8, 34 + i * 10, 'left', COLORS.text);
+      } else {
+        // значок коробки + подсказка Tab
+        ctx.fillStyle = '#ff7b00';
+        ctx.fillRect(4, 24, 6, 5);
+        ctx.fillStyle = '#e56b00';
+        ctx.fillRect(4, 29, 6, 1);
+        drawText(ctx, 'Tab', 14, 24, 'left', COLORS.dim);
       }
     }
 
