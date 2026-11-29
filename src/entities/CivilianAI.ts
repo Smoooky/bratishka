@@ -27,10 +27,12 @@ export class Civilian extends Actor {
       this.aiState = 'panic';
       this.state.vx = -this.dir * PANIC_SPEED * PX_PER_FRAME;
       this.state.vy = 0;
+      this.state.facing = this.state.vx >= 0 ? 1 : -1; // бежит туда, куда смотрит
     } else {
       this.aiState = 'walk';
       this.state.vx = this.dir * WALK_SPEED * PX_PER_FRAME;
       this.state.vy = 0;
+      this.state.facing = this.state.vx >= 0 ? 1 : -1;
     }
     this.update(dt);
   }
@@ -41,6 +43,7 @@ export class Civilian extends Actor {
     this.aiState = 'panic';
     this.state.vx = -this.dir * PANIC_SPEED * PX_PER_FRAME;
     this.state.vy = 0;
+    this.state.facing = this.state.vx >= 0 ? 1 : -1;
   }
 
   /**

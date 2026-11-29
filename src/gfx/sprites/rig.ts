@@ -272,14 +272,14 @@ export function drawRig(
   const torsoY = -19;
   const headY = -25;
 
-  // дальняя нога/рука
-  drawLeg(ctx, 1 + f.legB.dx, hipY + f.legB.dy, f.legB, rig, col);
+  // дальняя нога (сзади, слева) / дальняя рука
+  drawLeg(ctx, -3 + f.legB.dx, hipY + f.legB.dy, f.legB, rig, col);
   drawArm(ctx, -3 + f.armB.dx + lean * 0.5, torsoY + 2 + f.armB.dy, f.armB, { ...rig, gear: 'none' }, false, col);
   // торс + голова
   drawTorso(ctx, f.torso.dx + lean * 0.5, torsoY + f.torso.dy, rig, col);
   drawHead(ctx, f.head.dx + lean, headY + f.head.dy, rig, col);
-  // ближняя нога/рука
-  drawLeg(ctx, -3 + f.legF.dx, hipY + f.legF.dy, f.legF, rig, col);
+  // ближняя нога (спереди, справа) / ближняя рука
+  drawLeg(ctx, 1 + f.legF.dx, hipY + f.legF.dy, f.legF, rig, col);
   drawArm(ctx, 3 + f.armF.dx + lean, torsoY + 2 + f.armF.dy, f.armF, rig, true, col);
 
   ctx.restore();
