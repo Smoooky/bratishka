@@ -9,6 +9,7 @@
 - `gfx/` — палитры актов (`palette.ts`), рендер сцены (`render.ts`), гибридный загрузчик Hi-Bit PNG-атласов 64x96 (`atlas.ts` + `sprites/sheets.ts`, ассеты в `public/assets/sprites/`) с автоматическим fallback на процедурный `Rig` (`sprites/rig.ts` и легкие конфиги `courier.ts`, `enemies.ts`, `bosses.ts`, `civilians.ts`). Запекание шаблонов: `scripts/bake-rig.ts`.
 - `platform/` и `ui/` — браузерная обвязка, сохранения, звук и интерфейс.
 - `gfx/atmosphere.ts` — лёгкий слой Hi-Bit атмосферы (кэшированные в `OffscreenCanvas` ореолы света фонарей/неона, рефлексы на дороге/набережной, пар изо рта на морозных актах 0/1/3/4/5 и мягкая виньетка до HUD; `renderAtmosphere(ctx, camX, act, length, t)`).
+- `gfx/backdrops.ts` — кеширующий загрузчик PNG-панорам `/assets/bg/<id>.png` (silent fallback на процедурный фон) + `drawBackdrop(ctx, id, camX, factor, bottomY, scale)` с бесшовным зацикливанием; Бутово (акты 0 и 1): только `act1_skyline` на параллаксе 0.12, scale 0.78, основание на `PARK_Y - 48`, фильтр `brightness(0.6) saturate(0.85)` (сохраняется/сбрасывается через `ctx.save/restore` в `drawBackdrop(ctx, id, { camX, factor, bottomY, scale, filter })`), процедурные коробки отключены (спрайт — только fallback), ночная дымка `rgba(90,115,155,0.14)` 12px под основанием.
 
 ## ЖЕСТКИЕ ПРАВИЛА ЭКОНОМИИ ТОКЕНОВ
 1. **Контент и доки:** НЕ читай файлы в `content/**/*.json` и `docs/MASTER.md` в основной сессии. Для чтения или правок сюжета, актов, диалогов и баланса вызывай субагента `content-worker`.
