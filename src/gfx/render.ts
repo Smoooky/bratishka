@@ -343,16 +343,18 @@ function drawFar(ctx: CanvasRenderingContext2D, camX: number, act: number): void
     // Бутово: вместо процедурных коробок — Hi-Bit панорама act1_skyline
     // (в среде без Image/до загрузки — тихий fallback на процедурный силуэт).
     if (!hasBackdrop('act1_skyline')) preloadBackdrop('act1_skyline');
+    // Крупные панельки (≈1329×225 при 0.5 → ≈665×112): верх у Y≈22,
+    // нижний край заходит за тротуар (WALK_MIN_Y + 18) — без чёрной пустоты за домами
     const drawn = drawBackdrop(ctx, 'act1_skyline', {
       camX,
       factor: 0.12,
-      bottomY: PARK_Y - 48,
-      scale: 0.78,
+      bottomY: WALK_MIN_Y + 18,
+      scale: 0.5,
       filter: 'brightness(0.6) saturate(0.85)',
     });
     if (drawn) {
       // тонкая полоска ночной дымки у нижнего края панорамы
-      rect(ctx, 0, PARK_Y - 52, 320, 4, 'rgba(90,115,155,0.14)');
+      rect(ctx, 0, WALK_MIN_Y + 14, 320, 4, 'rgba(90,115,155,0.14)');
       return;
     }
     if (!drawn) return skylineFar(ctx, camX, act, pal);
@@ -1004,10 +1006,80 @@ export function drawActBackground(
   const act = Math.max(0, Math.min(6, Math.floor(actId)));
   drawSky(ctx, act);
   drawFar(ctx, camX, act);
+  drawMidPlan(ctx, camX, act);
   drawMid(ctx, camX, act);
   drawGround(ctx, act, camX);
   drawStreetWall(ctx, camX, act, buildings);
   drawLandmarks(ctx, camX, act, buildings);
+}
+
+/**
+ * Средний план Бутово между далёкой панорамой и уличной стеной: мягкая дымка
+ * у подножия высоток (Y 85..114) + непрерывная линия забора, сугробов и кустов
+ * на параллаксе 0.45 вдоль `WALK_MIN_Y` — убирает «обрыв» фона.
+ */
+export function drawMidPlan(ctx: CanvasRenderingContext2D, camX: number, act: number): void {
+  if (act !== 0 && act !== 1) return;
+  const pal = actPalette(act);
+  // 1) дымка/тень: дальние основания зданий растворяются в глубине
+  const haze = ctx.createLinearGradient(0, 85, 0, WALK_MIN_Y);
+  haze.addColorStop(0, 'rgba(10,16,34,0)');
+  haze.addColorStop(0.6, 'rgba(10,16,34,0.45)');
+  haze.addColorStop(1, 'rgba(8,12,26,0.85)');
+  ctx.save();
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 85, 320, WALK_MIN_Y - 85);
+  ctx.restore();
+
+  // 2) Hi-Bit слой среднего плана: параллакс 0.45, низ на WALK_MIN_Y + 2
+  if (!hasBackdrop('act1_midground')) preloadBackdrop('act1_midground');
+  const midDrawn = drawBackdrop(ctx, 'act1_midground', {
+    camX,
+    factor: 0.45,
+    bottomY: WALK_MIN_Y - 10,
+    scale: 0.5,
+    // темнее передних домов, светлее дальних многоэтажек
+    filter: 'brightness(0.52) saturate(0.8)',
+  });
+  if (midDrawn) {
+    // ворота гаражей приподняты: под ними плотная полоса ночного снега/земли до WALK_MIN_Y
+    rect(ctx, 0, WALK_MIN_Y - 10, 320, 10, '#1a2030');
+    rect(ctx, 0, WALK_MIN_Y - 10, 320, 1, '#2c3547');
+    rect(ctx, 0, WALK_MIN_Y - 2, 320, 2, '#232b39');
+    return;
+  }
+
+  // 3) процедурный fallback (без Image/до загрузки PNG)
+  const px = Math.floor(camX * 0.45);
+  for (let wx = Math.floor(px / 46) * 46; wx < px + 320; wx += 46) {
+    const sx = wx - px;
+    const r = hash(wx * 7 + 3);
+    if (r > 0.62) continue; // промежутки
+    const bw = 6 + Math.floor(r * 9);
+    const bh = 8 + Math.floor(hash(wx * 11) * 7);
+    const bx = sx + Math.floor(hash(wx * 5) * 18);
+    rect(ctx, bx + Math.floor(bw / 2) - 1, WALK_MIN_Y - bh, 2, bh, '#101725'); // ствол
+    rect(ctx, bx, WALK_MIN_Y - bh - 3, bw, 5, '#16203a'); // крона (тень)
+    rect(ctx, bx + 1, WALK_MIN_Y - bh - 4, bw - 2, 2, '#1c2842');
+    rect(ctx, bx + 1, WALK_MIN_Y - bh - 4, Math.max(2, bw - 4), 1, '#7d8ba6'); // снег на ветках
+  }
+  // невысокий заснеженный бетонный забор/парапет
+  const WALL_H = 9;
+  rect(ctx, 0, WALK_MIN_Y - WALL_H, 320, WALL_H, '#2b3444');
+  rect(ctx, 0, WALK_MIN_Y - WALL_H, 320, 1, '#8d9bb2'); // верхняя кромка
+  rect(ctx, 0, WALK_MIN_Y - WALL_H + 1, 320, 1, pal.windowDim);
+  for (let wx = Math.floor(camX / 34) * 34; wx < camX + 340; wx += 34) {
+    const sx = wx - camX;
+    rect(ctx, sx, WALK_MIN_Y - WALL_H - 1, 2, WALL_H + 1, '#232b39');
+    rect(ctx, sx - 1, WALK_MIN_Y - WALL_H - 2, 4, 2, '#96a4bb');
+  }
+  // полоса сугробов вдоль основания забора
+  for (let wx = Math.floor(camX / 12) * 12; wx < camX + 336; wx += 12) {
+    const sx = wx - camX;
+    const r = hash(wx * 13 + 5);
+    rect(ctx, sx, WALK_MIN_Y - 2, 12, 2, r < 0.5 ? '#5b6a80' : '#4e5c72');
+    if (r < 0.4) rect(ctx, sx + 2, WALK_MIN_Y - 3, 6, 1, '#8a99ad');
+  }
 }
 
 /** Совместимый экспорт: старый вызов drawBackground(ctx, camX) рисует акт 0; actId — опционально. */

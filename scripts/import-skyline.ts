@@ -4,7 +4,7 @@ import { PNG } from 'pngjs';
 
 const SRC_PATH = process.argv.at(2) ?? 'tmp/giga-skyline-act1.jpeg';
 const OUT_PATH = process.argv.at(3) ?? 'public/assets/bg/act1_skyline.png';
-const TARGET_H = Number(process.argv.at(4) ?? 56); // 56 физических px (= 28 логических px на холсте 640x360)
+const TARGET_H = Number(process.argv.at(4) ?? 225); // 225 физических px (= 112 логических px, scale 0.5 на холсте 640x360)
 
 function decodeAny(path: string): { width: number; height: number; data: Uint8Array } {
   const buf = readFileSync(path);

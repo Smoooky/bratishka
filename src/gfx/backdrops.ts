@@ -18,6 +18,7 @@ const pending = new Set<string>();
 /** Явный URL конкретного фона (по умолчанию `/assets/bg/${id}.png`; `prop_*`/`building_*`/`car_*` — `/assets/props/`). */
 const URLS: Record<string, string> = {
   act1_skyline: '/assets/bg/act1_skyline.png',
+  act1_midground: '/assets/bg/act1_midground.png',
   car_0: '/assets/props/car_0.png',
   car_1: '/assets/props/car_1.png',
   car_2: '/assets/props/car_2.png',
