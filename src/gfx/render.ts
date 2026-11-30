@@ -12,7 +12,6 @@ import type { PoseName } from './sprites/rig';
 import type { CivilianKind } from '../entities/CivilianAI';
 import { actPalette, isStreetAct, PARK_Y, ROAD_Y, type ActPalette } from './palette';
 import { drawBackdrop, drawProp, getBackdrop, hasBackdrop, preloadBackdrop } from './backdrops';
-import { BAY_W, carFor, type ParkedCar } from '../systems/parking';
 import { drawPixText } from '../ui/pixelfont';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
 
@@ -584,21 +583,8 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
   if (isStreet) {
     // полоса сугробов вдоль бордюра тротуара
     curbSnow(ctx, camX);
-    // парковочный ряд: тёмная полоса, разметка мест и припаркованные машины (по мировым координатам)
+    // парковочный ряд: тёмная полоса (машины рисует drawParkedCars поверх персонажей)
     rect(ctx, 0, PARK_Y, 320, ROAD_Y - PARK_Y, '#12161f');
-    const ground = ROAD_Y - 1;
-    for (let bay = Math.floor(camX / BAY_W) - 1; bay * BAY_W < camX + 320 + BAY_W; bay++) {
-      const sx = bay * BAY_W - camX;
-      const car = carFor(act, bay);
-      if (car) {
-        drawParkedCar(ctx, sx + car.x - bay * BAY_W, ground, car);
-      } else {
-        // пустое парковочное место — белая разметка
-        rect(ctx, sx + 3, ground - 5, 1, 5, '#4a5363');
-        rect(ctx, sx + BAY_W - 4, ground - 5, 1, 5, '#4a5363');
-        rect(ctx, sx + 3, ground - 6, BAY_W - 7, 1, '#4a5363');
-      }
-    }
 
     // проезжая часть внизу: асфальт + прерывистая разметка + бордюр
     rect(ctx, 0, ROAD_Y, 320, 180 - ROAD_Y, '#0e131c');
@@ -723,7 +709,8 @@ const PROP_SIZE: Record<StreetPropId, { w: number; h: number }> = {
  */
 const WALK_MIN_Y = 114;
 /** Урны ставятся у бордюра дороги. */
-const CURB_Y = PARK_Y;
+/** Передняя кромка тротуара: на 3px ниже нижней границы ходьбы — кроссовки не наезжают на стенку. */
+const CURB_Y = PARK_Y + 3;
 
 /** Масштаб PNG-пропса (исходник 2× от логики 320×180). Чайхана/ёлка чуть крупнее. */
 const PROP_SCALE: Partial<Record<StreetPropId, number>> = {
@@ -749,6 +736,7 @@ function streetAssetsReady(): boolean {
 /** Поставить пропсы в очередь загрузки (без Image — тихий no-op). */
 function ensureStreetProps(): void {
   for (const id of STREET_PROP_IDS) preloadBackdrop(id);
+  for (const id of CAR_PNG_IDS) preloadBackdrop(id);
 }
 
 /** Один PNG-пропс с привязкой нижнего края (по умолчанию — стена домов); `false` — не готов. */
@@ -776,8 +764,18 @@ function curbSnow(ctx: CanvasRenderingContext2D, camX: number): void {
     if (r < 0.15) continue;
     const sx = wx - camX;
     const hgt = 1 + Math.round(r * 2);
-    rect(ctx, sx, PARK_Y - hgt, 16, hgt, r < 0.5 ? C.snowGround : '#c3ccd6');
-    rect(ctx, sx + Math.floor(r * 8), PARK_Y - hgt, 4 + Math.floor(r * 6), 1, '#eef4f8');
+    // сугроб в тени — холодный серо-голубой, тёплый только там, где светит фонарь
+    const x0 = wx;
+    const lit = Math.abs(((x0 - 140) % 260 + 260) % 260) < 46;
+    rect(ctx, sx, PARK_Y - hgt, 16, hgt, r < 0.5 ? '#5b6a80' : '#4e5c72');
+    rect(
+      ctx,
+      sx + Math.floor(r * 8),
+      PARK_Y - hgt,
+      4 + Math.floor(r * 6),
+      1,
+      lit ? '#ffcf7a' : '#8a99ad',
+    );
   }
 }
 
@@ -1017,6 +1015,23 @@ export function drawBackground(ctx: CanvasRenderingContext2D, camX: number, actI
   drawActBackground(ctx, camX, actId);
 }
 
+/**
+ * Припаркованные у обочины машины Бутово — ближний к камере план: рисуются
+ * ПОСЛЕ тротуара, пропсов и персонажей, поверх урн у бордюра.
+ */
+export function drawParkedCars(ctx: CanvasRenderingContext2D, camX: number, act: number): void {
+  if (act !== 0 && act !== 1) return;
+  const ground = PARK_Y + 9;
+  for (let worldX = carStripStart(camX); worldX < camX + 340; ) {
+    const sx = worldX - camX;
+    const step = carStripStep(act, worldX);
+    drawPngCar(ctx, act, worldX, sx, ground);
+    // без PNG процедурный трафик в Бутово отключён: старые машины-коробки
+    // давали плоские прямоугольники на дороге — пусть лучше будет пустая полоса
+    worldX += step;
+  }
+}
+
 export function drawLamp(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   // столб
   ctx.fillStyle = '#1c2338';
@@ -1073,70 +1088,49 @@ function roadSign(ctx: CanvasRenderingContext2D, x: number, y: number, seed: num
   rect(ctx, x - 3, y - 20, 7, 1, C.snowGround);
 }
 
-/** Припаркованная машина в парковочном ряду: разные типы кузова (седан/хэтчбек/фургон/такси/джип). */
-function drawParkedCar(ctx: CanvasRenderingContext2D, x: number, y: number, car: ParkedCar): void {
-  const { w, kind, color } = car;
-  const windowC = '#0d1326';
-  const wheelC = '#0a0c12';
-  const edge = '#0a0c12';
-  // 1px тёмный контур кузова — не выглядит плоским кирпичом
-  const roof = y - 12;
-  rect(ctx, x - 1, roof - 1, w + 2, y - roof + 2, edge);
-  // колёса: арки + диски
-  for (const wx of [x + 3, x + w - 8]) {
-    rect(ctx, wx - 1, y - 4, 7, 4, edge); // колесо целиком
-    rect(ctx, wx, y - 3, 5, 3, wheelC);
-    rect(ctx, wx + 2, y - 2, 1, 1, '#5a6474'); // диск
+/** PNG-машины улицы Бутово (`public/assets/props/car_*.png`), рисуются 1:1 в буфер 640×360 (scale 0.5). */
+const CAR_PNG_IDS = ['car_0', 'car_1', 'car_2', 'car_3'] as const;
+
+/** Шаг между машинами вдоль дороги: 135–175 логических px по мировому X. */
+function carStripStep(act: number, worldX: number): number {
+  return 135 + Math.floor(hash(worldX * 0.37 + act * 13.7) * 41);
+}
+
+/** Первая машина левее левого края экрана — шаг детерминирован от мирового X. */
+function carStripStart(camX: number): number {
+  let x = 0;
+  // шаг зависит от предыдущего X, поэтому идём от нуля (быстро, шагов немного)
+  while (x > camX - 200) x -= 170;
+  while (x < camX - 200) x += carStripStep(0, x);
+  return x;
+}
+
+/**
+ * Нарисовать PNG-машину в мировой точке `worldX`. Возвращает `false`, если картинка
+ * ещё не загружена (тогда вызывающий рисует процедурный fallback). Каждый 5-й слот —
+ * пустой карман (разметка остаётся от полосы парковки).
+ */
+function drawPngCar(ctx: CanvasRenderingContext2D, act: number, worldX: number, sx: number, ground: number): boolean {
+  const r = hash(worldX * 0.11 + act * 3.1);
+  if (r < 0.18) return true; // редкий пустой карман
+  const id = CAR_PNG_IDS[Math.floor(hash(worldX * 0.53 + act) * CAR_PNG_IDS.length) % CAR_PNG_IDS.length];
+  const img = getBackdrop(id);
+  if (!img) {
+    preloadBackdrop(id);
+    return false;
   }
-
-  if (kind === 2) {
-    // фургон/буханка: высокий короб
-    rect(ctx, x, y - 13, w, 10, color);
-    rect(ctx, x, y - 6, w, 1, 'rgba(0,0,0,0.28)'); // линия борта
-    rect(ctx, x + w - 6, y - 11, 4, 5, windowC);
-    rect(ctx, x + 7, y - 11, w - 14, 2, windowC);
-    rect(ctx, x + 1, y - 13, w - 3, 1, C.snowGround);
-  } else if (kind === 4) {
-    // джип: высокий кузов + рейлинги
-    rect(ctx, x, y - 11, w, 8, color);
-    rect(ctx, x, y - 6, w, 1, 'rgba(0,0,0,0.28)');
-    rect(ctx, x + 4, y - 9, w - 10, 4, windowC);
-    rect(ctx, x + 5, y - 13, w - 10, 2, windowC);
-    rect(ctx, x + w / 2 - 1, y - 9, 1, 4, color); // стойка
-    rect(ctx, x + 1, y - 11, w - 3, 1, C.snowGround);
-  } else if (kind === 1) {
-    // хэтчбек: короткий капот, высокая корма
-    rect(ctx, x, y - 9, w, 6, color);
-    rect(ctx, x + w - 9, y - 12, 9, 5, color);
-    rect(ctx, x + w - 7, y - 11, 6, 3, windowC);
-    rect(ctx, x + 3, y - 7, 6, 3, windowC);
-    rect(ctx, x + w - 4, y - 9, 1, 3, 'rgba(255,255,255,0.14)'); // блик
-    rect(ctx, x + w - 8, y - 12, 7, 1, C.snowGround);
-  } else {
-    // седан / такси: кабина по центру
-    rect(ctx, x, y - 8, w, 5, color);
-    rect(ctx, x + 4, y - 12, w - 9, 5, color);
-    rect(ctx, x + 6, y - 11, w - 13, 3, windowC);
-    rect(ctx, x + 6 + Math.floor((w - 13) / 2), y - 11, 1, 3, color); // стойка
-    rect(ctx, x + 4, y - 12, w - 9, 1, C.snowGround);
-    rect(ctx, x + 1, y - 7, w - 2, 1, 'rgba(255,255,255,0.12)'); // блик по борту
-  }
-
-  // двери: тонкая линия и ручка
-  rect(ctx, x + Math.floor(w / 2), y - 7, 1, 4, 'rgba(0,0,0,0.35)');
-  rect(ctx, x + Math.floor(w / 2) - 3, y - 5, 2, 1, '#8f98a8');
-
-  // фары/габариты
-  rect(ctx, x + 1, y - 6, 2, 2, '#ffd166');
-  rect(ctx, x + w - 3, y - 6, 2, 2, '#c0392b');
-  rect(ctx, x + 2, y - 5, 1, 1, '#fff3c4'); // блик фары
-
-  // такси: шашечки на крыше
-  if (kind === 3) {
-    rect(ctx, x + 7, y - 13, 2, 1, '#ffd166');
-    rect(ctx, x + 9, y - 13, 2, 1, '#0d1326');
-    rect(ctx, x + 11, y - 13, 2, 1, '#ffd166');
-  }
+  const w = Math.round(img.width * 0.5);
+  const h = Math.round(img.height * 0.5);
+  const left = Math.round(sx);
+  const top = ground - h;
+  // мягкая контактная тень под колёсами
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.fillRect(left + 3, ground - 2, w - 6, 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(left + 1, ground, w - 2, 1);
+  ctx.drawImage(img.image, left, top, w, h);
+  ctx.restore();
+  return true;
 }
 
 function garlandPole(ctx: CanvasRenderingContext2D, x: number, y: number, seed: number): void {

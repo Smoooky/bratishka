@@ -189,8 +189,10 @@ function twinkle(wx: number, t: number): number {
 export function warmLights(camX: number, act: number, length: number, t: number): LightSpot[] {
   const pal = actPalette(act);
   const out: LightSpot[] = [];
-  const lampY = isStreetAct(act) ? 108 : 80;
-  for (let wx = 140; wx < length; wx += 260) {
+  const street = isStreetAct(act);
+  const butovo = act === 0 || act === 1; // Бутово: фонари уже нарисованы в PNG-панораме
+  const lampY = street ? 108 : 80;
+  for (let wx = 140; wx < length && !butovo; wx += 260) {
     const sx = wx - camX;
     if (sx < -48 || sx > VIEW_W + 48) continue;
     out.push({ x: wx + 7, y: lampY, r: 30, color: pal.warm, power: 1 });
@@ -358,10 +360,17 @@ export function renderAtmosphere(
   const prev = ctx.globalCompositeOperation;
   drawGlows(ctx, camX, act, length, t);
   if (hasReflections(act)) drawReflections(ctx, camX, act);
-  drawVignette(ctx);
   ctx.globalCompositeOperation = prev;
   ctx.globalAlpha = 1;
   ctx.imageSmoothingEnabled = false;
+}
+
+/**
+ * Пост-эффект ПОСЛЕ HUD (виньетка краёв). HUD рисуется поверх мира и тени дома,
+ * поэтому затемнение идёт последним тонким слоем и не съедает текст «ДОЛГ: …».
+ */
+export function renderPostHudAtmosphere(ctx: CanvasRenderingContext2D): void {
+  drawVignette(ctx);
 }
 
 /** Мягкая виньетка краёв экрана (логическая сетка 320×180). */

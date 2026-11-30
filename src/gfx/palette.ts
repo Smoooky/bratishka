@@ -33,7 +33,7 @@ export const ACT_PALETTES: ActPalette[] = [
     near: ['#404854', '#444e5a', '#3c444e', '#48525e'],
     windowLit: '#ffb85c', windowDim: '#3a4352',
     neon: '#ff7b00', warm: '#ffb84d',
-    groundTop: '#2a3138', groundBottom: '#171c22',
+    groundTop: '#1a2230', groundBottom: '#0f141d', // морозный графит
   },
   // I — район: чуть холоднее
   {
@@ -43,7 +43,7 @@ export const ACT_PALETTES: ActPalette[] = [
     near: ['#3e4652', '#424a58', '#3a424c', '#46505e'],
     windowLit: '#ffb85c', windowDim: '#38424f',
     neon: '#ff7b00', warm: '#ffb84d',
-    groundTop: '#283036', groundBottom: '#161a20',
+    groundTop: '#182030', groundBottom: '#0e131c', // морозный графит
   },
   // II — метро: холодный бетон и флуоресцент
   {

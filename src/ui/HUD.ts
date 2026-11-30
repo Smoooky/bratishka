@@ -25,6 +25,13 @@ export function formatMoney(value: number): string {
 
 /** HUD 320×180 (T4-01…T4-03, docs/04 §6.10). */
 export function render(ctx: CanvasRenderingContext2D, save: SaveState): void {
+  // тёмная подложка под верхний HUD: красный «ДОЛГ» читается поверх светлых окон дома
+  // (две полосы вместо градиента — работает и на no-op ctx в тестах)
+  ctx.fillStyle = 'rgba(6, 10, 20, 0.65)';
+  ctx.fillRect(0, 0, VIEW_W, 14);
+  ctx.fillStyle = 'rgba(6, 10, 20, 0.34)';
+  ctx.fillRect(0, 14, VIEW_W, 10);
+
   // HP + стамина: подписи слева, полоски правее
   drawText(ctx, 'HP', 4, 4, 'left', COLORS.text);
   drawBar(ctx, 16, 5, 56, 4, save.hp / 100, COLORS.hp);

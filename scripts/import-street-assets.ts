@@ -169,5 +169,4 @@ if (existsSync('tmp/giga-busstop.jpeg')) {
   if (list.at(0)) saveScaled(list.at(0)!, 'prop_busstop', 76);
 }
 
-npx tsx scripts/import-street-assets.ts
 

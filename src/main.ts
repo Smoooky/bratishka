@@ -54,11 +54,11 @@ import {
   COLORS,
   type SettingsState,
 } from './ui';
-import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawProps, drawShadow, type CourierPose } from './gfx/render';
+import { drawActBackground, drawAlly, drawBoss, drawBreakable, drawCivilian, drawCourier, drawEnemy, drawInteractable, drawMandarin, drawParkedCars, drawProps, drawShadow, type CourierPose } from './gfx/render';
 import { preloadCharacterSheets, COURIER_SHEET } from './gfx/sprites/sheets';
 import { computeAnimFrame } from './gfx/atlas';
 import { resolveFootstep, stepSfx, type FootstepPose } from './systems/Footsteps';
-import { drawBreath, renderAtmosphere, type BreathActor } from './gfx/atmosphere';
+import { drawBreath, renderAtmosphere, renderPostHudAtmosphere, type BreathActor } from './gfx/atmosphere';
 import { isStreetAct, PARK_Y, ROAD_Y } from './gfx/palette';
 import { preloadBackdrop } from './gfx/backdrops';
 import { parkedCarAt } from './systems/parking';
@@ -1881,6 +1881,8 @@ class Game {
       ctx.globalAlpha = 1;
     }
 
+    // виньетка — тонким слоем поверх мира, но ДО HUD: дом не перекрывает «ДОЛГ»
+    renderPostHudAtmosphere(ctx);
     renderHUD(ctx, this.save);
 
     if (this.mode === 'pause') {
@@ -2014,6 +2016,7 @@ class Game {
     // уличные предметы (screen space — сами вычитают camX)
     const act = ACTS[this.save.currentAct];
     drawProps(ctx, camX, this.save.currentAct, this.camera.levelLength);
+
 
     ctx.save();
     ctx.translate(-camX, 0);
@@ -2250,6 +2253,9 @@ class Game {
 
     ctx.restore(); // мир
     ctx.restore(); // тряска
+
+    // припаркованные у обочины машины — ближний план, поверх тротуара и урн
+    drawParkedCars(ctx, Math.floor(this.camera.x), this.save.currentAct);
 
     // пар изо рта у живых (холодные акты; в метро/пентхаусе выключен)
     if (this.settings.flashes) {

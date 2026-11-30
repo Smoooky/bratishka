@@ -15,14 +15,18 @@ interface LoadedBackdrop {
 const backdrops = new Map<string, LoadedBackdrop>();
 const pending = new Set<string>();
 
-/** Явный URL конкретного фона (по умолчанию `/assets/bg/${id}.png`; `prop_*`/`building_*` — `/assets/props/`). */
+/** Явный URL конкретного фона (по умолчанию `/assets/bg/${id}.png`; `prop_*`/`building_*`/`car_*` — `/assets/props/`). */
 const URLS: Record<string, string> = {
   act1_skyline: '/assets/bg/act1_skyline.png',
+  car_0: '/assets/props/car_0.png',
+  car_1: '/assets/props/car_1.png',
+  car_2: '/assets/props/car_2.png',
+  car_3: '/assets/props/car_3.png',
 };
 
 function urlFor(id: string): string {
   if (URLS[id]) return URLS[id];
-  if (id.startsWith('prop_') || id.startsWith('building_')) return `/assets/props/${id}.png`;
+  if (id.startsWith('prop_') || id.startsWith('building_') || id.startsWith('car_')) return `/assets/props/${id}.png`;
   return `/assets/bg/${id}.png`;
 }
 
