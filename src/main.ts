@@ -60,6 +60,7 @@ import { computeAnimFrame } from './gfx/atlas';
 import { resolveFootstep, stepSfx, type FootstepPose } from './systems/Footsteps';
 import { drawBreath, renderAtmosphere, type BreathActor } from './gfx/atmosphere';
 import { isStreetAct, PARK_Y, ROAD_Y } from './gfx/palette';
+import { preloadBackdrop } from './gfx/backdrops';
 import { parkedCarAt } from './systems/parking';
 
 import dialogsRaw from '../content/dialogs.json';
@@ -292,6 +293,7 @@ class Game {
     menuImg.src = `${import.meta.env.BASE_URL}assets/ui/menu_bg.png`;
     // PNG-атласы персонажей (public/assets/sprites/*.png); нет файлов — остаётся Rig.
     preloadCharacterSheets();
+    preloadBackdrop('act1_skyline');
     for (let i = 0; i < 70; i++) {
       this.snow.push({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H, vy: 8 + Math.random() * 18, wind: 2 + Math.random() * 6 });
     }

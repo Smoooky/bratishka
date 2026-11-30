@@ -11,6 +11,7 @@ import { drawCivilianSprite } from './sprites/civilians';
 import type { PoseName } from './sprites/rig';
 import type { CivilianKind } from '../entities/CivilianAI';
 import { actPalette, isStreetAct, PARK_Y, ROAD_Y, type ActPalette } from './palette';
+import { drawBackdrop, hasBackdrop, preloadBackdrop } from './backdrops';
 import { BAY_W, carFor, type ParkedCar } from '../systems/parking';
 import { drawPixText } from '../ui/pixelfont';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
@@ -339,6 +340,24 @@ function drawFar(ctx: CanvasRenderingContext2D, camX: number, act: number): void
   const pal = actPalette(act);
   if (act === 2) return metroFar(ctx, camX, pal);
   if (act === 5) return riverFar(ctx, camX, pal);
+  if (act === 0 || act === 1) {
+    // Бутово: вместо процедурных коробок — Hi-Bit панорама act1_skyline
+    // (в среде без Image/до загрузки — тихий fallback на процедурный силуэт).
+    if (!hasBackdrop('act1_skyline')) preloadBackdrop('act1_skyline');
+    const drawn = drawBackdrop(ctx, 'act1_skyline', {
+      camX,
+      factor: 0.12,
+      bottomY: PARK_Y - 48,
+      scale: 0.78,
+      filter: 'brightness(0.6) saturate(0.85)',
+    });
+    if (drawn) {
+      // тонкая полоска ночной дымки у нижнего края панорамы
+      rect(ctx, 0, PARK_Y - 52, 320, 4, 'rgba(90,115,155,0.14)');
+      return;
+    }
+    return skylineFar(ctx, camX, act, pal);
+  }
   return skylineFar(ctx, camX, act, pal);
 }
 
