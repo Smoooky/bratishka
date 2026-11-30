@@ -11,7 +11,7 @@ import { drawCivilianSprite } from './sprites/civilians';
 import type { PoseName } from './sprites/rig';
 import type { CivilianKind } from '../entities/CivilianAI';
 import { actPalette, isStreetAct, PARK_Y, ROAD_Y, type ActPalette } from './palette';
-import { drawBackdrop, hasBackdrop, preloadBackdrop } from './backdrops';
+import { drawBackdrop, drawProp, getBackdrop, hasBackdrop, preloadBackdrop } from './backdrops';
 import { BAY_W, carFor, type ParkedCar } from '../systems/parking';
 import { drawPixText } from '../ui/pixelfont';
 import type { EnemyType, BossType } from '../entities/enemyDefs';
@@ -356,7 +356,7 @@ function drawFar(ctx: CanvasRenderingContext2D, camX: number, act: number): void
       rect(ctx, 0, PARK_Y - 52, 320, 4, 'rgba(90,115,155,0.14)');
       return;
     }
-    return skylineFar(ctx, camX, act, pal);
+    if (!drawn) return skylineFar(ctx, camX, act, pal);
   }
   return skylineFar(ctx, camX, act, pal);
 }
@@ -406,26 +406,6 @@ function cozyMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): 
         rect(ctx, x + 1, gy, 1, 2, (gy & 8) === 0 ? pal.warm : pal.neon);
       }
     }
-  });
-}
-
-function fencesMid(ctx: CanvasRenderingContext2D, camX: number, pal: ActPalette): void {
-  band(camX, 0.55, 58, (i, x) => {
-    const r = hash(i * 13 + 3);
-    if (r < 0.35) {
-      for (let g = 0; g < 3; g++) {
-        rect(ctx, x + g * 14, HORIZON - 14, 12, 14, pal.mid[g % pal.mid.length]);
-        rect(ctx, x + g * 14 + 2, HORIZON - 10, 8, 10, '#0a0e18');
-      }
-      return;
-    }
-    const hgt = 34 + Math.floor(r * 28);
-    rect(ctx, x, HORIZON - hgt, 38, hgt, pal.mid[i % pal.mid.length]);
-    if (hash(i * 7 + 5) < 0.5) {
-      rect(ctx, x + 7, HORIZON - hgt + 7, 5, 5, pal.windowDim);
-      rect(ctx, x + 22, HORIZON - hgt + 7, 5, 5, hash(i * 29) < 0.3 ? pal.windowLit : pal.windowDim);
-    }
-    for (let bx = x; bx < x + 38; bx += 5) rect(ctx, bx, HORIZON - hgt - 2, 2, 2, pal.near[0]);
   });
 }
 
@@ -531,7 +511,9 @@ function drawMid(ctx: CanvasRenderingContext2D, camX: number, act: number): void
   if (act === 2) return metroMid(ctx, camX, pal);
   if (act === 5) return riverMid(ctx, camX, pal);
   if (act === 6) return penthouseMid(ctx, camX, pal);
-  if (act === 1) return fencesMid(ctx, camX, pal);
+  // Бутово (акты 0/1): фасады — только PNG-город в drawStreetWall, старые тёмные
+  // многоэтажки с окнами больше не рисуются
+  if (act === 0 || act === 1) return;
   if (act === 3) return arbatMid(ctx, camX, pal);
   if (act === 4) return towersMid(ctx, camX, pal);
   return cozyMid(ctx, camX, pal);
@@ -569,6 +551,7 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
     return;
   }
   // улица/тротуар
+  ensureStreetProps();
   const isStreet = isStreetAct(act);
   const walkBottom = isStreet ? ROAD_Y : 180; // низ тротуара (выше дороги — у улиц)
   const g = ctx.createLinearGradient(0, HORIZON, 0, 180);
@@ -599,6 +582,8 @@ function drawGround(ctx: CanvasRenderingContext2D, act: number, camX: number): v
   }
 
   if (isStreet) {
+    // полоса сугробов вдоль бордюра тротуара
+    curbSnow(ctx, camX);
     // парковочный ряд: тёмная полоса, разметка мест и припаркованные машины (по мировым координатам)
     rect(ctx, 0, PARK_Y, 320, ROAD_Y - PARK_Y, '#12161f');
     const ground = ROAD_Y - 1;
@@ -692,6 +677,8 @@ function drawLandmarks(
   buildings: readonly BuildingSprite[] | undefined,
 ): void {
   const pal = actPalette(act);
+  // Бутово: весь 1×-слой — только PNG-город из butovoWall (см. drawStreetWall)
+  if (act === 0 || act === 1) return;
   if (buildings && buildings.length > 0) {
     for (const b of buildings) {
       const x = b.x - camX; // 1× слой — совпадает с мировыми координатами уровня
@@ -706,6 +693,162 @@ function drawLandmarks(
 }
 
 // ---- Стена улицы (1× слой): дома между лэндмарками, всё из seed ----
+
+/** 16-битные PNG-пропсы улицы Бутово (`public/assets/props/`), scale 0.5 от логики 320×180. */
+const STREET_PROP_IDS = [
+  'building_chayhana',
+  'building_shaurma',
+  'building_produkty24',
+  'building_panelka5',
+  'prop_busstop',
+  'prop_tree',
+  'prop_bin',
+] as const;
+type StreetPropId = (typeof STREET_PROP_IDS)[number];
+
+/** Размеры PNG в логических px (исходник × 0.5) — fallback, пока картинка не загружена. */
+const PROP_SIZE: Record<StreetPropId, { w: number; h: number }> = {
+  building_chayhana: { w: 76, h: 46 },
+  building_shaurma: { w: 53, h: 38 },
+  building_produkty24: { w: 263, h: 65 },
+  building_panelka5: { w: 358, h: 215 },
+  prop_busstop: { w: 62, h: 38 },
+  prop_tree: { w: 29, h: 40 },
+  prop_bin: { w: 12, h: 17 },
+};
+
+/**
+ * Верхняя граница тротуара — линия стен домов (совпадает с `walkBoundsY[0]`
+ * актов 0/1). Нижний край всех зданий/пристенных пропсов — здесь, а не у бордюра.
+ */
+const WALK_MIN_Y = 114;
+/** Урны ставятся у бордюра дороги. */
+const CURB_Y = PARK_Y;
+
+/** Масштаб PNG-пропса (исходник 2× от логики 320×180). Чайхана/ёлка чуть крупнее. */
+const PROP_SCALE: Partial<Record<StreetPropId, number>> = {
+  building_chayhana: 0.62,
+  prop_tree: 0.58,
+};
+function propScale(id: StreetPropId): number {
+  return PROP_SCALE[id] ?? 0.5;
+}
+/** Размер пропса в логических px: реальный PNG, если загружен, иначе `PROP_SIZE`. */
+function propSize(id: StreetPropId): { w: number; h: number } {
+  const bg = getBackdrop(id);
+  if (bg) {
+    return { w: Math.max(1, Math.round(bg.width * 0.5)), h: Math.max(1, Math.round(bg.height * 0.5)) };
+  }
+  return { ...PROP_SIZE[id] };
+}
+/** Все PNG улицы уже загружены (в Vitest/до загрузки — `false`, рисуется процедурка). */
+function streetAssetsReady(): boolean {
+  return STREET_PROP_IDS.every((id) => hasBackdrop(id));
+}
+
+/** Поставить пропсы в очередь загрузки (без Image — тихий no-op). */
+function ensureStreetProps(): void {
+  for (const id of STREET_PROP_IDS) preloadBackdrop(id);
+}
+
+/** Один PNG-пропс с привязкой нижнего края (по умолчанию — стена домов); `false` — не готов. */
+function streetProp(ctx: CanvasRenderingContext2D, id: StreetPropId, x: number, bottomY = WALK_MIN_Y): boolean {
+  return drawProp(ctx, id, x, bottomY, propScale(id));
+}
+
+/** Тонкий вал снега (2–3px) строго под цоколем — не залезает на двери/ступеньки. */
+function snowDrift(ctx: CanvasRenderingContext2D, x: number, w: number, y = WALK_MIN_Y): void {
+  if (w <= 0) return;
+  const key = Math.round(x);
+  for (let s = 0; s < w; s += 3) {
+    const sw = Math.min(3, Math.ceil(w - s));
+    const hgt = 2 + (hash(key * 5 + s) < 0.3 ? 1 : 0);
+    rect(ctx, x + s, y - 1, sw, hgt, hash(key + s * 7) < 0.35 ? '#c3ccd6' : C.snowGround);
+    rect(ctx, x + s, y - 1, sw, 1, '#eef4f8');
+  }
+}
+
+/** Полоса сугроба вдоль бордюра тротуара, по мировым координатам. */
+function curbSnow(ctx: CanvasRenderingContext2D, camX: number): void {
+  for (let wx = Math.floor(camX / 16) * 16; wx < camX + 336; wx += 16) {
+    const i = Math.floor(wx / 16);
+    const r = hash(i * 7 + 11);
+    if (r < 0.15) continue;
+    const sx = wx - camX;
+    const hgt = 1 + Math.round(r * 2);
+    rect(ctx, sx, PARK_Y - hgt, 16, hgt, r < 0.5 ? C.snowGround : '#c3ccd6');
+    rect(ctx, sx + Math.floor(r * 8), PARK_Y - hgt, 4 + Math.floor(r * 6), 1, '#eef4f8');
+  }
+}
+
+/**
+ * Hi-Bit дома/пропсы Бутово (act 0 и 1) вместо серых коробок.
+ * Возвращает `false`, если хоть один PNG ещё не готов — тогда рисуй процедурку.
+ */
+function butovoWall(
+  ctx: CanvasRenderingContext2D,
+  camX: number,
+  act: number,
+  buildings: readonly BuildingSprite[] | undefined,
+): boolean {
+  const chayhana = propSize('building_chayhana');
+  const tree = propSize('prop_tree');
+  const bin = propSize('prop_bin');
+  const shop = buildings?.find((b) => b.sprite === 'shop_chaikhana');
+  // сугробы копятся и рисуются ПОСЛЕ фасадов тонкой полоской у цоколя
+  const snow: (() => void)[] = [];
+  const drift = (x: number, w: number, y = WALK_MIN_Y) => snow.push(() => snowDrift(ctx, x, w, y));
+
+  // стартовая точка: «Чайхана» у спавна/триггера Али + новогодняя ёлка (у стены) и бак (у бордюра).
+  // Всё считается от мировых координат — при скролле расстановка не сдвигается.
+  const shopWorldX = shop ? shop.x : 24;
+  const chX = shopWorldX - camX;
+  let ok = true;
+  if (chX > -chayhana.w - 24 && chX < 320) {
+    ok = streetProp(ctx, 'building_chayhana', chX, WALK_MIN_Y) && ok;
+    drift(chX - 2, chayhana.w + 4);
+  }
+  const tx = chX + chayhana.w + 2;
+  if (tx > -tree.w - 12 && tx < 320) {
+    ok = streetProp(ctx, 'prop_tree', tx, WALK_MIN_Y) && ok;
+    drift(tx - 4, tree.w + 8);
+  }
+  const bx = chX - bin.w - 3;
+  if (bx > -bin.w - 8 && bx < 320) {
+    ok = streetProp(ctx, 'prop_bin', bx, CURB_Y) && ok;
+    drift(bx - 1, bin.w + 2, CURB_Y);
+  }
+
+  // дальше по улице: панелька → продукты → шаурма у стены; между домами — остановка/ёлка/бак.
+  // Курсор — мировая координата (не экранная), поэтому дома не прыгают и не исчезают.
+  const ROW: readonly StreetPropId[] = ['building_panelka5', 'building_produkty24', 'building_shaurma'];
+  const FILLERS: readonly StreetPropId[] = ['prop_busstop', 'prop_tree', 'prop_bin'];
+  const startWorldX = shopWorldX + chayhana.w + tree.w + 14;
+  let cursorW = startWorldX;
+  for (let k = 0; k < 10 && cursorW - camX < 320 + 400; k++) {
+    const id = ROW[k % ROW.length];
+    const box = propSize(id);
+    const sx = cursorW - camX;
+    if (sx + box.w > -8 && sx < 328) {
+      ok = streetProp(ctx, id, sx, WALK_MIN_Y) && ok;
+      drift(sx - 3, box.w + 6);
+    }
+    cursorW += box.w + 6;
+    const filler = FILLERS[(k + act) % FILLERS.length];
+    const fbox = propSize(filler);
+    const fxW = cursorW + 2 + Math.floor(hash(cursorW * 5 + act) * 10);
+    const fx = fxW - camX;
+    if (fx + fbox.w > -8 && fx < 328) {
+      // урна — у бордюра, остановка и ёлка — у стены домов
+      const baseY = filler === 'prop_bin' ? CURB_Y : WALK_MIN_Y;
+      ok = streetProp(ctx, filler, fx, baseY) && ok;
+      drift(fx - 2, fbox.w + 4, baseY);
+    }
+    cursorW = fxW + fbox.w + 10;
+  }
+  for (const draw of snow) draw();
+  return ok;
+}
 
 /** Тёмная кромка строения (слева/справа/снизу) — отделяет передний план от фона. */
 function edge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
@@ -805,6 +948,12 @@ function drawStreetWall(
   buildings: readonly BuildingSprite[] | undefined,
 ): void {
   if (act === 2 || act === 5 || act === 6) return;
+  if (act === 0 || act === 1) {
+    // Бутово: только 16-битный PNG-город (было/стало грузится — ждём PNG,
+    // старые серые коробки и «ЧАЙХАНА» не рисуем никогда)
+    if (streetAssetsReady()) butovoWall(ctx, camX, act, buildings);
+    return;
+  }
   const SLOT = 60; // плотный ряд ларьков/магазинов/остановок
   for (let wx = Math.floor((camX - 60) / SLOT) * SLOT; wx < camX + 384; wx += SLOT) {
     // не перекрывать лэндмарки конфига
@@ -929,22 +1078,31 @@ function drawParkedCar(ctx: CanvasRenderingContext2D, x: number, y: number, car:
   const { w, kind, color } = car;
   const windowC = '#0d1326';
   const wheelC = '#0a0c12';
-  // колёса
-  rect(ctx, x + 3, y - 3, 5, 3, wheelC);
-  rect(ctx, x + w - 8, y - 3, 5, 3, wheelC);
+  const edge = '#0a0c12';
+  // 1px тёмный контур кузова — не выглядит плоским кирпичом
+  const roof = y - 12;
+  rect(ctx, x - 1, roof - 1, w + 2, y - roof + 2, edge);
+  // колёса: арки + диски
+  for (const wx of [x + 3, x + w - 8]) {
+    rect(ctx, wx - 1, y - 4, 7, 4, edge); // колесо целиком
+    rect(ctx, wx, y - 3, 5, 3, wheelC);
+    rect(ctx, wx + 2, y - 2, 1, 1, '#5a6474'); // диск
+  }
 
   if (kind === 2) {
     // фургон/буханка: высокий короб
     rect(ctx, x, y - 13, w, 10, color);
-    rect(ctx, x + 2, y - 11, 4, 5, windowC);
+    rect(ctx, x, y - 6, w, 1, 'rgba(0,0,0,0.28)'); // линия борта
     rect(ctx, x + w - 6, y - 11, 4, 5, windowC);
     rect(ctx, x + 7, y - 11, w - 14, 2, windowC);
     rect(ctx, x + 1, y - 13, w - 3, 1, C.snowGround);
   } else if (kind === 4) {
     // джип: высокий кузов + рейлинги
     rect(ctx, x, y - 11, w, 8, color);
+    rect(ctx, x, y - 6, w, 1, 'rgba(0,0,0,0.28)');
     rect(ctx, x + 4, y - 9, w - 10, 4, windowC);
     rect(ctx, x + 5, y - 13, w - 10, 2, windowC);
+    rect(ctx, x + w / 2 - 1, y - 9, 1, 4, color); // стойка
     rect(ctx, x + 1, y - 11, w - 3, 1, C.snowGround);
   } else if (kind === 1) {
     // хэтчбек: короткий капот, высокая корма
@@ -952,18 +1110,26 @@ function drawParkedCar(ctx: CanvasRenderingContext2D, x: number, y: number, car:
     rect(ctx, x + w - 9, y - 12, 9, 5, color);
     rect(ctx, x + w - 7, y - 11, 6, 3, windowC);
     rect(ctx, x + 3, y - 7, 6, 3, windowC);
+    rect(ctx, x + w - 4, y - 9, 1, 3, 'rgba(255,255,255,0.14)'); // блик
     rect(ctx, x + w - 8, y - 12, 7, 1, C.snowGround);
   } else {
     // седан / такси: кабина по центру
     rect(ctx, x, y - 8, w, 5, color);
     rect(ctx, x + 4, y - 12, w - 9, 5, color);
     rect(ctx, x + 6, y - 11, w - 13, 3, windowC);
+    rect(ctx, x + 6 + Math.floor((w - 13) / 2), y - 11, 1, 3, color); // стойка
     rect(ctx, x + 4, y - 12, w - 9, 1, C.snowGround);
+    rect(ctx, x + 1, y - 7, w - 2, 1, 'rgba(255,255,255,0.12)'); // блик по борту
   }
+
+  // двери: тонкая линия и ручка
+  rect(ctx, x + Math.floor(w / 2), y - 7, 1, 4, 'rgba(0,0,0,0.35)');
+  rect(ctx, x + Math.floor(w / 2) - 3, y - 5, 2, 1, '#8f98a8');
 
   // фары/габариты
   rect(ctx, x + 1, y - 6, 2, 2, '#ffd166');
   rect(ctx, x + w - 3, y - 6, 2, 2, '#c0392b');
+  rect(ctx, x + 2, y - 5, 1, 1, '#fff3c4'); // блик фары
 
   // такси: шашечки на крыше
   if (kind === 3) {
@@ -1021,16 +1187,18 @@ function streetTree(ctx: CanvasRenderingContext2D, x: number, baseY: number, see
  * Рисуется ДО сущностей (предметы — за плоскостью ходьбы).
  */
 export function drawProps(ctx: CanvasRenderingContext2D, camX: number, act: number, length: number): void {
+  const pngStreet = act === 0 || act === 1; // Бутово: весь уличный декор — PNG в butovoWall
   // полоса деревьев между домами и дорогой
   if (isStreetAct(act)) {
     for (let wx = Math.floor((camX - 20) / 44) * 44; wx < camX + 340; wx += 44) {
       if (hash(wx * 3 + 1) < 0.22) continue; // пропуски
+      if (pngStreet) continue; // Бутово: ёлки — PNG prop_tree в butovoWall
       streetTree(ctx, wx - camX + Math.floor(hash(wx) * 12), 116, wx * 7 + 3);
     }
   }
 
-  // фонари на тротуаре (ниже проезжей части)
-  for (let wx = 140; wx < length; wx += 260) {
+  // фонари на тротуаре (ниже проезжей части); Бутово — свет уже в PNG-атласе
+  for (let wx = 140; wx < length && !pngStreet; wx += 260) {
     const sx = wx - camX;
     if (sx < -24 || sx > 344) continue;
     drawLamp(ctx, sx, isStreetAct(act) ? 140 : 112);
@@ -1044,6 +1212,7 @@ export function drawProps(ctx: CanvasRenderingContext2D, camX: number, act: numb
     const sx = wx - camX + Math.floor(hash(i * 5 + 1) * 34);
     const y = 122;
 
+    if (pngStreet) continue; // Бутово: скамейки/урны/знаки уже в PNG-декоре
     if (act === 2) {
       if (r < 0.3) metroBench(ctx, sx, 132);
       continue;
@@ -1059,7 +1228,7 @@ export function drawProps(ctx: CanvasRenderingContext2D, camX: number, act: numb
       continue;
     }
     if (r < 0.14) bench(ctx, sx, y);
-    else if (r < 0.26) streetBin(ctx, sx, y);
+    else if (r < 0.26 && act !== 0 && act !== 1) streetBin(ctx, sx, y);
     else if (r < 0.4) snowPile(ctx, sx, y + 2, i);
     else if (r < 0.5) roadSign(ctx, sx, y, i);
     else if (act === 0 && r < 0.62) garlandPole(ctx, sx, y, i);

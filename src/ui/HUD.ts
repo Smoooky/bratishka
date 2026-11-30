@@ -52,7 +52,7 @@ export function render(ctx: CanvasRenderingContext2D, save: SaveState): void {
 
   // Слот расходника: Q — использовать (docs/16 §6.2)
   const item = firstUsableItem(save.inventory);
-  drawText(ctx, `[Q] ${itemLabel(item)}`, 4, VIEW_H - 12, 'left', item ? COLORS.ok : COLORS.dim);
+  drawText(ctx, `[Q] ${itemLabel(item)}`, 4, VIEW_H - 12, 'left', item ? COLORS.ok : COLORS.dim, 0.5);
 }
 
 function hungerIcon(ctx: CanvasRenderingContext2D, x: number, y: number): void {

@@ -15,14 +15,25 @@ interface LoadedBackdrop {
 const backdrops = new Map<string, LoadedBackdrop>();
 const pending = new Set<string>();
 
-/** Явный URL конкретного фона (по умолчанию `/assets/bg/${id}.png`). */
+/** Явный URL конкретного фона (по умолчанию `/assets/bg/${id}.png`; `prop_*`/`building_*` — `/assets/props/`). */
 const URLS: Record<string, string> = {
   act1_skyline: '/assets/bg/act1_skyline.png',
 };
 
+function urlFor(id: string): string {
+  if (URLS[id]) return URLS[id];
+  if (id.startsWith('prop_') || id.startsWith('building_')) return `/assets/props/${id}.png`;
+  return `/assets/bg/${id}.png`;
+}
+
 /** Уже загружен ли фон. */
 export function hasBackdrop(id: string): boolean {
   return backdrops.has(id);
+}
+
+/** Загруженный фон (для реальных размеров PNG-пропсов) или `undefined`, пока грузится. */
+export function getBackdrop(id: string): { image: HTMLImageElement; width: number; height: number } | undefined {
+  return backdrops.get(id);
 }
 
 /** Поставить фон в очередь загрузки (повторные вызовы безопасны). */
@@ -39,7 +50,35 @@ export function preloadBackdrop(id: string): void {
     }
   };
   image.onerror = () => pending.delete(id);
-  image.src = URLS[id] ?? `/assets/bg/${id}.png`;
+  image.src = urlFor(id);
+}
+
+/**
+ * Нарисовать PNG-пропс одним экземпляром с опорой на нижний край.
+ * Возвращает `false`, если картинка ещё не готова — рисуй процедурный fallback.
+ */
+export function drawProp(
+  ctx: CanvasRenderingContext2D,
+  id: string,
+  x: number,
+  bottomY: number,
+  scale = 0.5,
+  opts: { alpha?: number; filter?: string } = {},
+): boolean {
+  const bg = backdrops.get(id);
+  if (!bg) {
+    preloadBackdrop(id);
+    return false;
+  }
+  const w = Math.max(1, Math.round(bg.width * scale));
+  const h = Math.max(1, Math.round(bg.height * scale));
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (opts.filter) ctx.filter = opts.filter;
+  if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
+  ctx.drawImage(bg.image, Math.round(x), Math.round(bottomY) - h, w, h);
+  ctx.restore();
+  return true;
 }
 
 export interface BackdropOpts {

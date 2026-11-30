@@ -34,9 +34,10 @@ export function drawText(
   y: number,
   align: CanvasTextAlign,
   color: string,
+  scale = 1,
 ): void {
   const a: 'left' | 'center' | 'right' = align === 'right' || align === 'end' ? 'right' : align === 'center' ? 'center' : 'left';
-  drawPixText(ctx, str, x, y, a, color);
+  drawPixText(ctx, str, x, y, a, color, scale);
 }
 
 /** Прямоугольная рамка (панель + бордюр) через fillRect. */
